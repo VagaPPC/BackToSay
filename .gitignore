@@ -1,0 +1,12 @@
+# Local notes and settings
+CLAUDE.local.md
+.claude/settings.local.json
+local.mk
+
+# Build output (generated files never go into the repository)
+build/
+*.o
+*.a
+*.map
+*.guide
+bench/results/local/

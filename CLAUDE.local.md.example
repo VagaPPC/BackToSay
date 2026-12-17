@@ -1,0 +1,8 @@
+# Local notes (copy to CLAUDE.local.md, which is ignored by git)
+
+- Original Commodore files for the oracle tests (never copied into the repo):
+  <path-to-original>/narrator.device
+  <path-to-original>/translator.library
+- Amiberry configurations for bench: <path-to-amiberry>/Configurations/
+- Shared folder Linux <-> Amiberry: <path-to-this-repository>/
+- Real machines: <list of machines available for tests>

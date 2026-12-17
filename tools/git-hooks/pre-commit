@@ -1,0 +1,34 @@
+#!/bin/sh
+# BackToSay - git pre-commit hook. Install once with:
+#   git config core.hooksPath tools/git-hooks
+# and set the private host that must never be published:
+#   git config backtosay.privatehost <your-gitea-host>
+# The host is kept in the local git config only, never in the repository.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+fail=0
+files=$(git diff --cached --name-only --diff-filter=ACM)
+
+# 1. The private Gitea host must not appear in any staged file.
+host=$(git config --get backtosay.privatehost)
+if [ -n "$host" ]; then
+    for f in $files; do
+        if git show ":$f" | grep -q -F -- "$host"; then
+            echo "pre-commit: $f contains the private Gitea host" >&2
+            fail=1
+        fi
+    done
+else
+    echo "pre-commit: backtosay.privatehost is not set, host check skipped" >&2
+fi
+
+# 2. New C sources and headers carry the GPL header.
+for f in $(git diff --cached --name-only --diff-filter=A -- '*.c' '*.h'); do
+    case "$f" in third_party/*) continue ;; esac
+    if ! git show ":$f" | head -n 20 | grep -q "GPL-3.0-or-later"; then
+        echo "pre-commit: $f has no GPL-3.0-or-later header" >&2
+        fail=1
+    fi
+done
+
+exit $fail

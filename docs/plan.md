@@ -1,0 +1,101 @@
+# BackToSay - project plan
+
+*"Amiga speaks the way we always dreamed"* - free speech stack for
+AmigaOS 3.x, AmigaOS 4.1 and MorphOS, built on espeak-ng.
+Goal: old programs and scripts keep working unchanged, with a modern voice.
+This file summarises the decisions of the design sessions; the details of
+compatibility are in `compat-contract.md`.
+
+## Architecture
+
+- narrator.device v45: unit 0 = narrator phonemes (classic), converted to
+  espeak-ng; unit 1 = text + language (new). Worker process, audio via AHI,
+  CMD_READ mouth shapes and sync.
+- translator.library v45: Translate() compatible, Devitt v42/43 interface,
+  new functions after the last slot.
+- speak-handler (SPEAK:), Say, BackToSay prefs (SYS:Prefs/BackToSay).
+- Portable core (C99, espeak-ng + phoneme and parameter conversion), thin
+  per-system shells. Own small libc in device and library.
+- GUIs in MUI on all systems, native binaries, Zune-compatible subset.
+
+## Compatibility
+
+Syntax only: structures, values, error codes, commands, timing, options.
+The sound is new. Parameters without equivalent are accepted and ignored.
+Factory default rate/pitch/sex use the prefs voice. Robotic mode = Robot
+effect. Narrator phonemes are always English.
+
+## Languages and voices
+
+- 1.0: English, Italian, French, German, Spanish, Greek, Polish (Russian
+  later, 8 MB dictionary). English always installed; missing language data
+  falls back to English (Say with LANG= warns, RC 5).
+- Prefs list: each language as male and female voice, plus "System
+  language male/female" (default, follows the Locale).
+- Priority: in-text language, Say LANG=, cautious detection (only when sure,
+  installed languages only), prefs language.
+- Effects: None, Robot, Retro, Alien, Elvish, Klingon, Beyond the grave,
+  Monday morning, Rock Star. Heavy effects: warning on slow CPUs, disabled
+  where real time is impossible (measured in Phase 0).
+- Phonemes of any language between [[ ]] (espeak-ng notation); SSML in
+  expert mode; one in-text command format based on Devitt's.
+- Encodings: built-in tables (Latin-1, Latin-2, Greek, Cyrillic) and UTF-8.
+- UI language always from the system Locale.
+
+## Say and SPEAK:
+
+- Say: original dash options unchanged; new keywords LANG=, VOICE=,
+  CHARSET=. From Shell like echo; no text + pipe = read the pipe; no text, no
+  pipe = usage. From Workbench: MUI GUI with status, optional phoneme
+  window, DEMO, Prefs, animated mouth.
+- SPEAK: one mount; Fritsch options (o, a, d) kept; language with opt/lit.
+
+## Prefs
+
+Language/voice, effect, rate/pitch/volume per voice, AHI unit (default 0),
+Test and Stop buttons, factory-defaults trick switch, debug log. Settings
+in ENV:BackToSay/ (ENVARC: copy).
+
+## Platforms and performance
+
+- One 68020 binary (OS 3.1, also 3.2, 3.9, ApolloOS checked by the owner);
+  native OS4 and MorphOS binaries keeping 68k entry points. AROS by a
+  collaborator from our sources.
+- Minimum CPU decided by Phase 0 (plan B: 68060, Vampire, PiStorm). Speed is
+  measured, not deduced from the CPU type. Better systems may get more.
+- RAM: measured; all used languages stay loaded, freed on low memory.
+- Requirements below the minimum are not supported; no quality compromise.
+
+## Distribution
+
+- One archive `BackToSay_45.<release>.lha` (drawer `BackToSay/`,
+  `Install-BackToSay`), three systems, all language packs. Easy2Install
+  reads the version from the archive name and the installed $VER.
+- Installer: Expert level, system auto-detected, checks CPU speed, AHI unit
+  0 configured, MUI version; mounts SPEAK: at once (no reboot); backs up
+  originals only on first install; uninstall restores or removes; greeting
+  in the Locale language at the end as audio test.
+- Versions: `45.<public release>` for every component; build number only
+  in the version string text.
+
+## Roadmap
+
+0. Feasibility: espeak-ng 68k speed (with/without FPU, -O2/-Os), big-endian
+   data, C functions used, Klatt and effects cost, binary size.
+   Thresholds: RTF ≤ 0.5 (medium sentence), latency ≤ 0.5 s (short phrase).
+1. Core on Linux, interface tests (vamos).
+2. Restricted beta: narrator + compatible Translate() + Say 68k, minimal
+   installer.
+3. translator Devitt/new functions, SPEAK:, languages, MUI GUIs.
+4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
+
+After 1.0: Piper/Wyoming plugin, Russian, AMMX on 68080, singing mode
+(phonemes + note + duration; demos Daisy Bell and Giro giro tondo, public
+domain, with an original 90s pixel-art singer), optional Gitea Actions CI.
+
+## Project
+
+GPL-3.0-or-later (MUI exception for GUIs). Code on the internal Gitea,
+mirrored to GitHub; issues and releases on GitHub, in English; testers
+recruited on amigans.net. Documentation in Markdown (AmigaGuide generated),
+user part translated, technical appendices in English.

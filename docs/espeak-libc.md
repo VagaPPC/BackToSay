@@ -1,0 +1,108 @@
+# espeak-ng: C library and floating point
+
+What espeak-ng needs at run time, as input for `src/libc/` and for the
+Phase 0 measurements. Static reading of upstream `fe4ad0aa` on 2026-12-17,
+then checked with the 68020 builds in vamos. The costs are estimates: speed is
+not measured yet. Repeat at every espeak-update.
+
+## Files we need
+
+- Run time: common, mnemonics, error, dictionary, encoding, intonation,
+  langopts, numbers, phoneme, phonemelist, readclause, setlengths, ssml,
+  soundicon, synthdata, synthesize, tr_languages, translate, translateword,
+  voices, wavegen, speech, espeak_api; plus `ucd-tools` for Unicode.
+- Optional: klatt (see below).
+- Left out: mbrowrap, synth_mbrola, compilembrola, event, fifo,
+  espeak_command (threads: USE_ASYNC off), sPlayer and speechPlayer (C++),
+  libsonic, pcaudiolib.
+- Only in the tool that builds the data on the PC: compiledata, compiledict,
+  spect, ieee80. The run time uses two functions of compiledict, DecodeRule
+  and print_dictionary_flags, for debug traces only: replace with stubs.
+
+## C library functions used at run time
+
+| Group | Functions |
+|---|---|
+| Memory | malloc calloc realloc free |
+| Bytes and strings | memchr memcmp memcpy memset strcasecmp strcat strchr strcmp strcpy strdup strlen strncat strncmp strncpy strrchr strstr strtok |
+| Characters | isalnum isalpha isspace tolower (the isw* functions come from ucd-tools) |
+| Wide strings | wcschr wcslen wcsncmp wcsncpy; wcstod in ssml.c only |
+| Numbers | atoi strtol |
+| Formatting | sprintf snprintf: %s %d %c %x %ld with width and precision, no floating point |
+| Parsing | sscanf: %d %x %c and %s with width, no floating point |
+| Files, read only | fopen fclose fread fgets fgetc; fseek ftell in soundicon.c only; stat (size, is it a directory) |
+| Directories | opendir readdir closedir (voice list in voices.c) |
+| Messages and traces | fprintf printf fputc assert: stubs or debug log |
+| Other | qsort getenv setlocale time (random seed) exit |
+| SSML audio files only | mkstemp tmpnam remove close |
+| Threads and waiting | usleep, only in code left out by USE_ASYNC and pcaudiolib off |
+
+Notes:
+
+- Data files are read whole into memory, so a few functions over
+  dos.library are enough; no buffered stdio is needed.
+- setlocale, getenv, time and exit must not reach a device: fixed values or
+  removed in the fork.
+- wchar_t is 32 bits on the three compilers.
+- `char` is signed on 68k and unsigned on OS4 and MorphOS: same source,
+  different behaviour if code relies on the sign. Compare phonemes on the
+  three systems.
+- gcc for 68k calls `__umoddi3` (64-bit remainder) for `espeak_rand`
+  (common.c:390) on every CPU, and also `__muldi3` with -m68060.
+
+## Floating point
+
+| Where | When it runs | Voices | Cost (estimate) |
+|---|---|---|---|
+| wavegen.c:629-651, peaks advance | every 64 samples | all | about 24 additions and 24 conversions, 345 times per second |
+| wavegen.c:1276-1297, SetSynth | every spectrum frame | all | about 24 divisions and more |
+| speech.c:546, event time | every event | all | negligible |
+| wavegen.c:671-699, resonator setup (exp, cos) | start-up; every 64 samples with breath | breath voices | 1 exp and 1 cos per breath formant |
+| wavegen.c:718-737, ApplyBreath | every sample | breath voices | 5 operations per breath formant, plus `espeak_rand` |
+| klatt.c, parwave | every sample | Klatt voices | 100-150 operations: 2-3 million per second |
+| klatt.c, flutter (3 sin), resonator setup (exp, cos) | every frame | Klatt voices | high without FPU |
+| wavegen.c:392 (cos) | start-up, only if the rate is not 22050 Hz | — | none |
+| ssml.c:192 (pow), 175 (wcstod) | SSML prosody in semitones | — | rare |
+
+All the rest, including the harmonic synthesis of normal voices, is integer.
+
+- Breath: variants f2 f3 f5 whisper whisperf Alicia caleb Demonic Reed
+  sandro Storm victor. f1, f4 and m1-m7 have none. The voices of our seven
+  languages do not use it by themselves.
+- Klatt: klatt klatt2-6, robosoft robosoft2 robosoft3, UniRobot, adam,
+  announcer, benjamin, caleb, david, edward edward2, mike2, Reed.
+
+## FPU and compiler
+
+Checked with a small test file of ours, gcc 6.5.0b:
+
+- `-m68020 -m68881` calls the library for sin, cos and exp;
+  `-ffast-math` emits `fcos` and `fetox`: never use it.
+- Converting double to int emits `fintrz` with `-m68881`. The 68040 does not
+  have it in hardware (*to verify in the manual*) and the peaks advance uses
+  it all the time: one more reason to try fixed point there.
+- The math library linked with `-m68881` may itself contain fsin, fcos or
+  fetox: check with a disassembler.
+
+## Stack
+
+Large local data on 68k: 36 KB in MakePhonemeList (phonemelist.c:155), about
+10 KB in TranslateClause, 6 KB in CalcPitches (intonation.c:936), and path
+buffers of 4 KB each (N_PATH_BUF), up to two in the same function. The worker
+process needs its own large stack. Measured in vamos with one English
+sentence: 47 KB used, so 64 KB leaves little room for longer texts and SSML.
+Set N_PATH_BUF to a small value in our build.
+
+## First results of the 68020 builds (vamos, not a speed test)
+
+- Programs of 417-424 KB with -O2 and 367-373 KB with -Os, stripped, with
+  libnix and Klatt.
+- Memory taken after loading the engine and English: about 905 KB, program
+  excluded. Almost all of it is voice data.
+- Phonemes are the same as on Linux in the seven languages, so the signed
+  `char` of 68k makes no difference in the test sentences.
+- Audio without FPU is identical to Linux, sample by sample, for a normal, a
+  breath and a Klatt voice. With FPU the normal voice differs in about 200
+  samples of 106750, by 17 at most.
+- gcc 6.5.0b stops with an internal error on langopts.c at -O2; the Makefile
+  turns off the peephole2 pass for that file.

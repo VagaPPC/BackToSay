@@ -1,0 +1,9 @@
+#!/bin/sh
+# BackToSay - git pre-push hook: no push while make check fails.
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+if ! make check; then
+    echo "pre-push: make check failed, push refused" >&2
+    exit 1
+fi
+exit 0

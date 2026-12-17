@@ -1,0 +1,304 @@
+# BackToSay - build and tests (Linux cross build).
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+#   make PLATFORM=os3 every 68k build (os4 and mos come in Phases 4 and 5)
+#   make check        everything that must pass before a push
+#   make test-host    espeak-ng on Linux with sanitizers (T=tests/host/x.c: one test)
+#   make check-data   big-endian voice data against the 68k compiler (slow)
+#   make test-vamos   68k build in vamos: same phonemes as on Linux
+#   make os3          the measuring program for 68020, variant OPT= FPU=
+#   make os3-all      the four variants (O2 or Os, with or without FPU)
+#   make bench        prepare the measuring kit for Amiberry and real machines
+#   make clean
+#
+# Settings for this computer (paths, number of jobs) go in local.mk, which
+# git ignores.
+
+AMIGA_CROSS ?= $(HOME)/Documenti/progettiLLM/CrossCompilazioneAmiga
+-include local.mk
+-include $(AMIGA_CROSS)/env.mk
+
+ESPEAK_SRC ?= third_party/espeak-ng
+VAMOS      ?= vamos
+OPT        ?= O2
+FPU        ?= 0
+# emoji names in the dictionaries: 1 as upstream, 0 to save memory
+EMOJI      ?= 1
+JOBS       ?= 8
+B          := build
+# make V=1 shows every command
+Q          := $(if $(V),,@)
+
+MAKEFLAGS  += -j$(JOBS) --output-sync=target
+SHELL      := /bin/bash
+.SHELLFLAGS := -eu -o pipefail -c
+.DELETE_ON_ERROR:
+.DEFAULT_GOAL := $(if $(PLATFORM),platform-$(PLATFORM),help)
+
+# Languages of release 1.0. The others are only used by upstream's crash tests.
+LANGS      := en it fr de es el pl
+TEST_LANGS := $(LANGS) ab ar fa he hu ja ka ml mr pt quc ru sw te uk
+
+# Test texts: tests/texts/LANGUAGE-SIZE.txt. voice_of gives the language.
+SIZES      := short medium long
+TEXTS      := $(foreach l,$(LANGS),$(SIZES:%=$l-%))
+voice_of    = $(firstword $(subst -, ,$1))
+
+# ------------------------------------------------------------- sources ----
+LIB    := $(ESPEAK_SRC)/src/libespeak-ng
+UCD    := $(ESPEAK_SRC)/src/ucd-tools/src
+RT     := common mnemonics error dictionary encoding intonation langopts \
+          numbers phoneme phonemelist readclause setlengths ssml soundicon \
+          synthdata synthesize tr_languages translate translateword voices \
+          wavegen speech espeak_api klatt
+COMP   := compiledata compiledict spect ieee80
+UCDS   := case categories ctype proplist scripts tostring
+INCS   := -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
+          -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)
+# -fwrapv: upstream relies on signed integers that wrap around.
+ECFLAGS := -std=gnu99 -fwrapv -w $(INCS) -DLIBESPEAK_NG_EXPORT=1 \
+           -DPATH_ESPEAK_DATA='"espeak-ng-data"'
+OURWARN := -std=gnu99 -Wall -Wextra -Werror $(INCS)
+
+# $(call objects,directory): run time objects; $(call compobjects,...): data compiler
+objects     = $(RT:%=$1/%.o) $(UCDS:%=$1/ucd_%.o)
+compobjects = $(COMP:%=$1/%.o) $1/cli.o
+
+# $(call rules,directory,compiler,flags)
+define rules
+$1/%.o: $(LIB)/%.c src/engine/config.h Makefile | $1 source
+	$(Q)$2 $3 $(ECFLAGS) $$(FILEFLAGS) -MMD -MP -c -o $$@ $$<
+$1/ucd_%.o: $(UCD)/%.c Makefile | $1 source
+	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
+$1/cli.o: $(ESPEAK_SRC)/src/espeak-ng.c src/engine/config.h Makefile | $1 source
+	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
+$1/stubs.o: src/engine/stubs.c Makefile | $1 source
+	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+$1/ttsbench.o: tools/bench/ttsbench.c Makefile | $1 source
+	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+$1/os3_compat.o: tools/bench/os3_compat.c Makefile | $1
+	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+$1:
+	mkdir -p $$@
+-include $(wildcard $1/*.d)
+endef
+
+.PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
+        test-vamos check-data os3 os3-all bench data-host data-os3 clean source need-68k \
+        need-vamos platform-os3 platform-os4 platform-mos FORCE
+help:
+	@sed -n 's/^#   make/make/p' Makefile
+
+source:
+	@test -f $(LIB)/speech.c || { echo "espeak-ng sources not found in '$(ESPEAK_SRC)': add the submodule or set ESPEAK_SRC in local.mk" >&2; exit 1; }
+need-68k:
+	@test -x "$(M68K_CC)" || { echo "68k compiler not found: '$(M68K_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
+need-vamos:
+	@command -v "$(VAMOS)" >/dev/null || { echo "vamos not found: '$(VAMOS)' (pip install 'amitools[vamos]', then set VAMOS)" >&2; exit 1; }
+
+check: test-host test-vamos os3-all
+
+# ---------------------------------------------------------------- host ----
+# tool: plain build that compiles the voice data. host: sanitizers, for tests.
+HOSTCC ?= gcc
+SAN    := -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+$(eval $(call rules,$(B)/tool,$(HOSTCC),-O2))
+$(eval $(call rules,$(B)/host,$(HOSTCC),-O1 -g $(SAN)))
+
+$(B)/tool/espeak-ng: $(call objects,$(B)/tool) $(call compobjects,$(B)/tool)
+	$(Q)$(HOSTCC) -o $@ $^ -lm
+# upstream's crash script expects this path inside its working directory
+$(B)/host/run/src/espeak-ng: $(call objects,$(B)/host) $(call compobjects,$(B)/host)
+	mkdir -p $(@D)
+	$(Q)$(HOSTCC) $(SAN) -o $@ $^ -lm
+$(B)/host/ttsbench: $(call objects,$(B)/host) $(B)/host/stubs.o $(B)/host/ttsbench.o
+	$(Q)$(HOSTCC) $(SAN) -o $@ $^ -lm
+
+# ---------------------------------------------------------- voice data ----
+# The sources are copied first: the compiler writes reports next to them and
+# third_party is read-only for us.
+PHON := intonations phontab phonindex phondata
+DATA_LE := data-le$(if $(filter 1,$(EMOJI)),,-noemoji)
+DATA_BE := data-be$(if $(filter 1,$(EMOJI)),,-noemoji)
+
+# Changes only when the sources move: voice data is slow to rebuild and does
+# not depend on the rest of this Makefile.
+$(B)/data-config: FORCE | source
+	@mkdir -p $(@D)
+	@echo '$(abspath $(ESPEAK_SRC)) $(TEST_LANGS)' > $@.new
+	@cmp -s $@.new $@ || cp $@.new $@
+FORCE:
+
+# $(call data,directory,run command before the compiler,compiler,prerequisites,languages)
+# The command runs in DIR/dictsource or DIR/phsource; DIR is the data path.
+define data
+$1/.sources: $(B)/data-config
+	mkdir -p $1/espeak-ng-data $1/dictsource
+	cp -r $(ESPEAK_SRC)/phsource $1/
+	cp -r $(ESPEAK_SRC)/espeak-ng-data/lang $(ESPEAK_SRC)/espeak-ng-data/voices $1/espeak-ng-data/
+	touch $$@
+$1/.phonemes: $1/.sources $(COMP:%=$(LIB)/%.c) | $4
+	cd $1/phsource && $2 $3 --path=.. --compile-intonations
+	cd $1/phsource && $2 $3 --path=.. --compile-phonemes
+	for f in $(PHON); do test -s $1/espeak-ng-data/$$$$f; done
+	touch $$@
+$1/espeak-ng-data/%_dict: $1/.phonemes
+	cd $1/dictsource && for f in $$*_rules $$*_list $$*_listx extra/$$*_listx $(if $(filter 1,$(EMOJI)),$$*_emoji); do \
+	  if [ -f $(abspath $(ESPEAK_SRC))/dictsource/$$$$f ]; then cp $(abspath $(ESPEAK_SRC))/dictsource/$$$$f .; fi; done
+	cd $1/dictsource && $2 $3 --path=.. --compile=$$*
+	test -s $$@
+$1/.ready: $(5:%=$1/espeak-ng-data/%_dict)
+	touch $$@
+endef
+$(eval $(call data,$(B)/$(DATA_LE),,$(abspath $(B)/tool/espeak-ng),$(B)/tool/espeak-ng,$(TEST_LANGS)))
+data-host: $(B)/$(DATA_LE)/.ready
+
+# ---------------------------------------------------------- host tests ----
+export ASAN_OPTIONS  := detect_leaks=0
+export UBSAN_OPTIONS := print_stacktrace=1
+UNIT := $(wildcard tests/host/*.c)
+T    ?= $(UNIT)
+
+ifeq ($(origin T),command line)
+test-host: test-host-unit
+else
+test-host: test-host-crash test-host-texts test-host-unit
+	@echo "test-host: passed"
+endif
+
+test-host-unit: $(patsubst tests/host/%.c,$(B)/host/unit/%.ok,$(T))
+$(B)/host/unit/%: tests/host/%.c $(call objects,$(B)/host) $(B)/host/stubs.o
+	mkdir -p $(@D)
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -o $@ $^ -lm
+$(B)/host/unit/%.ok: $(B)/host/unit/% $(B)/$(DATA_LE)/.ready
+	cd $(B)/$(DATA_LE) && $(abspath $<)
+	touch $@
+
+test-host-crash: $(B)/host/crash.ok
+$(B)/host/crash.ok: $(B)/host/run/src/espeak-ng $(B)/$(DATA_LE)/.ready $(wildcard $(ESPEAK_SRC)/tests/crash_vectors/*)
+	ln -sfn $(abspath $(B)/$(DATA_LE)/espeak-ng-data) $(B)/host/run/espeak-ng-data
+	cd $(B)/host/run && bash $(abspath $(ESPEAK_SRC))/tests/crash.test > ../crash.log 2>&1 \
+	  || { tail -n 40 ../crash.log >&2; exit 1; }
+	@echo "crash vectors: $$(grep -c '^testing' $(B)/host/crash.log) passed"
+	touch $@
+
+test-host-texts: $(TEXTS:%=$(B)/host/phonemes/%.txt)
+$(B)/host/phonemes/%.txt: tests/texts/%.txt $(B)/host/ttsbench $(B)/$(DATA_LE)/.ready
+	mkdir -p $(@D)
+	$(B)/host/ttsbench -d $(B)/$(DATA_LE) -v $(call voice_of,$*) -f $< -p > $@
+	test -s $@
+	$(B)/host/ttsbench -d $(B)/$(DATA_LE) -v $(call voice_of,$*) -f $< -l host > $(@D)/$*.csv
+
+# ----------------------------------------------------------------- os3 ----
+# Never -ffast-math: it makes gcc emit fcos and fetox (see docs/espeak-libc.md).
+VARIANTS  := O2-soft O2-fpu Os-soft Os-fpu
+VARIANT   := $(OPT)-$(if $(filter 1,$(FPU)),fpu,soft)
+CPU_soft  := -m68020
+CPU_fpu   := -m68020 -m68881
+LIBS_soft  = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020 -L$(M68K_TC)/m68k-amigaos/lib/libm020
+LIBS_fpu   = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020/libm881 -L$(M68K_TC)/m68k-amigaos/lib/libm020/libm881
+cpu        = $(CPU_$(lastword $(subst -, ,$1)))
+libs       = $(LIBS_$(lastword $(subst -, ,$1))) $(M68K_LDFLAGS)
+
+define os3variant
+$(call rules,$(B)/os3/$1,$(M68K_CC),-$(firstword $(subst -, ,$1)) $(call cpu,$1) -noixemul -fomit-frame-pointer -Isrc/engine/os3)
+$(B)/os3/$1/ttsbench: $(call objects,$(B)/os3/$1) $(B)/os3/$1/stubs.o $(B)/os3/$1/ttsbench.o $(B)/os3/$1/os3_compat.o
+	$(Q)$(M68K_CC) $(call cpu,$1) -noixemul -s -o $$@ $$^ $(call libs,$1) -lm -lstack
+endef
+$(foreach v,$(VARIANTS),$(eval $(call os3variant,$v)))
+
+# gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
+$(VARIANTS:%=$(B)/os3/%/langopts.o): FILEFLAGS := -fno-peephole2
+
+platform-os3: os3-all
+platform-os4 platform-mos:
+	@echo "PLATFORM=$(PLATFORM) is not available yet (docs/plan.md, Phases 4 and 5)" >&2; exit 1
+os3: need-68k $(B)/os3/$(VARIANT)/ttsbench
+os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench)
+	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) | awk '{print $$5, $$NF}'
+
+# -------------------------------------------------------- vamos (68k) ----
+# $(call vrun,cpu,volume definitions): vamos has an FPU only with the 68040
+vrun = $(VAMOS) -q -C $1 -H disable -m 16384 -s 256 $2 --
+vcpu = $(if $(findstring fpu,$1),68040,68020)
+
+$(B)/os3/O2-soft/espeak-ng: $(call objects,$(B)/os3/O2-soft) $(call compobjects,$(B)/os3/O2-soft) $(B)/os3/O2-soft/os3_compat.o
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -s -o $@ $^ $(call libs,O2-soft) -lm -lstack
+
+# Big-endian voice data for 68k and PPC, made on Linux. Phoneme tables and
+# spectra have a byte order, set by ESPEAK_DATA_BYTE_ORDER in our fork.
+# Dictionaries have none: the ones made for Linux are used.
+BE := $(abspath $(B)/$(DATA_BE))
+$(B)/tool/compiledata_be.o: $(LIB)/compiledata.c src/engine/config.h Makefile | $(B)/tool source
+	$(Q)$(HOSTCC) -O2 $(ECFLAGS) -DESPEAK_DATA_BYTE_ORDER=BIG_ENDIAN -MMD -MP -c -o $@ $<
+$(B)/tool/espeak-ng-be: $(call objects,$(B)/tool) $(subst /compiledata.o,/compiledata_be.o,$(call compobjects,$(B)/tool))
+	$(Q)$(HOSTCC) -o $@ $^ -lm
+
+$(B)/$(DATA_BE)/.phonemes: $(B)/data-config $(COMP:%=$(LIB)/%.c) | $(B)/tool/espeak-ng-be
+	@grep -q ESPEAK_DATA_BYTE_ORDER $(LIB)/compiledata.c || { echo "'$(ESPEAK_SRC)' cannot write big-endian data: use the backtosay branch of our fork" >&2; exit 1; }
+	mkdir -p $(BE)/espeak-ng-data/voices
+	cp -r $(ESPEAK_SRC)/phsource $(BE)/
+	cp -r $(ESPEAK_SRC)/espeak-ng-data/voices/'!v' $(BE)/espeak-ng-data/voices/
+	@# only our languages: espeak-ng reads every voice file it finds
+	cd $(ESPEAK_SRC)/espeak-ng-data && for l in $(LANGS); do \
+	  find lang -type f \( -name "$$l" -o -name "$$l-*" \) -print0 | xargs -0 cp --parents -t $(BE)/espeak-ng-data/; done
+	cd $(BE)/phsource && $(abspath $(B)/tool/espeak-ng-be) --path=.. --compile-intonations
+	cd $(BE)/phsource && $(abspath $(B)/tool/espeak-ng-be) --path=.. --compile-phonemes
+	for f in $(PHON); do test -s $(BE)/espeak-ng-data/$$f; done
+	touch $@
+$(B)/$(DATA_BE)/.ready: $(B)/$(DATA_BE)/.phonemes $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict)
+	cp $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(BE)/espeak-ng-data/
+	touch $@
+data-os3: $(B)/$(DATA_BE)/.ready
+
+# Proof of the big-endian data: the 68k compiler, which writes its own byte
+# order, must give the same files. Slow (two minutes), so not part of check:
+# run it at every espeak-update.
+NATIVE := $(abspath $(B)/data-native)
+check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/O2-soft/espeak-ng need-vamos
+	mkdir -p $(NATIVE)/espeak-ng-data
+	cp -r $(ESPEAK_SRC)/phsource $(NATIVE)/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(NATIVE)/espeak-ng-data/
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE)) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-intonations
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE)) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-phonemes=bts:phsource
+	for f in $(PHON); do cmp $(BE)/espeak-ng-data/$$f $(NATIVE)/espeak-ng-data/$$f; done
+	@echo "check-data: passed"
+
+# Phonemes: every text, 68020 without FPU. Audio: three kinds of voice
+# (normal, breath, Klatt) on the four variants, against Linux.
+AUDIO := en en+f5 en+klatt4
+$(B)/vamos/ref:
+	mkdir -p $@
+$(B)/vamos/phonemes-%.ok: tests/texts/%.txt $(B)/host/phonemes/%.txt $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	$(call vrun,68020,-V bts:$(BE)) $(B)/os3/O2-soft/ttsbench -d bts:espeak-ng-data -v $(call voice_of,$*) -f $< -p > $(@:.ok=.txt)
+	diff -u $(B)/host/phonemes/$*.txt $(@:.ok=.txt)
+	touch $@
+$(B)/vamos/ref/%.wav: tests/texts/en-medium.txt $(B)/host/ttsbench $(B)/$(DATA_LE)/.ready | $(B)/vamos/ref
+	$(B)/host/ttsbench -d $(B)/$(DATA_LE) -v $* -f $< -w $@ > /dev/null
+
+define audio
+$(B)/vamos/$1-$2.ok: $(B)/vamos/ref/$2.wav $(B)/os3/$1/ttsbench $(B)/$(DATA_BE)/.ready tests/vamos/wavcmp.py | need-vamos
+	$(call vrun,$(call vcpu,$1),-V bts:$(BE) -V out:$(abspath $(B)/vamos)) $(B)/os3/$1/ttsbench -d bts:espeak-ng-data -v $2 -f tests/texts/en-medium.txt -l $1 -w out:$1-$2.wav > $$(@:.ok=.csv)
+	python3 tests/vamos/wavcmp.py $$< $$(@:.ok=.wav) $(if $(findstring fpu,$1),32,0)
+	touch $$@
+endef
+$(foreach v,$(VARIANTS),$(foreach a,$(AUDIO),$(eval $(call audio,$v,$a))))
+
+test-vamos: need-68k need-vamos $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
+	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
+
+# --------------------------------------------------------------- bench ----
+# Real measurements need an Amiga: this only fills the drawer to run there.
+# Times measured in vamos, or in Amiberry with cpu_speed=max, describe the PC.
+KIT := $(B)/bench
+bench: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_BE)/.ready
+	mkdir -p $(KIT)/texts $(KIT)/espeak-ng-data
+	$(foreach v,$(VARIANTS),cp $(B)/os3/$v/ttsbench $(KIT)/ttsbench-$v;)
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(KIT)/espeak-ng-data/
+	cp $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(KIT)/espeak-ng-data/
+	cp $(TEXTS:%=tests/texts/%.txt) $(KIT)/texts/
+	cp tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
+	@du -sh $(KIT); echo "On the Amiga: CD to this drawer, then Execute RunBench (or RunBenchFPU)"
+
+clean:
+	rm -rf $(B)
