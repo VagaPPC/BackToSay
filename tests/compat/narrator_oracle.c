@@ -545,6 +545,70 @@ static void events(const char *what, UBYTE mouths, UBYTE flags)
     fflush(stdout);
 }
 
+/* Words and syllables in the order they come, and the widest opening of the
+ * mouth: the replay is tests/host/test_speech_events.c. */
+static void sequence(const char *text, int mouths)
+{
+    static struct narrator_rb w;
+    static struct mouth_rb m;
+    struct MsgPort *rport = CreateMsgPort();
+    int n, width = 0, height = -1;
+
+    if (!rport)
+        return;
+    w = *request();
+    w.message.io_Data = (APTR)text;
+    w.message.io_Length = strlen(text);
+    w.mouths = mouths;
+    if (!mouths)
+        w.flags |= NDF_WORDSYNC | NDF_SYLSYNC;
+    memset(&m, 0, sizeof(m));
+    m.voice = w;
+    m.voice.message.io_Command = CMD_READ;
+    m.voice.message.io_Message.mn_ReplyPort = rport;
+    m.voice.message.io_Message.mn_Length = sizeof(m);
+    dev_send((struct IORequest *)&w);
+    printf(mouths ? "mouth [%s]:" : "events [%s]:", text);
+    for (n = 0; n < 500; n++) {
+        m.sync = 0;
+        dev_send((struct IORequest *)&m);
+        if (dev_wait((struct IORequest *)&m))
+            break;
+        if (m.height > height) {
+            width = m.width;
+            height = m.height;
+        }
+        if (!mouths)
+            printf(" %s%s", m.sync & NDF_WORDSYNC ? "W" : "",
+                   m.sync & NDF_SYLSYNC ? "S" : "");
+    }
+    if (mouths)
+        printf(" %d/%d", width, height);
+    printf("\n");
+    dev_wait((struct IORequest *)&w);
+    DeleteMsgPort(rport);
+    fflush(stdout);
+}
+
+static void sequences(void)
+{
+    static const char *const texts[] = { "", " ", ".", "-", "AH", "AH AH",
+        "AH, AH", "AH. AH", "AH - AH", "(AH) AH", "AH# AH", "TEY4BUL",
+        "BAH4TUN", "AYAX", "AEQAH", "AA4R", "KAA4RIHNX", "IHNDHAX",
+        "STRIH4NXKTHS", "S", "S T K", "S AH", "AH S", "S T AH AH",
+        "S T AH S AH", "AH S T AH", "AH S AH S AH AH", "S. AH", "S, AH",
+        "B IY4 AH", "DHIHS IHZ AHMIY3GAH SPIY4KIHNX." };
+    static const char *const vowels[] = { "AA", "AE", "AH", "AO", "AW", "AX",
+        "AY", "EH", "ER", "EY", "IH", "IX", "IY", "OW", "OY", "UH", "UL",
+        "UW", "M", "F", "S" };
+    unsigned i;
+
+    for (i = 0; i < sizeof(texts) / sizeof(texts[0]); i++)
+        sequence(texts[i], 0);
+    for (i = 0; i < sizeof(vowels) / sizeof(vowels[0]); i++)
+        sequence(vowels[i], 1);
+}
+
 /* How long the original speaks at each rate: our rates are tuned on this, see
  * tests/host/test_voice_params.c. The words are those of
  * tests/texts/en-medium.txt. Every buffer is written twice, left and right. */
@@ -813,6 +877,7 @@ int main(int argc, char **argv)
         events("word sync", 0, NDF_WORDSYNC);
         events("syllable sync", 0, NDF_SYLSYNC);
         events("mouths and sync", 1, NDF_WORDSYNC | NDF_SYLSYNC);
+        sequences();
     }
     units();
     queue();

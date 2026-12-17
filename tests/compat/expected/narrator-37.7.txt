@@ -164,6 +164,58 @@ syllable sync: shapes no words 0 syllables 7 last error -8
 syllable sync: write error 0 actual 31
 mouths and sync: shapes yes words 4 syllables 7 last error -8
 mouths and sync: write error 0 actual 31
+events []:
+events [ ]:
+events [.]:
+events [-]:
+events [AH]: WS
+events [AH AH]: WS WS
+events [AH, AH]: WS WS
+events [AH. AH]: WS WS
+events [AH - AH]: WS WS
+events [(AH) AH]: WS WS
+events [AH# AH]: WS WS
+events [TEY4BUL]: WS S
+events [BAH4TUN]: WS S
+events [AYAX]: WS S
+events [AEQAH]: WS S
+events [AA4R]: WS
+events [KAA4RIHNX]: WS S
+events [IHNDHAX]: WS S
+events [STRIH4NXKTHS]: WS
+events [S]: WS
+events [S T K]: WS S S
+events [S AH]: WS S
+events [AH S]: WS WS
+events [S T AH AH]: WS S S WS
+events [S T AH S AH]: WS S S WS S
+events [AH S T AH]: WS WS S S
+events [AH S AH S AH AH]: WS WS S WS S WS
+events [S. AH]: WS WS
+events [S, AH]: WS S
+events [B IY4 AH]: WS S WS
+events [DHIHS IHZ AHMIY3GAH SPIY4KIHNX.]: WS WS WS S S WS S
+mouth [AA]: 12/15
+mouth [AE]: 13/15
+mouth [AH]: 12/8
+mouth [AO]: 10/13
+mouth [AW]: 12/13
+mouth [AX]: 11/7
+mouth [AY]: 12/15
+mouth [EH]: 13/10
+mouth [ER]: 8/7
+mouth [EY]: 13/10
+mouth [IH]: 13/9
+mouth [IX]: 12/8
+mouth [IY]: 14/9
+mouth [OW]: 7/5
+mouth [OY]: 8/8
+mouth [UH]: 8/7
+mouth [UL]: 12/8
+mouth [UW]: 4/3
+mouth [M]: 10/0
+mouth [F]: 10/5
+mouth [S]: 11/6
 units: two openings have the same unit no
 units: read of the same opening: came back by itself error 0
 units: read of another opening: came back only with AbortIO error -2

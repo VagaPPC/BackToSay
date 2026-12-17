@@ -33,6 +33,10 @@ void bts_writer_end(struct bts_writer *w);
 /* Adds words. Returns how many characters were not known and were dropped. */
 int bts_write_phonemes(struct bts_writer *w, const char *espeak);
 
+/* The narrator phoneme nearest to one of espeak-ng, with or without stress
+ * marks; NULL for a pause or an unknown name. */
+const char *bts_narrator_phoneme(const char *espeak, int *is_vowel);
+
 /* Closes a clause with . , or ?; 0 for none. Nothing, if nothing was said. */
 void bts_write_mark(struct bts_writer *w, char mark);
 

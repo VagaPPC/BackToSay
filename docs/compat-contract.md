@@ -368,7 +368,8 @@ The phoneme of espeak-ng for each symbol is in
 ## 7. Mouth shapes and sync
 
 Used by programs such as SayToy to move a mouth and highlight words. The
-shapes themselves are ours, as the sound is.
+shapes themselves are ours, as the sound is. The recorded answers are the lines
+"events" and "mouth" of 37.7; tests/host/test_speech_events.c asks the same.
 
     NAR-030  CMD_READ with no write speaking or queued fails at once with
              ND_NoWrite (-8). This is also how a program learns that the
@@ -408,6 +409,32 @@ shapes themselves are ours, as the sound is.
              with ND_NoWrite.
              Source: oracle 37.7; timing to verify
              Test:   narrator_oracle.c, "no mouths" [local]
+
+    NAR-036  Every vowel is a syllable; a word without vowels counts as one.
+             The first syllable comes together with its word.
+             Source: oracle 37.7
+             Test:   tests/host/test_speech_events.c
+
+    NAR-037  A word is announced only if a vowel was spoken since the last
+             word announced or since the start of the sentence: "S AH" is one
+             word and two syllables. The documentation does not say it.
+             Source: oracle 37.7
+             Test:   tests/host/test_speech_events.c
+
+    NAR-038  Shapes are on the scale of the original: height 0 to 15, width 4
+             to 14, 10/0 for the mouth at rest. The first event is the mouth
+             at rest and so is the last. B, P and M close the lips at every
+             rate. For each vowel the widest opening is within 2 of the width
+             and 4 of the height of 37.7.
+             Source: oracle 37.7 (scale); our decision (shapes)
+             Test:   tests/host/test_speech_events.c
+
+    NAR-039  A syllable after the first is announced when its vowel starts;
+             the original announces it a little earlier, at the consonant
+             before the vowel.
+             Source: oracle 37.7 (order of events); our decision; timing to
+                     verify on a real machine
+             Test:   to write with the device
 
 ## 8. translator.library
 
@@ -495,6 +522,12 @@ comparison, not rules.
     TRN-012  The text is Latin-1. Nothing in it is a command for the speech
              engine: [[ ]], < > and control characters are text or spaces.
              Source: our decision
+             Test:   tests/host/test_translate.c
+
+    TRN-013  Words stay separate: "in the" gives two words, where espeak-ng
+             would join them, so that the word events of the narrator (NAR-034)
+             follow the text.
+             Source: oracle 37.1, "text" lines
              Test:   tests/host/test_translate.c
 
 Devitt v42/v43 functions and their slots (*to verify on his sources*),

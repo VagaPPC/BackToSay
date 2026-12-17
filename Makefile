@@ -54,7 +54,7 @@ RT     := common mnemonics error dictionary encoding intonation langopts \
           wavegen speech espeak_api klatt
 COMP   := compiledata compiledict spect ieee80
 CORE   := $(patsubst src/core/%.c,%,$(wildcard src/core/*.c))
-ENGINE := voice_params translate_text
+ENGINE := voice_params translate_text follow_events
 UCDS   := case categories ctype proplist scripts tostring
 INCS   := -Isrc/core -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
           -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)

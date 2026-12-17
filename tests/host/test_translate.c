@@ -301,6 +301,8 @@ int main(int argc, char **argv)
     gives("(one) Dr. Smith", "WAA4N DAA4KTER SMIH4TH ");
     gives("two, two; two: two. two! two? 3.5",
           "TUW4, TUW4. TUW4. TUW4. TUW4. TUW4? THRIY4 POYNT FAY4V ");
+    /* espeak-ng would join them: one narrator word for each word */
+    gives("in the one of the", "IHN DHAX WAA4N AAV DHAX ");
     /* control characters are commands for espeak-ng */
     strcpy(before, translate("two  50s two", 12, 900, &code));
     gives("two \00150s two", before);

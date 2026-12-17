@@ -75,6 +75,16 @@ static const struct entry *find(const char *name)
     return best;
 }
 
+const char *bts_narrator_phoneme(const char *espeak, int *is_vowel)
+{
+    const struct entry *entry = find(espeak + strspn(espeak, "',%="));
+
+    if (entry == NULL)
+        return NULL;
+    *is_vowel = entry->vowel[0] != 0;
+    return *is_vowel ? entry->vowel : entry->rest;
+}
+
 void bts_writer_start(struct bts_writer *w, char *out, long room)
 {
     w->out = out;

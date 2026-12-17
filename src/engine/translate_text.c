@@ -158,21 +158,11 @@ static long add_words(struct bts_writer *w, const char *text, long start,
     return word[low];
 }
 
-long bts_translate(const char *text, long length, char *out, long room)
+/* Returns the position of the first word that did not fit, or 0. */
+static long translate(struct bts_writer *w, const char *text, long length)
 {
-    struct bts_writer w;
-    long at = 0, i;
+    long at = 0;
 
-    /* Left on by the narrator, which speaks [[phonemes]]. */
-    option_phoneme_input = 0;
-    option_ssml = 0;
-
-    for (i = 0; i < length && text[i]; i++)
-        ;
-    length = i;
-    bts_writer_start(&w, out, room);
-    if (room <= 0)
-        return 0;
     for (;;) {
         struct bts_writer longer;
         long end, next;
@@ -181,17 +171,33 @@ long bts_translate(const char *text, long length, char *out, long room)
         while (at < length && is_space(text[at]))
             at++;
         if (at >= length)
-            break;
+            return 0;
         end = find_piece(text, at, length, &mark, &next);
-        longer = add_piece(w, text, at, end, mark);
-        if (!bts_writer_fits(&longer)) {
-            at = add_words(&w, text, at, end);
-            bts_writer_end(&w);
-            return -at;
-        }
-        w = longer;
+        longer = add_piece(*w, text, at, end, mark);
+        if (!bts_writer_fits(&longer))
+            return add_words(w, text, at, end);
+        *w = longer;
         at = next;
     }
+}
+
+long bts_translate(const char *text, long length, char *out, long room)
+{
+    struct bts_writer w;
+    long i, stop;
+
+    if (room <= 0)
+        return 0;
+    for (i = 0; i < length && text[i]; i++)
+        ;
+    /* Left on by the narrator, which speaks [[phonemes]]. */
+    option_phoneme_input = 0;
+    option_ssml = 0;
+    /* "in the" must stay two words, for the word events of the narrator */
+    option_separate_words = 1;
+    bts_writer_start(&w, out, room);
+    stop = translate(&w, text, i);
     bts_writer_end(&w);
-    return 0;
+    option_separate_words = 0;
+    return -stop;
 }
