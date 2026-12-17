@@ -85,4 +85,14 @@ queue: flush: error 0 actual 12345
 queue: after flush, done 1 1 errors -2 -2
 queue: reset: error 0 actual 12345
 queue: plain after reset: error 0 actual 9
+voice: rate 40 lasts 23704 ms
+voice: rate 60 lasts 15849 ms
+voice: rate 80 lasts 11875 ms
+voice: rate 110 lasts 8668 ms
+voice: rate 150 lasts 6344 ms
+voice: rate 200 lasts 4764 ms
+voice: rate 250 lasts 3811 ms
+voice: rate 300 lasts 3207 ms
+voice: rate 350 lasts 2719 ms
+voice: rate 400 lasts 2370 ms
 end

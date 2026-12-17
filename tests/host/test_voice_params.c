@@ -1,0 +1,242 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* Speaks with espeak-ng and checks that speed, pitch and volume come out as
+ * the original's do. Run in the directory of the voice data. */
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <espeak-ng/espeak_ng.h>
+#include <espeak-ng/speak_lib.h>
+
+#include "voice_params.h"
+
+#define MAX_SAMPLES (22050 * 180)
+#define MEDIUM TESTS_DIR "/texts/en-medium.txt"
+#define LONG TESTS_DIR "/texts/en-long.txt"
+
+static short store[MAX_SAMPLES];
+static int samples, rate_hz, failed;
+static char text[2000];
+
+static int on_audio(short *wav, int n, espeak_EVENT *events)
+{
+    (void)events;
+    if (wav != NULL && n > 0 && samples + n <= MAX_SAMPLES) {
+        memcpy(store + samples, wav, n * sizeof(short));
+        samples += n;
+    }
+    return 0;
+}
+
+static struct bts_request factory(void)
+{
+    struct bts_request r = { 150, 110, 0, 0, 64, 22200, 4, 0, 0, NULL };
+    return r;
+}
+
+static void read_text(const char *name)
+{
+    FILE *f = fopen(name, "r");
+    size_t n = f ? fread(text, 1, sizeof(text) - 1, f) : 0;
+
+    if (n == 0) {
+        printf("cannot read %s\n", name);
+        exit(1);
+    }
+    text[n] = 0;
+    fclose(f);
+}
+
+/* Milliseconds of speech. */
+static int speak(const struct bts_request *r)
+{
+    struct bts_voice v;
+
+    samples = 0;
+    bts_convert_request(r, &v);
+    bts_apply_voice(&v);
+    espeak_ng_SetRandSeed(1);
+    if (bts_check_request(r) != 0 ||
+        espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
+                     espeakCHARS_UTF8, NULL, NULL) != EE_OK) {
+        printf("cannot speak\n");
+        exit(1);
+    }
+    return (int)(samples * 1000LL / rate_hz);
+}
+
+static double loudness(void)
+{
+    double sum = 0;
+    int i;
+
+    for (i = 0; i < samples; i++)
+        sum += (double)store[i] * store[i];
+    return samples ? sqrt(sum / samples) : 0;
+}
+
+static int by_value(const void *a, const void *b)
+{
+    double d = *(const double *)a - *(const double *)b;
+    return d < 0 ? -1 : d > 0;
+}
+
+/* Median pitch of the voiced parts, by autocorrelation on 40 ms frames;
+ * spread receives the distance between the 10th and 90th percentile. */
+static double pitch(double *spread)
+{
+    static double found[3000];
+    const int frame = rate_hz / 25, longest = rate_hz / 50;
+    const double floor = loudness() * 0.5;
+    int start, n = 0;
+
+    for (start = 0; start + frame + longest < samples && n < 3000;
+         start += frame) {
+        static double like[2000];
+        double best = 0;
+        int lag, i;
+        for (lag = rate_hz / 500; lag <= longest; lag++) {
+            double xy = 0, xx = 0, yy = 0;
+            for (i = 0; i < frame; i += 2) {
+                double x = store[start + i], y = store[start + i + lag];
+                xy += x * y;
+                xx += x * x;
+                yy += y * y;
+            }
+            if (xx < floor * floor * frame / 2) {
+                best = 0;
+                break;
+            }
+            like[lag] = xy / sqrt(xx * yy + 1);
+            if (like[lag] > best)
+                best = like[lag];
+        }
+        if (best < 0.85)
+            continue;
+        /* the first peak almost as good as the best, not its double */
+        for (lag = rate_hz / 500; like[lag] < best * 0.95; lag++)
+            ;
+        while (lag < longest && like[lag + 1] > like[lag])
+            lag++;
+        found[n++] = (double)rate_hz / lag;
+    }
+    if (n < 10) {
+        printf("no pitch found\n");
+        exit(1);
+    }
+    qsort(found, n, sizeof(found[0]), by_value);
+    *spread = found[n * 9 / 10] - found[n / 10];
+    return found[n / 2];
+}
+
+static void within(const char *what, double got, double expected, double pct)
+{
+    int bad = fabs(got - expected) > expected * pct / 100;
+
+    printf("%-24s %7.0f, expected %7.0f (%+.0f%%)%s\n", what, got, expected,
+           (got - expected) * 100 / expected, bad ? " FAILED" : "");
+    failed |= bad;
+}
+
+int main(void)
+{
+    /* Milliseconds of narrator.device 37.7 for the same words, in the
+     * phonemes of translator.library 37.1. */
+    static const struct { int rate, ms; } speed[] = {
+        { 40, 22009 }, { 60, 14688 }, { 80, 11016 }, { 110, 8018 },
+        { 150, 5856 }, { 200, 4392 }, { 250, 3486 }, { 300, 2928 },
+        { 350, 2487 }, { 400, 2161 } };
+    static const struct { int rate, ms; } speed_long[] = {
+        { 40, 109509 }, { 60, 73045 }, { 80, 54708 }, { 100, 43669 },
+        { 125, 35116 }, { 150, 29074 }, { 200, 21822 }, { 300, 14502 },
+        { 400, 10713 } };
+    /* Median Hz of the same device. */
+    static const struct { int pitch, hz; } tone[] = {
+        { 65, 70 }, { 160, 172 }, { 220, 234 }, { 320, 333 } };
+    struct bts_request r;
+    double hz, spread, full, own_pitch;
+    char what[40];
+    int i, ms, length;
+
+    rate_hz = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
+                                espeakINITIALIZE_DONT_EXIT);
+    if (rate_hz <= 0 || !bts_load_voice("gmw/en")) {
+        printf("cannot load the voice\n");
+        return 1;
+    }
+    espeak_SetSynthCallback(on_audio);
+    read_text(MEDIUM);
+
+    r = factory();
+    speak(&r);
+    full = loudness();
+    own_pitch = pitch(&spread);
+    length = samples;
+
+    for (i = 0; i < (int)(sizeof(speed) / sizeof(speed[0])); i++) {
+        r = factory();
+        r.rate = speed[i].rate;
+        ms = speak(&r);
+        sprintf(what, "rate %d, ms", r.rate);
+        within(what, ms, speed[i].ms, 9);
+    }
+    read_text(LONG);
+    for (i = 0; i < (int)(sizeof(speed_long) / sizeof(speed_long[0])); i++) {
+        r = factory();
+        r.rate = speed_long[i].rate;
+        ms = speak(&r);
+        sprintf(what, "long, rate %d, ms", r.rate);
+        within(what, ms, speed_long[i].ms, 9);
+    }
+    read_text(MEDIUM);
+    for (i = 0; i < (int)(sizeof(tone) / sizeof(tone[0])); i++) {
+        r = factory();
+        r.pitch = tone[i].pitch;
+        speak(&r);
+        hz = pitch(&spread);
+        sprintf(what, "pitch %d, Hz", r.pitch);
+        within(what, hz, tone[i].hz, 10);
+        r.mode = BTS_MODE_ROBOTIC;
+        speak(&r);
+        hz = pitch(&spread);
+        sprintf(what, "robotic %d, Hz", r.pitch);
+        within(what, hz, r.pitch, 3);
+        if (spread > r.pitch * 0.04) {
+            printf("robotic %d: the pitch moves by %.0f Hz FAILED\n", r.pitch,
+                   spread);
+            failed = 1;
+        }
+    }
+    r = factory();
+    r.volume = 32;
+    speak(&r);
+    within("volume 32, loudness", loudness(), full / 2, 5);
+    r.volume = 0;
+    speak(&r);
+    if (loudness() > 1) {
+        printf("volume 0 is not silent FAILED\n");
+        failed = 1;
+    }
+    within("volume 0, samples", samples, length, 1);
+
+    /* Nothing of the requests above may remain. Not compared sample by sample:
+     * espeak-ng keeps the phase of its wave from one text to the next. */
+    r = factory();
+    speak(&r);
+    within("factory again, samples", samples, length, 1);
+    within("factory again, Hz", pitch(&spread), own_pitch, 3);
+    within("factory again, loudness", loudness(), full, 3);
+    espeak_Terminate();
+    printf("voice params: %s\n", failed ? "FAILED" : "passed");
+    return failed;
+}

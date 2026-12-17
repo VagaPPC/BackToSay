@@ -45,6 +45,18 @@ centralize 50, centphon AH: error 0 actual 9
 centralize 50, centphon XX: error -28 actual 0
 centralize 50, centphon S: error -28 actual 0
 centralize 0, centphon XX: error 0 actual 9
+centphon accepted: AA AE AH AO EH ER IH IY OW UH UW
+centphon []: error -28
+centphon [A]: error -28
+centphon [ah]: error -28
+centphon [AH4]: error 0
+centphon [AHS]: error 0
+centphon [AH ]: error 0
+centphon [ AH]: error -28
+centphon [/H]: error -28
+centphon [Q]: error -28
+centphon [.]: error -28
+wrong centphon and phoneme: error -28 actual 0
 wrong volume and centralize: error -26 actual 0
 wrong centralize and no masks: error -6 actual 0
 wrong centralize and phoneme: error -27 actual 0
@@ -111,4 +123,14 @@ queue: flush: error 0 actual 12345
 queue: after flush, done 1 1 errors -2 -2
 queue: reset: error 0 actual 12345
 queue: plain after reset: error 0 actual 9
+voice: rate 40 lasts 22008 ms
+voice: rate 60 lasts 14687 ms
+voice: rate 80 lasts 11015 ms
+voice: rate 110 lasts 8017 ms
+voice: rate 150 lasts 5856 ms
+voice: rate 200 lasts 4392 ms
+voice: rate 250 lasts 3485 ms
+voice: rate 300 lasts 2928 ms
+voice: rate 350 lasts 2486 ms
+voice: rate 400 lasts 2161 ms
 end

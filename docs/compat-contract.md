@@ -191,14 +191,14 @@ Structure layout: `struct narrator_rb` and `struct mouth_rb` of the header.
              Test:   narrator_oracle.c, "centralize 101" [local]
 
     NAR-049  With NDF_NEWIORB and centralize from 1 to 100, centphon must
-             name a vowel: NULL, an unknown phoneme or a consonant give
-             ND_CentPhonErr (-28). With centralize 0 centphon is not checked.
-             Asked with AH, XX and S only; the list of vowels comes with
-             section 6.
+             start with one of AA AE AH AO EH ER IH IY OW UH UW, in capitals;
+             what follows these two letters does not matter. Anything else,
+             NULL included, gives ND_CentPhonErr (-28). With centralize 0
+             centphon is not checked.
              Source: header; oracle 37.7
-             Test:   narrator_oracle.c, "centralize 50, centphon ...",
-                     "centralize 100, centphon null", "centralize 0, centphon
-                     XX" [local]
+             Test:   tests/host/test_narrator_params.c; narrator_oracle.c,
+                     "centphon accepted", "centphon [...]", "centralize 0,
+                     centphon XX" [local]
 
     NAR-050  The other V37 fields are not checked: extreme values give no
              error.
@@ -209,17 +209,61 @@ Structure layout: `struct narrator_rb` and `struct mouth_rb` of the header.
     NAR-051  With several wrong fields, the first of this list is reported:
              nm_masks, rate, pitch, mode, sex, sampfreq, volume, centralize,
              centphon, phonemes.
-             Source: oracle 37.7; centphon before phonemes is our choice, not
-                     asked
-             Test:   narrator_oracle.c, "wrong together ...", "... and no
-                     masks", "wrong volume and centralize", "wrong centralize
-                     and phoneme" [local]
+             Source: oracle 37.7
+             Test:   tests/host/test_narrator_params.c; narrator_oracle.c,
+                     "wrong together ...", "... and no masks", "wrong volume
+                     and centralize", "wrong centphon and phoneme" [local]
 
     NAR-052  A request refused for a wrong field makes no sound and sets
              io_Actual to 0.
              Source: oracle 37.7, 33.2
              Test:   narrator_oracle.c, every line with errors -21 to -28
                      [local]
+
+What the fields do to the voice:
+
+    NAR-070  rate: the speech lasts as long as the original's at the same
+             rate, within 10% for texts of a sentence or more. Very short
+             texts may be shorter, because the final pause of espeak-ng is.
+             The factory request is the exception: NAR-075.
+             Source: oracle 37.7 (durations)
+             Test:   tests/host/test_voice_params.c; narrator_oracle.c,
+                     "voice: rate ..." [local]
+
+    NAR-071  pitch: the voice moves around the same tone as the original,
+             which speaks about 7% above the number it is given.
+             Source: measured on the sound of 37.7, 2026-12-17
+             Test:   tests/host/test_voice_params.c
+
+    NAR-072  The factory pitch (110) means the natural pitch of the voice
+             that speaks. Intended difference: in the original sex 1 does not
+             change the pitch, so a program that only asks for a female voice
+             gets it at 110 Hz; ours would sound like a man.
+             Source: our decision, 2026-12-17; original measured
+             Test:   tests/host/test_narrator_params.c
+
+    NAR-073  mode 1 speaks on one tone, exactly the pitch asked for. The
+             Robot effect comes later.
+             Source: header; measured on the sound of 37.7
+             Test:   tests/host/test_voice_params.c
+
+    NAR-074  volume changes the loudness in proportion; at 0 the speech is
+             silent and lasts as long.
+             Source: oracle 37.7 (same duration); the original leaves it to
+                     audio.device
+             Test:   tests/host/test_voice_params.c
+
+    NAR-075  A request with the factory rate, pitch and sex uses the voice,
+             speed and pitch of the preferences, whatever its mode and
+             volume.
+             Source: our decision (section 1)
+             Test:   tests/host/test_narrator_params.c; the preferences come
+                     with the device
+
+    NAR-076  sampfreq, centralize, centphon and the other V37 fields have no
+             effect on the sound once accepted.
+             Source: our decision (section 1)
+             Test:   to write with the device
 
 ## 5. Error codes
 

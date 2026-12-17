@@ -53,16 +53,21 @@ RT     := common mnemonics error dictionary encoding intonation langopts \
           synthdata synthesize tr_languages translate translateword voices \
           wavegen speech espeak_api klatt
 COMP   := compiledata compiledict spect ieee80
+CORE   := $(patsubst src/core/%.c,%,$(wildcard src/core/*.c))
 UCDS   := case categories ctype proplist scripts tostring
-INCS   := -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
+INCS   := -Isrc/core -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
           -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)
 # -fwrapv: upstream relies on signed integers that wrap around.
 ECFLAGS := -std=gnu99 -fwrapv -w $(INCS) -DLIBESPEAK_NG_EXPORT=1 \
            -DPATH_ESPEAK_DATA='"espeak-ng-data"'
+# the core sees neither espeak-ng nor Amiga headers
+COREWARN := -std=c99 -pedantic -Wall -Wextra -Werror -Isrc/core
 OURWARN := -std=gnu99 -Wall -Wextra -Werror $(INCS)
 
 # $(call objects,directory): run time objects; $(call compobjects,...): data compiler
 objects     = $(RT:%=$1/%.o) $(UCDS:%=$1/ucd_%.o)
+# our own code: the portable core and what joins it to espeak-ng
+coreobjects = $(CORE:%=$1/core_%.o) $1/voice_params.o $1/stubs.o
 compobjects = $(COMP:%=$1/%.o) $1/cli.o
 
 # $(call rules,directory,compiler,flags)
@@ -73,6 +78,10 @@ $1/ucd_%.o: $(UCD)/%.c Makefile | $1 source
 	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
 $1/cli.o: $(ESPEAK_SRC)/src/espeak-ng.c src/engine/config.h Makefile | $1 source
 	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
+$1/core_%.o: src/core/%.c Makefile | $1
+	$(Q)$2 $3 $(COREWARN) -MMD -MP -c -o $$@ $$<
+$1/voice_params.o: src/engine/voice_params.c src/engine/config.h Makefile | $1 source
+	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
 $1/stubs.o: src/engine/stubs.c Makefile | $1 source
 	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
 $1/ttsbench.o: tools/bench/ttsbench.c Makefile | $1 source
@@ -168,10 +177,10 @@ test-host: test-host-crash test-host-texts test-host-unit
 endif
 
 test-host-unit: $(patsubst tests/host/%.c,$(B)/host/unit/%.ok,$(T))
-$(B)/host/unit/%: tests/host/%.c $(call objects,$(B)/host) $(B)/host/stubs.o
+$(B)/host/unit/%: tests/host/%.c $(call objects,$(B)/host) $(call coreobjects,$(B)/host)
 	mkdir -p $(@D)
-	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -o $@ $^ -lm
-$(B)/host/unit/%.ok: $(B)/host/unit/% $(B)/$(DATA_LE)/.ready
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -DTESTS_DIR='"$(abspath tests)"' -o $@ $^ -lm
+$(B)/host/unit/%.ok: $(B)/host/unit/% $(B)/$(DATA_LE)/.ready $(wildcard tests/compat/expected/* tests/texts/en-*)
 	cd $(B)/$(DATA_LE) && $(abspath $<)
 	touch $@
 

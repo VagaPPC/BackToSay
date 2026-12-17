@@ -50,6 +50,7 @@ static struct {
     struct Library lib;
 } audio;
 static unsigned long audio_writes;
+static unsigned long audio_bytes, audio_period;
 
 static void reply(struct IORequest *io)
 {
@@ -67,6 +68,8 @@ static void audio_begin(struct IOAudio *io __asm("a1"))
         io->ioa_AllocKey = 1;
     } else if (io->ioa_Request.io_Command == CMD_WRITE) {
         audio_writes++;
+        audio_bytes += io->ioa_Length;
+        audio_period = io->ioa_Period;
         if (io->ioa_Request.io_Flags & ADIOF_WRITEMESSAGE)
             ReplyMsg(&io->ioa_WriteMsg);
     }
@@ -286,6 +289,39 @@ static void extended(void)
     io->centphon = (char *)"S";
     ask("centralize 50, centphon S", io);
     FIELD("centralize 0, centphon XX", centphon, (char *)"XX");
+    {
+        /* Every pair of letters that could be a phoneme, then odd strings. */
+        static const char *odd[] = { "", "A", "ah", "AH4", "AHS", "AH ",
+                                     " AH", "/H", "Q", "." };
+        unsigned i;
+        char name[3] = "AA";
+        printf("centphon accepted:");
+        for (i = 0; i < 26 * 26; i++) {
+            name[0] = 'A' + i / 26;
+            name[1] = 'A' + i % 26;
+            io = request();
+            io->centralize = 50;
+            io->centphon = name;
+            dev_send((struct IORequest *)io);
+            if (dev_wait((struct IORequest *)io) == 0)
+                printf(" %s", name);
+        }
+        printf("\n");
+        for (i = 0; i < sizeof(odd) / sizeof(odd[0]); i++) {
+            io = request();
+            io->centralize = 50;
+            io->centphon = (char *)odd[i];
+            dev_send((struct IORequest *)io);
+            printf("centphon [%s]: error %ld\n", odd[i],
+                   (long)dev_wait((struct IORequest *)io));
+        }
+        io = request();
+        io->centralize = 50;
+        io->centphon = (char *)"XX";
+        io->message.io_Data = (APTR)"XX";
+        io->message.io_Length = 2;
+        ask("wrong centphon and phoneme", io);
+    }
     io = request();
     io->centralize = 101;
     io->volume = 99;
@@ -413,6 +449,33 @@ static void events(const char *what, UBYTE mouths, UBYTE flags)
     printf("%s: write error %d actual %ld\n", what, w.message.io_Error,
            (long)w.message.io_Actual);
     DeleteMsgPort(rport);
+    fflush(stdout);
+}
+
+/* How long the original speaks at each rate: our rates are tuned on this, see
+ * tests/host/test_voice_params.c. The words are those of
+ * tests/texts/en-medium.txt. Every buffer is written twice, left and right. */
+static void durations(void)
+{
+    static const char text[] =
+    "DHIY OH4LD /HAA4RBOHR WAHZ KWAY4EHT IHN DHAX MOH4RNIHNX, "
+    "AEND TUW4 FAY4V SMAO4L BOW4TS WEY3TIXD FOHR DHAX TAY4D.";
+    static const UWORD rates[] = { 40, 60, 80, 110, 150, 200, 250, 300, 350,
+                                   400 };
+    unsigned i;
+
+    for (i = 0; i < sizeof(rates) / sizeof(rates[0]); i++) {
+        struct narrator_rb *io = request();
+        io->message.io_Data = (APTR)text;
+        io->message.io_Length = sizeof(text) - 1;
+        io->rate = rates[i];
+        audio_bytes = 0;
+        dev_send((struct IORequest *)io);
+        dev_wait((struct IORequest *)io);
+        /* PAL clock: 3546895 Hz; in steps that fit 32 bits */
+        printf("voice: rate %u lasts %lu ms\n", rates[i],
+               audio_bytes / 2 * audio_period / 3547);
+    }
     fflush(stdout);
 }
 
@@ -657,10 +720,12 @@ int main(int argc, char **argv)
     }
     units();
     queue();
-    if (direct)
+    if (direct) {
+        durations();
         printf("# silent audio writes: %lu\n", audio_writes);
-    else
+    } else {
         timing();
+    }
     dev_close((struct IORequest *)&first);
     printf("end\n");
     return 0;
