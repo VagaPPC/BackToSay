@@ -355,7 +355,7 @@ The phoneme of espeak-ng for each symbol is in
 
     NAR-067  A text may have any length: 5000 characters are spoken whole.
              Words of more than 48 symbols are cut in two, because espeak-ng
-             does not check the size of its word buffer.
+             drops what goes past its word buffer.
              Source: oracle 37.7, 33.2 (length); our decision
              Test:   tests/host/test_narrator_phonemes.c
 
@@ -418,13 +418,14 @@ comparison, not rules.
     TRN-001  Translate() returns 0 when the whole text was translated. The
              result ends with a 0 byte inside the buffer.
              Source: autodoc; oracle 37.1, 34.3, 33.2
-             Test:   translator_oracle.c, "plain" [local]
+             Test:   translator_oracle.c, "plain" [local];
+                     tests/host/test_translate.c
 
     TRN-002  An empty text returns 0 and an empty string. Spaces or
              punctuation alone return 0.
              Source: oracle 37.1, 34.3, 33.2
              Test:   translator_oracle.c, "empty text", "only spaces", "only
-                     a full stop" [local]
+                     a full stop" [local]; tests/host/test_translate.c
 
     TRN-003  When the buffer is too small, the translation stops between two
              words and the code is minus the position in the text where the
@@ -432,7 +433,7 @@ comparison, not rules.
              lost or repeated.
              Source: autodoc; oracle 37.1, 34.3, 33.2
              Test:   translator_oracle.c, "text stops", "text continue"
-                     [local]
+                     [local]; tests/host/test_translate.c
 
     TRN-004  Exactly how many words fit may differ from the original, which
              wants some spare room in the buffer.
@@ -445,29 +446,56 @@ comparison, not rules.
              less nothing is written.
              Source: our decision; the originals are not a model here, see
                      TRN-006
-             Test:   to write with the library
+             Test:   tests/host/test_translate.c
 
     TRN-006  Nothing is ever written outside the buffer. Intended difference:
              in the case of TRN-005 the originals look for a space before the
              start of the buffer and write there, over the memory of the
              program.
              Source: oracle 37.1, 34.3, 33.2
-             Test:   translator_oracle.c, "bug: ..." [local]
+             Test:   translator_oracle.c, "bug: ..." [local];
+                     tests/host/test_translate.c, buffers of the exact size
+                     with the address sanitizer
 
     TRN-007  Only inLength bytes are read: a word cut by the length is
              translated as it is.
              Source: autodoc; oracle 37.1, 34.3, 33.2
-             Test:   translator_oracle.c, "text cut at 5" [local]
+             Test:   translator_oracle.c, "text cut at 5" [local];
+                     tests/host/test_translate.c
 
     TRN-008  A 0 byte before inLength ends the text: the program finds only
              the part before it translated, and the code is 0.
              Source: oracle 37.1, 34.3, 33.2
-             Test:   translator_oracle.c, "text with a 0 after 3" [local]
+             Test:   translator_oracle.c, "text with a 0 after 3" [local];
+                     tests/host/test_translate.c
 
     TRN-009  Long texts and very long words are safe: 1199 bytes of words and
-             one word of 1199 letters return 0.
-             Source: oracle 37.1, 34.3, 33.2
-             Test:   translator_oracle.c, last lines [local]
+             one word of 1199 letters return 0. Only in a word of more
+             than 400 letters can the position of TRN-003 be inside it.
+             Source: oracle 37.1, 34.3, 33.2; our decision for the position
+             Test:   translator_oracle.c, last lines [local];
+                     tests/host/test_translate.c
+
+    TRN-010  The result has only phonemes, stress digits and marks of the
+             narrator alphabet (section 6), so the narrator reads it without
+             errors.
+             Source: autodoc
+             Test:   tests/host/test_translate.c, every result goes to our
+                     phoneme reader. On 2026-12-17 narrator 37.7 and 33.2
+                     accepted the results for 3194 words and for the texts
+                     of tests/texts and of the oracle
+
+    TRN-011  After a word, a comma gives a comma and . ; : ! give a full
+             stop. Intended difference: a question mark stays a question
+             mark, so that the narrator speaks a question; the originals
+             write a full stop.
+             Source: oracle 37.1, "text" lines; our decision
+             Test:   tests/host/test_translate.c
+
+    TRN-012  The text is Latin-1. Nothing in it is a command for the speech
+             engine: [[ ]], < > and control characters are text or spaces.
+             Source: our decision
+             Test:   tests/host/test_translate.c
 
 Devitt v42/v43 functions and their slots (*to verify on his sources*),
 in-text language syntax. New functions after the last existing slot.

@@ -54,6 +54,7 @@ RT     := common mnemonics error dictionary encoding intonation langopts \
           wavegen speech espeak_api klatt
 COMP   := compiledata compiledict spect ieee80
 CORE   := $(patsubst src/core/%.c,%,$(wildcard src/core/*.c))
+ENGINE := voice_params translate_text
 UCDS   := case categories ctype proplist scripts tostring
 INCS   := -Isrc/core -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
           -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)
@@ -67,7 +68,7 @@ OURWARN := -std=gnu99 -Wall -Wextra -Werror $(INCS)
 # $(call objects,directory): run time objects; $(call compobjects,...): data compiler
 objects     = $(RT:%=$1/%.o) $(UCDS:%=$1/ucd_%.o)
 # our own code: the portable core and what joins it to espeak-ng
-coreobjects = $(CORE:%=$1/core_%.o) $1/voice_params.o $1/stubs.o
+coreobjects = $(CORE:%=$1/core_%.o) $(ENGINE:%=$1/%.o) $1/stubs.o
 compobjects = $(COMP:%=$1/%.o) $1/cli.o
 
 # $(call rules,directory,compiler,flags)
@@ -80,7 +81,7 @@ $1/cli.o: $(ESPEAK_SRC)/src/espeak-ng.c src/engine/config.h Makefile | $1 source
 	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
 $1/core_%.o: src/core/%.c Makefile | $1
 	$(Q)$2 $3 $(COREWARN) -MMD -MP -c -o $$@ $$<
-$1/voice_params.o: src/engine/voice_params.c src/engine/config.h Makefile | $1 source
+$(ENGINE:%=$1/%.o): $1/%.o: src/engine/%.c src/engine/config.h Makefile | $1 source
 	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
 $1/stubs.o: src/engine/stubs.c Makefile | $1 source
 	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
