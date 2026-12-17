@@ -642,5 +642,11 @@ and the original Say 37.4 speaks through it with both voices. The program that
 measures runs at priority 0 and our worker at 10: on that 68030 the engine
 uses about 83% of the processor, so the times noted while the voice is made
 (sound on, events) are late, and only the end of the sound is exact. From it,
-the sound starts about 0.5 s after the write: the worker waits for two chunks
-before starting (to be made adaptive).
+the sound started about 0.5 s after the write: the worker waited for two
+chunks. Now it measures how fast it makes sound and starts when what is ready
+covers the longest wait seen, with 100 ms at least; the measuring program runs
+at priority 20. Asked again the same day, twice, with the same times: the
+sound starts 250-280 ms after the write, with no holes heard, and about 130 ms
+of it is espeak-ng preparing the sentence on that 68030. AbortIO of the write
+that speaks was answered in 46 ms, above NAR-022, because espeak-ng gives its
+sound in blocks of 50 ms.

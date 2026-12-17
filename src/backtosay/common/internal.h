@@ -50,6 +50,11 @@ struct bts_base {
     volatile int stopped;  /* CMD_STOP */
 };
 
+/* Priorities of the worker: above the programs while it waits or has little
+ * sound ready, the same as them while it makes sound well ahead. */
+#define BTS_HIGH 10
+#define BTS_LOW 0
+
 /* Signals of the worker. Fixed, so they are valid before it runs. */
 #define BTS_WAKE SIGBREAKF_CTRL_F /* the lists or stopped have changed */
 #define BTS_QUIT SIGBREAKF_CTRL_C /* free the memory, if nobody uses us */
@@ -121,6 +126,9 @@ void play_pump(int making);  /* 1: more sound is on its way */
 void play_tell(void);        /* events of what is heard now, and an alarm */
 void play_drop(struct job *job);
 long play_ahead(void);       /* samples not heard yet */
+void play_need(long samples); /* ready before the sound starts */
+ULONG play_ticks(void);      /* E-clock */
+long play_ms(ULONG ticks);   /* of a difference of play_ticks() */
 int play_busy(void);
 
 #endif

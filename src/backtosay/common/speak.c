@@ -33,6 +33,55 @@
 static struct job *making; /* during espeak_Synth() */
 static long spoken;        /* ms of its sound before this espeak_Synth() */
 
+/* How fast this computer is, measured: ms to make 1024 ms of sound, and the
+ * time before the first sound of a piece. Slow until measured. */
+#define UNKNOWN (-1)
+static long cost = UNKNOWN, burst;
+static ULONG since;      /* the last call of on_audio, or the piece started */
+static int first_call;   /* of this piece */
+#define SURE 50          /* ms more than the longest wait seen */
+#define LOWEST 100       /* ms ready before the sound starts, at least */
+#define LOW_WATER (22050L * 3 / 4)
+#define HIGH_WATER (22050L * 3 / 2)
+
+static void learn(int count)
+{
+    const ULONG t = play_ticks();
+    const long ms = play_ms(t - since), sound_ms = (long)count * 20 / 441;
+    long need;
+
+    since = t;
+    if (first_call) {
+        /* the longest wait counts at once, and is forgotten slowly */
+        burst = ms > burst ? ms : burst - burst / 8 + ms / 8;
+        first_call = 0;
+    } else if (sound_ms > 10 && ms < 10000) {
+        const long now_cost = ms * 1024 / sound_ms;
+        cost = cost == UNKNOWN ? now_cost
+               : now_cost > cost ? (cost + now_cost) / 2
+                                 : cost - cost / 4 + now_cost / 4;
+    }
+    if (cost == UNKNOWN || cost > 1024 * 95 / 100)
+        need = 2 * 5120; /* it cannot keep up: two chunks, as always */
+    else
+        need = (burst + SURE > LOWEST ? burst + SURE : LOWEST) * 441 / 20;
+    play_need(need);
+}
+
+/* The programs have the processor when we are well ahead. */
+static void priority(int waiting)
+{
+    struct Task *me = FindTask(NULL);
+    int want = me->tc_Node.ln_Pri;
+
+    if (waiting || play_ahead() < LOW_WATER)
+        want = BTS_HIGH;
+    else if (play_ahead() >= HIGH_WATER)
+        want = BTS_LOW;
+    if (want != me->tc_Node.ln_Pri)
+        SetTaskPri(me, want);
+}
+
 static void finish_jobs(void);
 
 /* What cannot wait until the next piece is made. */
@@ -50,6 +99,8 @@ static long ms(long samples)
 
 static int on_audio(short *samples, int count, espeak_EVENT *events)
 {
+    if (samples != NULL)
+        learn(count);
     if (samples != NULL && making->wanted)
         bts_follow_events(&making->events, events, spoken);
     while (samples != NULL && count > 0 && !making->aborted) {
@@ -65,11 +116,14 @@ static int on_audio(short *samples, int count, espeak_EVENT *events)
             making->error = ND_NoMem;
             return 1;
         }
+        priority(1);
         Wait(play_signal() | BTS_WAKE);
+        since = play_ticks(); /* the time asleep is not making */
     }
     if (samples != NULL && making->wanted) /* no sound changes before here */
         bts_events_until(&making->events, ms(making->samples) - 1);
     attend(1);
+    priority(0);
     return making->aborted;
 }
 
@@ -189,6 +243,8 @@ static void make_piece(struct job *job)
         job->error = ND_NoMem;
     if (job->error == 0) {
         making = job;
+        first_call = 1;
+        since = play_ticks();
         spoken = ms(job->samples);
         bts_events_sentence(&job->events);
         bts_want_events(job->wanted);
@@ -296,6 +352,7 @@ static void serve(void)
             play_close();
         if ((got & BTS_QUIT) && may_quit())
             return;
+        priority(1);
         got = Wait(signals);
     }
 }

@@ -556,6 +556,9 @@ int main(int argc, char **argv)
     ahi_room = ROOM;
     stack = worker_stack(1);
     one = reference(ONE, &one_length);
+    /* making costs no time here: a fast computer, which starts after 100 ms
+     * of sound, not after two chunks */
+    CHECK("slow start", ahi_first >= 2 * 2205 && ahi_first < 2 * 5120);
     two = reference(TWO, &two_length);
     ends_with_the_sound();
     for (i = 0; i < sizeof(moments) / sizeof(moments[0]); i++) {

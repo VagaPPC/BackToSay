@@ -49,6 +49,7 @@ static ULONG ticks_per_s;
 static struct MinList ready;
 static struct chunk *filling;
 static long ahead;
+static long need = 2 * CHUNK_SAMPLES;
 
 static ULONG now(void)
 {
@@ -143,6 +144,21 @@ ULONG play_signal(void)
 long play_ahead(void)
 {
     return ahead;
+}
+
+void play_need(long samples)
+{
+    need = samples;
+}
+
+ULONG play_ticks(void)
+{
+    return now();
+}
+
+long play_ms(ULONG ticks)
+{
+    return ticks / (ticks_per_s / 1000);
 }
 
 int play_busy(void)
@@ -299,9 +315,9 @@ static void halt(void)
     }
 }
 
-/* Gives AHI all it can take. At the start it waits for two chunks, unless
- * there is no more to come, or a slow computer would leave a hole after the
- * first. */
+/* Gives AHI all it can take. At the start it waits until play_need() samples
+ * are ready, unless no more is coming: speak.c knows how fast this computer
+ * makes them. When AHI is about to run out, a chunk goes even if not full. */
 void play_pump(int making)
 {
     struct chunk *c;
@@ -312,9 +328,10 @@ void play_pump(int making)
         halt();
         return;
     }
-    c = FIRST(&ready);
-    if (!IS_NODE(c) || (!play_busy() && making && !IS_NODE(NEXT(c))))
+    if (!play_busy() && making && ahead < need)
         return;
+    if (!IS_NODE(FIRST(&ready)) && slot[!oldest].chunk == NULL)
+        play_flush();
     for (i = play_busy() ? !oldest : 0;
          slot[i].chunk == NULL &&
          (c = (struct chunk *)RemHead((struct List *)&ready)) != NULL; i = !i)

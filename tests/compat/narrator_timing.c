@@ -511,6 +511,9 @@ int main(int argc, char **argv)
         return 20;
     }
 
+    /* Above every speech process: the times are noted when they happen. It
+     * sleeps 4 ms at every look, so it leaves the processor to them. */
+    SetTaskPri(FindTask(NULL), 20);
     replies();
     quick_requests();
     if (version >= 37) /* with mouths 33.2 kept the write for ever */

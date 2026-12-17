@@ -19,9 +19,6 @@
 
 /* espeak-ng needs about 50 KB: docs/espeak-libc.md. */
 #define STACK (96 * 1024)
-/* Above the programs, or one that waits for us in a loop would keep the
- * processor; below input.device. */
-#define PRIORITY 10
 #define OLD_REQUEST 70 /* size of struct narrator_rb before V37 */
 
 void bts_reply(struct IOStdReq *io, LONG error)
@@ -131,8 +128,11 @@ static void flush(struct bts_base *base)
     refuse_all(&base->writes);
 }
 
+/* At once, even while it makes sound at the priority of the programs. */
 static void wake(struct bts_base *base)
 {
+    if (base->worker->pr_Task.tc_Node.ln_Pri < BTS_HIGH)
+        SetTaskPri(&base->worker->pr_Task, BTS_HIGH);
     Signal(&base->worker->pr_Task, BTS_WAKE);
 }
 
@@ -226,7 +226,7 @@ static LONG start_worker(struct bts_base *base)
         { NP_Entry, (ULONG)bts_worker },
         { NP_Name, (ULONG)"BackToSay" },
         { NP_StackSize, STACK },
-        { NP_Priority, PRIORITY },
+        { NP_Priority, BTS_HIGH },
         { NP_CurrentDir, 0 },
         { NP_HomeDir, 0 },
         { NP_CopyVars, FALSE },

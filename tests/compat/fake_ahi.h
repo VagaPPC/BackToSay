@@ -42,6 +42,7 @@ static int ahi_busy;             /* 1: it opens, but plays nothing */
 static int ahi_opened;
 static int ahi_errors;           /* requests that AHI would not like */
 static unsigned long ahi_writes;
+static long ahi_first;           /* bytes of the first write after silence */
 static struct AHIRequest *ahi_now[3]; /* heard now, linked to it, NULL */
 static long ahi_from;            /* bytes of the first already heard */
 static WORD *ahi_heard;          /* NULL: not kept */
@@ -87,6 +88,8 @@ static void ahi_begin(struct AHIRequest *io __asm("a1"))
         ahi_end(io, IOERR_UNITBUSY, 0);
         return;
     }
+    if (i == 0)
+        ahi_first = io->ahir_Std.io_Length;
     if (i < 2)
         ahi_now[i] = io;
     else
