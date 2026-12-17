@@ -92,8 +92,10 @@ real machine or Amiberry is listed in section 11.
 
     NAR-010  CMD_WRITE with valid fields replies when its speech has ended,
              with io_Error 0 and io_Actual equal to io_Length.
-             Source: autodoc; oracle 37.7, 33.2 (values); timing to verify
-             Test:   narrator_oracle.c, "plain" [local]
+             Source: autodoc; oracle 37.7, 33.2 (values); timing of 37.7 and
+                     33.2 in Amiberry, 2026-12-17
+             Test:   narrator_oracle.c, "plain"; narrator_timing.c, "one
+                     word", "two writes of one opening" [local]
 
     NAR-011  io_Length 0, an empty string, a space alone or a full stop alone:
              no sound, io_Error 0, io_Actual equal to io_Length.
@@ -102,10 +104,11 @@ real machine or Amiberry is listed in section 11.
                      [ ]", "phonemes [.]" [local]
 
     NAR-012  io_Length -1 is accepted: io_Error 0, io_Actual -1. 37.7 speaks,
-             33.2 is silent. That 37.7 reads up to the 0 byte is to verify by
-             ear.
-             Source: oracle 37.7, 33.2
-             Test:   narrator_oracle.c, "length -1" [local]
+             33.2 is silent. 37.7 reads up to the 0 byte: the sound lasts as
+             long as the words before it.
+             Source: oracle 37.7, 33.2; timing of 37.7
+             Test:   narrator_oracle.c, "length -1"; narrator_timing.c,
+                     "length -1" [local]
 
     NAR-013  Unknown commands, CMD_INVALID and CMD_NONSTD included, fail with
              ND_Unimpl (-7).
@@ -144,6 +147,33 @@ real machine or Amiberry is listed in section 11.
              speaks.
              Source: autodoc; oracle 37.7, 33.2
              Test:   narrator_oracle.c, "queue: plain after reset" [local]
+
+    NAR-020  No request is ever quick: IOF_QUICK is cleared and the answer
+             comes as a message, errors included.
+             Source: timing of 37.7 and 33.2
+             Test:   narrator_timing.c, "quick: ..." [local]
+
+    NAR-021  CMD_STOP while speaking silences the sound at once; CMD_START
+             goes on from the same point, and the write ends as usual.
+             Source: timing of 37.7 and 33.2
+             Test:   narrator_timing.c, "CMD_STOP while speaking" [local]
+
+    NAR-022  AbortIO on the write that speaks returns it with IOERR_ABORTED
+             (-2) within about 30 ms, and the next write speaks.
+             Source: timing of 37.7 and 33.2
+             Test:   narrator_timing.c, "AbortIO while speaking" [local]
+
+    NAR-023  CMD_FLUSH and CMD_RESET also end the write that speaks, within
+             about 30 ms, with IOERR_ABORTED (-2). Queued writes and waiting
+             reads come back at once with the same error.
+             Source: timing of 37.7 and 33.2
+             Test:   narrator_timing.c, "CMD_FLUSH while speaking", "CMD_RESET
+                     while speaking" [local]
+
+    NAR-024  AbortIO on a waiting read returns it at once with IOERR_ABORTED
+             (-2); the speech goes on.
+             Source: timing of 37.7
+             Test:   narrator_timing.c, "AbortIO of a read" [local]
 
 ## 4. Request structure
 
@@ -381,10 +411,8 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
 
     NAR-031  A read follows the write with the same io_Unit. If only other
              openings are speaking, it fails with ND_NoWrite, as the autodoc
-             says. In the oracle 37.7 never answers such a read; ours must
-             not leave a program waiting.
-             Source: autodoc; oracle 37.7 differs, to verify on a real
-                     machine
+             says, but only when that speech ends.
+             Source: autodoc; timing of 37.7
              Test:   narrator_oracle.c, "units: read of another opening"
                      [local]
 
@@ -407,8 +435,8 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
                      and sync" [local]
 
     NAR-035  With mouths 0 and no sync flag there are no events: reads fail
-             with ND_NoWrite.
-             Source: oracle 37.7; timing to verify
+             with ND_NoWrite, when the speech ends.
+             Source: oracle 37.7; timing of 37.7
              Test:   narrator_oracle.c, "no mouths" [local]
 
     NAR-036  Every vowel is a syllable; a word without vowels counts as one.
@@ -433,9 +461,35 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
     NAR-039  A syllable after the first is announced when its vowel starts;
              the original announces it a little earlier, at the consonant
              before the vowel.
-             Source: oracle 37.7 (order of events); our decision; timing to
-                     verify on a real machine
+             In the test sentence it comes up to about 70 ms earlier.
+             Source: oracle 37.7 (order of events); timing of 37.7; our
+                     decision
              Test:   to write with the device
+
+    NAR-053  The mouth is written right after the request, where mn_Length of
+             the write says: byte 70 for programs older than V37, byte 88 for
+             the new structure. Neither the flag nor the length of the read
+             matters.
+             Source: oracle 37.7; 33.2 for byte 70
+             Test:   narrator_oracle.c, "old mouths" [local]
+
+    NAR-054  Events are not kept: a read sent late gets the present shape,
+             and those before it are lost.
+             Source: timing of 37.7
+             Test:   narrator_timing.c, "mouths, first read after 1200 ms"
+                     [local]
+
+    NAR-055  With several writes of one opening, a read follows the last one
+             sent: it waits while the others speak, and gets events only if
+             that last write asked for them.
+             Source: oracle 37.7
+             Test:   narrator_oracle.c, "two writes, mouths ..." [local]
+
+    NAR-056  With several reads waiting, each change answers one of them.
+             Each read is compared with the shape it returned last, so two
+             reads may return the same shape one after the other.
+             Source: timing of 37.7
+             Test:   narrator_timing.c, "two reads together" [local]
 
 ## 8. translator.library
 
@@ -547,14 +601,13 @@ Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
 any language between [[ ]].
 
-## 11. Still to ask on Amiberry or a real machine
+## 11. Timing on Amiberry or a real machine
 
-The silent audio.device of the oracle cannot answer these. The program is the
-same, `narrator_oracle` without arguments; it also prints `# timing` lines.
+The silent audio.device of the oracle cannot answer these. The program is
+`tests/compat/narrator_timing.c`; `make timing` prepares its drawer. Asked in
+Amiberry on 2026-12-17: 37.7 twice, with the same answers in the same order,
+and 33.2 once. On an emulated 68030 the sound of 37.7 starts 8 to 29 ms after
+the write of a word and 23 to 77 ms after that of a sentence.
 
-- when CMD_WRITE replies (NAR-010);
-- AbortIO, CMD_STOP and CMD_FLUSH while a write is speaking;
-- when the mouth and sync events arrive, and the mouths of 33.2, which gave
-  none in the oracle;
-- a read of another opening (NAR-031);
-- what is spoken with io_Length -1 (NAR-012).
+Not known: with mouths, 33.2 never ended its first write and made no sound, so
+it is not asked about events. 37.7 decides there.

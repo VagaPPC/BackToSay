@@ -11,7 +11,8 @@
  *
  * Usage: narrator_oracle [FILE | -d NAME]
  *   without arguments, or with -d and another name or path: opens the device
- *   as every program does, and speaks. This is for a real Amiga;
+ *   as every program does, and speaks, for a very long time. When it answers
+ *   is asked by narrator_timing.c, which is quicker;
  *   with FILE: loads that device itself and calls its vectors, with a silent
  *   audio.device that ends every sound at once. This is for vamos, which
  *   cannot run 68k devices, so timing means nothing there.
@@ -22,193 +23,15 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <devices/audio.h>
 #include <devices/narrator.h>
-#include <dos/dos.h>
-#include <exec/errors.h>
-#include <exec/execbase.h>
-#include <exec/memory.h>
-#include <proto/dos.h>
-#include <proto/exec.h>
 
-#include "start_module.h"
+#include "direct_device.h"
 
-#define NAME "narrator.device"
 #define HELLO "/HEH4LOW."
 
 static struct MsgPort *port;
-static const char *device_name = NAME;
-static struct Device *direct; /* NULL: go through exec */
 static UBYTE masks[4] = { 3, 5, 10, 12 };
 static struct narrator_rb fresh; /* as left by OpenDevice */
-
-/* ------------------------------------------------- silent audio.device -- */
-
-/* The jump table grows down from the library base: entry 5 is at -6. */
-static struct {
-    struct { UWORD jmp; APTR function; } __attribute__((packed)) vector[6];
-    struct Library lib;
-} audio;
-static unsigned long audio_writes;
-static unsigned long audio_bytes, audio_period;
-
-static void reply(struct IORequest *io)
-{
-    if (!(io->io_Flags & IOF_QUICK))
-        ReplyMsg(&io->io_Message);
-}
-
-static void audio_begin(struct IOAudio *io __asm("a1"))
-{
-    io->ioa_Request.io_Message.mn_Node.ln_Type = NT_MESSAGE;
-    io->ioa_Request.io_Error = 0;
-    if (io->ioa_Request.io_Command == ADCMD_ALLOCATE) {
-        io->ioa_Request.io_Unit = (struct Unit *)(ULONG)
-            (io->ioa_Length ? io->ioa_Data[0] : 0);
-        io->ioa_AllocKey = 1;
-    } else if (io->ioa_Request.io_Command == CMD_WRITE) {
-        audio_writes++;
-        audio_bytes += io->ioa_Length;
-        audio_period = io->ioa_Period;
-        if (io->ioa_Request.io_Flags & ADIOF_WRITEMESSAGE)
-            ReplyMsg(&io->ioa_WriteMsg);
-    }
-    reply(&io->ioa_Request);
-}
-
-static LONG audio_abort(void) { return 0; }
-static LONG audio_null(void) { return 0; }
-
-static LONG my_open(STRPTR name __asm("a0"), struct IORequest *io __asm("a1"))
-{
-    if (strcmp((char *)name, AUDIONAME) != 0) {
-        io->io_Error = IOERR_OPENFAIL;
-        return IOERR_OPENFAIL;
-    }
-    io->io_Device = (struct Device *)&audio.lib;
-    io->io_Unit = NULL;
-    io->io_Error = 0;
-    return 0;
-}
-
-static void my_close(struct IORequest *io __asm("a1"))
-{
-    io->io_Device = NULL;
-}
-
-static void begin(struct IORequest *io)
-{
-    register struct Device *a6 __asm("a6") = io->io_Device;
-    register struct IORequest *a1 __asm("a1") = io;
-
-    __asm volatile("jsr -30(%1)" : "+a"(a1) : "a"(a6)
-                   : "d0", "d1", "a0", "cc", "memory");
-}
-
-static LONG my_do(struct IORequest *io __asm("a1"))
-{
-    io->io_Flags = IOF_QUICK; /* the silent device always ends at once */
-    begin(io);
-    return io->io_Error;
-}
-
-static void my_send(struct IORequest *io __asm("a1"))
-{
-    io->io_Flags = 0;
-    begin(io);
-}
-
-static void audio_setup(void)
-{
-    int i;
-
-    for (i = 0; i < 6; i++) {
-        audio.vector[i].jmp = 0x4ef9;
-        audio.vector[i].function = (APTR)audio_null;
-    }
-    audio.vector[1].function = (APTR)audio_begin; /* -30 */
-    audio.vector[0].function = (APTR)audio_abort; /* -36 */
-    audio.lib.lib_Node.ln_Name = (char *)AUDIONAME;
-    audio.lib.lib_Version = 37;
-    CacheClearU();
-}
-
-/* ----------------------------------------------------- calling vectors -- */
-
-static LONG call_io(LONG lvo, struct IORequest *io)
-{
-    register struct Device *a6 __asm("a6") = direct ? direct : io->io_Device;
-    register struct IORequest *a1 __asm("a1") = io;
-    register APTR a0 __asm("a0") = (APTR)((char *)a6 + lvo);
-    register LONG d0 __asm("d0") = 0;
-
-    __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0), "+a"(a1)
-                   : "r"(a6) : "d1", "cc", "memory");
-    return d0;
-}
-
-/* exec also leaves the request in a2: when the unit is wrong, the original
- * stores the error through a2, not a1. */
-static void call_open(struct IORequest *io, ULONG unit)
-{
-    register struct Device *a6 __asm("a6") = direct;
-    register struct IORequest *a1 __asm("a1") = io;
-    register struct IORequest *a2 __asm("a2") = io;
-    register ULONG d0 __asm("d0") = unit;
-    register ULONG d1 __asm("d1") = 0;
-
-    __asm volatile("jsr -6(%4)" : "+r"(d0), "+r"(d1), "+a"(a1), "+a"(a2)
-                   : "a"(a6) : "a0", "cc", "memory");
-}
-
-static LONG dev_open(struct IORequest *io, ULONG unit)
-{
-    if (!direct)
-        return OpenDevice((STRPTR)device_name, unit, io, 0);
-    io->io_Error = 0;
-    io->io_Device = direct;
-    call_open(io, unit);
-    return io->io_Error;
-}
-
-static void dev_close(struct IORequest *io)
-{
-    if (direct)
-        call_io(-12, io);
-    else
-        CloseDevice(io);
-}
-
-static void dev_send(struct IORequest *io)
-{
-    io->io_Flags = 0;
-    io->io_Message.mn_Node.ln_Type = NT_MESSAGE;
-    call_io(-30, io);
-}
-
-static LONG dev_wait(struct IORequest *io)
-{
-    while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG)
-        Wait(1UL << io->io_Message.mn_ReplyPort->mp_SigBit);
-    Forbid();
-    GetMsg(io->io_Message.mn_ReplyPort);
-    Permit();
-    return io->io_Error;
-}
-
-static BOOL load(const char *file)
-{
-    audio_setup();
-    SetFunction((struct Library *)SysBase, -444, (ULONG (*)())my_open);
-    SetFunction((struct Library *)SysBase, -450, (ULONG (*)())my_close);
-    SetFunction((struct Library *)SysBase, -456, (ULONG (*)())my_do);
-    SetFunction((struct Library *)SysBase, -462, (ULONG (*)())my_send);
-    if (!start_module(file))
-        return FALSE;
-    direct = (struct Device *)FindName(&SysBase->DeviceList, (STRPTR)NAME);
-    Delay(2); /* vamos starts the task of the device only when we wait */
-    return direct != NULL;
-}
 
 /* ----------------------------------------------------------- questions -- */
 
@@ -458,19 +281,136 @@ static void read_case(const char *what, struct Unit *unit, int stopped)
     dev_send((struct IORequest *)&w);
     dev_send((struct IORequest *)&m);
     if (stopped) {
-        Delay(10);
+        pause_ticks(10);
         printf("units: %s: done while stopped %d\n", what, done(&m.voice));
         FIELD("units: start", message.io_Command, CMD_START);
     }
     dev_wait((struct IORequest *)&w);
     for (i = 0; i < 20 && !done(&m.voice); i++)
-        Delay(5);
+        pause_ticks(5);
     i = done(&m.voice);
     if (!i)
         call_io(-36, (struct IORequest *)&m);
     dev_wait((struct IORequest *)&m);
     printf("units: %s: came back %s error %d\n", what,
            i ? "by itself" : "only with AbortIO", m.voice.message.io_Error);
+    fflush(stdout);
+}
+
+/* Programs older than V37 have a shorter request, 70 bytes and not 88, and look
+ * for the mouth right after it. Prints at which byte of the read width and
+ * height arrive. The lengths are those of mn_Length; flag is NDF_NEWIORB. */
+static struct narrator_rb opened;
+
+static int open_for_mouth(int length, int flag)
+{
+    memset(&opened, 0, sizeof(opened));
+    opened.message.io_Message.mn_ReplyPort = port;
+    opened.message.io_Message.mn_Length = length;
+    opened.flags = flag;
+    return dev_open((struct IORequest *)&opened, 0) == 0;
+}
+
+static void mouth_place(int write_length, int read_length, int flag)
+{
+    static struct narrator_rb w;
+    static union {
+        struct mouth_rb m;
+        UBYTE byte[160];
+    } r;
+    static UBYTE changed[160];
+    const int start = (UBYTE *)&r.m.voice.F0enthusiasm - r.byte;
+    int n, i;
+
+    w = opened;
+    w.flags = flag;
+    w.message.io_Message.mn_Length = write_length;
+    w.message.io_Command = CMD_WRITE;
+    w.message.io_Data = (APTR)HELLO;
+    w.message.io_Length = sizeof(HELLO) - 1;
+    w.ch_masks = masks;
+    w.nm_masks = sizeof(masks);
+    w.mouths = 1;
+    memset(&r, 0, sizeof(r));
+    memset(changed, 0, sizeof(changed));
+    r.m.voice = w;
+    memset(r.byte + start, 0, sizeof(r) - start);
+    r.m.voice.message.io_Command = CMD_READ;
+    r.m.voice.message.io_Message.mn_Length = read_length;
+    dev_send((struct IORequest *)&w);
+    for (n = 0; n < 500; n++) {
+        dev_send((struct IORequest *)&r.m);
+        if (dev_take((struct IORequest *)&r.m))
+            break;
+        for (i = start; i < (int)sizeof(r); i++)
+            changed[i] |= r.byte[i];
+    }
+    dev_take((struct IORequest *)&w);
+    printf("old mouths: write %d read %d flag %s: bytes", write_length,
+           read_length, flag ? "yes" : "no");
+    for (i = start; i < (int)sizeof(r); i++)
+        if (changed[i])
+            printf(" %d", i);
+    printf("\n");
+    fflush(stdout);
+}
+
+static void mouth_places(int both)
+{
+    const int flag = both ? NDF_NEWIORB : 0;
+    int i;
+
+    /* as a program of 1.3 does it */
+    if (!open_for_mouth(70, 0))
+        return;
+    mouth_place(70, 74, 0);
+    if (both)
+        mouth_place(88, 92, 0);
+    dev_close((struct IORequest *)&opened);
+    if (!both || !open_for_mouth(88, flag))
+        return;
+    mouth_place(88, 92, flag);
+    mouth_place(70, 74, flag);
+    for (i = 70; i <= 100; i += 2)
+        mouth_place(i, 92, 0);
+    for (i = 48; i <= 100; i += 13)
+        mouth_place(88, i, 0);
+    dev_close((struct IORequest *)&opened);
+}
+
+/* Reads sent while a second write waits. */
+static void reads_with_two_writes(int first, int second)
+{
+    static struct narrator_rb a, b;
+    static struct mouth_rb m;
+    int during_first = 0, during_second = 0, n;
+
+    a = *request();
+    a.mouths = first;
+    b = a;
+    b.mouths = second;
+    m.voice = a;
+    m.width = m.height = m.shape = m.sync = 0;
+    m.voice.message.io_Command = CMD_READ;
+    m.voice.message.io_Message.mn_Length = sizeof(m);
+    dev_send((struct IORequest *)&a);
+    dev_send((struct IORequest *)&b);
+    for (n = 0; n < 500; n++) {
+        dev_send((struct IORequest *)&m);
+        if (dev_take((struct IORequest *)&m))
+            break;
+        if (done(&a))
+            during_second++;
+        else
+            during_first++;
+    }
+    printf("two writes, mouths %d then %d: events in the first %s, in the "
+           "second %s, last error %d, writes done %d %d\n", first, second,
+           during_first ? "yes" : "no", during_second ? "yes" : "no",
+           m.voice.message.io_Error, done(&a), done(&b));
+    printf("# events %d %d\n", during_first, during_second);
+    dev_take((struct IORequest *)&a);
+    dev_take((struct IORequest *)&b);
     fflush(stdout);
 }
 
@@ -648,11 +588,11 @@ static void queue(void)
     b = *request();
     dev_send((struct IORequest *)&a);
     dev_send((struct IORequest *)&b);
-    Delay(10);
+    pause_ticks(10);
     printf("queue: while stopped, done %d %d\n", done(&a), done(&b));
     {
         call_io(-36, (struct IORequest *)&b);
-        Delay(10);
+        pause_ticks(10);
         printf("queue: AbortIO of the second: done %d error %d\n", done(&b),
                b.message.io_Error);
     }
@@ -672,49 +612,17 @@ static void queue(void)
     b = *request();
     dev_send((struct IORequest *)&a);
     dev_send((struct IORequest *)&b);
-    Delay(10);
+    pause_ticks(10);
     c = *request();
     c.message.io_Command = CMD_FLUSH;
     ask("queue: flush", &c);
-    Delay(10);
+    pause_ticks(10);
     printf("queue: after flush, done %d %d errors %d %d\n", done(&a), done(&b),
            a.message.io_Error, b.message.io_Error);
     c = *request();
     c.message.io_Command = CMD_RESET;
     ask("queue: reset", &c);
     ask("queue: plain after reset", request());
-    fflush(stdout);
-}
-
-static LONG ticks(void)
-{
-    struct DateStamp now;
-
-    DateStamp(&now);
-    return now.ds_Minute * 3000 + now.ds_Tick;
-}
-
-/* When requests come back; lines with # are not compared. */
-static void timing(void)
-{
-    static struct narrator_rb w;
-    LONG start = ticks();
-
-    ask("# timing: spoken", request());
-    printf("# timing: CMD_WRITE came back after %ld/50 s\n",
-           (long)(ticks() - start));
-    w = *request();
-    w.message.io_Data = (APTR)"DHIHS IHZ AHMIY3GAH SPIY4KIHNX.";
-    w.message.io_Length = 31;
-    dev_send((struct IORequest *)&w);
-    Delay(40);
-    printf("# timing: 40/50 s after sending, done %d\n", done(&w));
-    start = ticks();
-    call_io(-36, (struct IORequest *)&w);
-    dev_wait((struct IORequest *)&w);
-    printf("# timing: aborted while speaking after %ld/50 s, error %d actual "
-           "%ld\n", (long)(ticks() - start), w.message.io_Error,
-           (long)w.message.io_Actual);
     fflush(stdout);
 }
 
@@ -880,12 +788,16 @@ int main(int argc, char **argv)
         sequences();
     }
     units();
+    mouth_places(first.message.io_Device->dd_Library.lib_Version >= 37);
+    if (first.message.io_Device->dd_Library.lib_Version >= 37) {
+        reads_with_two_writes(1, 1);
+        reads_with_two_writes(1, 0);
+        reads_with_two_writes(0, 1);
+    }
     queue();
     if (direct) {
         durations();
         printf("# silent audio writes: %lu\n", audio_writes);
-    } else {
-        timing();
     }
     dev_close((struct IORequest *)&first);
     printf("end\n");

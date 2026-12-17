@@ -73,8 +73,9 @@ units: read of the same opening, stopped: came back by itself error 0
 units: stop: error 0 actual 12345
 units: read of another opening, stopped: done while stopped 0
 units: start: error 0 actual 12345
-units: read of another opening, stopped: came back only with AbortIO error -2
+units: read of another opening, stopped: came back by itself error -8
 units: closing leaves the device pointer yes
+old mouths: write 70 read 74 flag no: bytes 70 71 72
 queue: stop: error 0 actual 12345
 queue: while stopped, done 0 0
 queue: AbortIO of the second: done 1 error -2

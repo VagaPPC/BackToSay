@@ -218,7 +218,7 @@ mouth [F]: 10/5
 mouth [S]: 11/6
 units: two openings have the same unit no
 units: read of the same opening: came back by itself error 0
-units: read of another opening: came back only with AbortIO error -2
+units: read of another opening: came back by itself error -8
 units: stop: error 0 actual 12345
 units: read of the same opening, stopped: done while stopped 0
 units: start: error 0 actual 12345
@@ -226,8 +226,36 @@ units: read of the same opening, stopped: came back by itself error 0
 units: stop: error 0 actual 12345
 units: read of another opening, stopped: done while stopped 0
 units: start: error 0 actual 12345
-units: read of another opening, stopped: came back only with AbortIO error -2
+units: read of another opening, stopped: came back by itself error -8
 units: closing leaves the device pointer yes
+old mouths: write 70 read 74 flag no: bytes 70 71 72 73
+old mouths: write 88 read 92 flag no: bytes 88 89 90 91
+old mouths: write 88 read 92 flag yes: bytes 88 89 90 91
+old mouths: write 70 read 74 flag yes: bytes 70 71 72 73
+old mouths: write 70 read 92 flag no: bytes 70 71 72 73
+old mouths: write 72 read 92 flag no: bytes 72 73 74 75
+old mouths: write 74 read 92 flag no: bytes 74 75 76 77
+old mouths: write 76 read 92 flag no: bytes 76 77 78 79
+old mouths: write 78 read 92 flag no: bytes 78 79 80 81
+old mouths: write 80 read 92 flag no: bytes 80 81 82 83
+old mouths: write 82 read 92 flag no: bytes 82 83 84 85
+old mouths: write 84 read 92 flag no: bytes 84 85 86 87
+old mouths: write 86 read 92 flag no: bytes 86 87 88 89
+old mouths: write 88 read 92 flag no: bytes 88 89 90 91
+old mouths: write 90 read 92 flag no: bytes 90 91 92 93
+old mouths: write 92 read 92 flag no: bytes 92 93 94 95
+old mouths: write 94 read 92 flag no: bytes 94 95 96 97
+old mouths: write 96 read 92 flag no: bytes 96 97 98 99
+old mouths: write 98 read 92 flag no: bytes 98 99 100 101
+old mouths: write 100 read 92 flag no: bytes 100 101 102 103
+old mouths: write 88 read 48 flag no: bytes 88 89 90 91
+old mouths: write 88 read 61 flag no: bytes 88 89 90 91
+old mouths: write 88 read 74 flag no: bytes 88 89 90 91
+old mouths: write 88 read 87 flag no: bytes 88 89 90 91
+old mouths: write 88 read 100 flag no: bytes 88 89 90 91
+two writes, mouths 1 then 1: events in the first no, in the second yes, last error -8, writes done 1 1
+two writes, mouths 1 then 0: events in the first no, in the second no, last error -8, writes done 1 1
+two writes, mouths 0 then 1: events in the first no, in the second yes, last error -8, writes done 1 1
 queue: stop: error 0 actual 12345
 queue: while stopped, done 0 0
 queue: AbortIO of the second: done 1 error -2

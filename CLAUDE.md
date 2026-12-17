@@ -20,7 +20,8 @@ see COPYING.MUI).
 - Big-endian voice data against the 68k compiler, slow, at every
   espeak-update: `make check-data`
 - Questions to the original narrator and translator, local only (`ORACLE` in
-  `local.mk` says where they are): `make oracle`
+  `local.mk` says where they are): `make oracle`. Its timing on an Amiga:
+  `make timing` (`TIMING` in `local.mk`)
 - `make V=1` shows every command. Paths of this computer (`ESPEAK_SRC`,
   `JOBS`) go in `local.mk`, ignored by git.
 - Still to come: `make dist` (release archive, Linux only)

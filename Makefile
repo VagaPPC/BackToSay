@@ -6,6 +6,7 @@
 #   make test-host    espeak-ng on Linux with sanitizers (T=tests/host/x.c: one test)
 #   make check-data   big-endian voice data against the 68k compiler (slow)
 #   make oracle       questions to the original narrator and translator (local)
+#   make timing       drawer to measure the original narrator on an Amiga
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
 #   make test-vamos-unit  the tests of tests/host, on 68k
 #   make os3          the measuring program for 68020, variant OPT= FPU=
@@ -100,7 +101,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit check-data oracle os3 os3-all bench data-host data-os3 clean source need-68k \
+        test-vamos test-vamos-unit check-data oracle timing os3 os3-all bench data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -366,7 +367,7 @@ VAMOS_TASKS = $(dir $(VAMOS))python tests/compat/vamos_tasks.py -q -C 68020 -m 4
 O := $(B)/oracle
 $(O):
 	mkdir -p $@
-$(O)/%_oracle: tests/compat/%_oracle.c tests/compat/start_module.h Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+$(O)/%: tests/compat/%.c $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
 	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $< $(call libs,O2-soft)
 define original
 oracle: $(O)/$1-$2.ok
@@ -376,11 +377,28 @@ $(O)/$1-$2.ok: $(O)/$1_oracle need-vamos
 	timeout 120 $(VAMOS_TASKS) -V org:$(dir $3) -- $(O)/$1_oracle org:$(notdir $3) < /dev/null > $(O)/$1-$2.out 2> $(O)/$1-$2.log || { tail -n 5 $(O)/$1-$2.log >&2; exit 1; }
 	grep -v '^#' $(O)/$1-$2.out > $(O)/$1-$2.txt
 	diff -u tests/compat/expected/$1-$2.txt $(O)/$1-$2.txt
+$(if $(filter narrator,$1),
+oracle: $(O)/timing-$2.ok
+.PHONY: $(O)/timing-$2.ok
+$(O)/timing-$2.ok: $(O)/narrator_timing need-vamos
+	timeout 120 $(VAMOS_TASKS) -V org:$(dir $3) -- $(O)/narrator_timing org:$(notdir $3) $2 -vamos < /dev/null > $(O)/timing-$2.txt 2> $(O)/timing-$2.log
+	grep -q '^end' $(O)/timing-$2.txt)
 endef
 $(foreach o,$(ORACLE),$(eval $(call original,$(word 1,$(subst :, ,$o)),$(word 2,$(subst :, ,$o)),$(word 3,$(subst :, ,$o)))))
 oracle: need-68k
 	@test -n '$(ORACLE)' || { echo "set ORACLE in local.mk: KIND:VERSION:FILE of the original files" >&2; exit 1; }
 	@echo "oracle: passed ($(words $(ORACLE)) original files)"
+
+# The questions about time need a real Amiga, or Amiberry: a drawer with the
+# program and a script. TIMING, in local.mk, lists VERSION=FILE as the Amiga
+# sees it; the originals stay where they are.
+timing: need-68k $(O)/narrator_timing
+	@test -n '$(TIMING)' || { echo "set TIMING in local.mk: VERSION=FILE of the original narrators, with Amiga paths" >&2; exit 1; }
+	mkdir -p $(B)/timing
+	cp $(O)/narrator_timing $(B)/timing/
+	{ echo 'FailAt 21'; $(foreach t,$(TIMING),$(call timing_lines,$(firstword $(subst =, ,$t)),$(lastword $(subst =, ,$t)));) echo 'Echo "Finished. The results are in this drawer."'; } > $(B)/timing/RunTiming
+	@echo "On the Amiga: CD to $(B)/timing, then Execute RunTiming"
+timing_lines = echo 'Echo "narrator $1: it speaks for about two minutes"'; echo 'Avail >NIL: FLUSH'; echo 'narrator_timing >timing-$1.txt $2 $1'; echo 'Type timing-$1.txt'
 
 # --------------------------------------------------------------- bench ----
 # Real measurements need an Amiga: this only fills the drawer to run there.
