@@ -1,0 +1,31 @@
+language variant
+name bts-female
+gender female
+
+// BackToSay - free speech stack for Amiga systems
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The female voice of BackToSay, for every language: f2 of espeak-ng with the
+// softer sound of bts-male. Chosen by listening on 2026-12-17. No "breath"
+// here: it cannot be heard at the strength of f2, and without an FPU it makes
+// a 68k several times slower.
+
+pitch 142 220
+
+// less sound above 1200 Hz
+tone 600 175 1200 120 2000 75 3000 55
+
+formant 0 105 80 150
+formant 1 110 80 160
+formant 2 110 66 150
+formant 3 110 59 150
+formant 4 115 60 150
+formant 5 115 56 150
+formant 6 110 35 150
+formant 7 110 28 150
+formant 8 110 21 150
+
+roughness 0
+stressAdd 0 0 -10 -10 0 0 10 40
+echo 140 10
+consonants 90 100

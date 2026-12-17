@@ -15,8 +15,9 @@
 
 #include "narrator_params.h"
 
-/* The male voice, for the English of the narrator: data/voices/bts-male. */
+/* For the English of the narrator: data/voices. */
 #define BTS_VOICE_MALE "gmw/en+bts-male"
+#define BTS_VOICE_FEMALE "gmw/en+bts-female"
 
 /* Loads a voice, by path such as "gmw/en". 0: not found. */
 int bts_load_voice(const char *name);

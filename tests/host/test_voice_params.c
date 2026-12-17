@@ -18,6 +18,7 @@
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
 
+#include "check.h"
 #include "voice_params.h"
 
 #define MAX_SAMPLES (22050 * 180)
@@ -31,9 +32,11 @@ static char text[2000];
 static int on_audio(short *wav, int n, espeak_EVENT *events)
 {
     (void)events;
-    if (wav != NULL && n > 0 && samples + n <= MAX_SAMPLES) {
-        memcpy(store + samples, wav, n * sizeof(short));
-        samples += n;
+    if (wav != NULL && samples + n <= MAX_SAMPLES) {
+        /* low byte first, on 68k too */
+        const unsigned char *byte = (const unsigned char *)wav;
+        for (; n > 0; n--, byte += 2)
+            store[samples++] = (short)(byte[0] | byte[1] << 8);
     }
     return 0;
 }
@@ -105,40 +108,52 @@ static int by_value(const void *a, const void *b)
     return d < 0 ? -1 : d > 0;
 }
 
+/* Twelve bits of a sample, so that the sums below fit in 32 bits: this must
+ * not take minutes on a 68k without FPU. */
+static long small(int i)
+{
+    return store[i] >> 4;
+}
+
 /* Median pitch of the voiced parts, by autocorrelation on 40 ms frames;
  * spread receives the distance between the 10th and 90th percentile. */
 static double pitch(double *spread)
 {
     static double found[3000];
     const int frame = rate_hz / 25, longest = rate_hz / 50;
-    const double floor = loudness() * 0.5;
+    const double floor = loudness() * 0.5 / 16;
     int start, n = 0;
 
-    for (start = 0; start + frame + longest < samples && n < 3000;
+    for (start = 0; start + frame + longest + 2 < samples && n < 3000;
          start += frame) {
         static double like[2000];
+        const int shortest = rate_hz / 500;
         double best = 0;
+        long xx = 0, yy[2] = { 0, 0 }; /* of the even and odd lags */
         int lag, i;
-        for (lag = rate_hz / 500; lag <= longest; lag++) {
-            double xy = 0, xx = 0, yy = 0;
-            for (i = 0; i < frame; i += 2) {
-                double x = store[start + i], y = store[start + i + lag];
-                xy += x * y;
-                xx += x * x;
-                yy += y * y;
-            }
-            if (xx < floor * floor * frame / 2) {
-                best = 0;
-                break;
-            }
-            like[lag] = xy / sqrt(xx * yy + 1);
+        for (i = 0; i < frame; i += 2) {
+            xx += small(start + i) * small(start + i);
+            for (lag = shortest; lag < shortest + 2; lag++)
+                yy[lag & 1] += small(start + i + lag) * small(start + i + lag);
+        }
+        if (xx < floor * floor * frame / 2)
+            continue;
+        for (lag = shortest; lag <= longest; lag++) {
+            const short *x = store + start, *y = x + lag, *end = x + frame;
+            long xy = 0, out = small(start + lag),
+                 in = small(start + lag + ((frame + 1) & ~1));
+            for (; x < end; x += 2, y += 2)
+                xy += (long)(*x >> 4) * (*y >> 4);
+            like[lag] = xy / sqrt((double)xx * yy[lag & 1] + 1);
+            /* the same sum two samples later */
+            yy[lag & 1] += in * in - out * out;
             if (like[lag] > best)
                 best = like[lag];
         }
         if (best < 0.85)
             continue;
         /* the first peak almost as good as the best, not its double */
-        for (lag = rate_hz / 500; like[lag] < best * 0.95; lag++)
+        for (lag = shortest; like[lag] < best * 0.95; lag++)
             ;
         while (lag < longest && like[lag + 1] > like[lag])
             lag++;
@@ -153,12 +168,19 @@ static double pitch(double *spread)
     return found[n / 2];
 }
 
+/* printf rounds 220.5 down on Linux and up with libnix. */
+static long nearest(double x)
+{
+    return (long)floor(x + 0.5);
+}
+
 static void within(const char *what, double got, double expected, double pct)
 {
     int bad = fabs(got - expected) > expected * pct / 100;
 
-    printf("%-24s %7.0f, expected %7.0f (%+.0f%%)%s\n", what, got, expected,
-           (got - expected) * 100 / expected, bad ? " FAILED" : "");
+    printf("%-24s %7ld, expected %7ld (%+ld%%)%s\n", what, nearest(got),
+           nearest(expected), nearest((got - expected) * 100 / expected),
+           bad ? " FAILED" : "");
     failed |= bad;
 }
 
@@ -182,7 +204,7 @@ int main(void)
     char what[40];
     int i, ms, length;
 
-    rate_hz = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
+    rate_hz = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, DATA_DIR,
                                 espeakINITIALIZE_DONT_EXIT);
     if (rate_hz <= 0 || !bts_load_voice("gmw/en")) { /* the plain voice */
         printf("cannot load the voice\n");
@@ -257,6 +279,23 @@ int main(void)
     within("factory again, samples", samples, length, 1);
     within("factory again, Hz", pitch(&spread), own_pitch, 3);
     within("factory again, loudness", loudness(), full, 3);
+
+    /* The female voice: as long as the male one, at her own pitch if the
+     * program does not ask for another. */
+    if (!bts_load_voice("gmw/en+f2") || speak(&r) == 0)
+        failed = 1;
+    plain = sharpness();
+    r.sex = BTS_SEX_FEMALE;
+    if (!bts_load_voice(BTS_VOICE_FEMALE) || speak(&r) == 0 ||
+        sharpness() > plain * 0.8) {
+        printf("our female voice is not softer than f2 FAILED\n");
+        failed = 1;
+    }
+    within("female, samples", samples, length, 5);
+    within("female, Hz", pitch(&spread), 181, 10);
+    r.pitch = 220;
+    speak(&r);
+    within("female 220, Hz", pitch(&spread), 234, 10);
     espeak_Terminate();
     printf("voice params: %s\n", failed ? "FAILED" : "passed");
     return failed;

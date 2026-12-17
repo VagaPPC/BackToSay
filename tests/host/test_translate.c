@@ -18,6 +18,7 @@
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
 
+#include "check.h"
 #include "espeak_phonemes.h"
 #include "narrator_phonemes.h"
 #include "translate_text.h"
@@ -54,6 +55,8 @@ static char *translate(const char *text, long length, long room, long *code)
             strcpy(copy, out);
     }
     free(out);
+    digest_text(copy);
+    digest_number(*code);
     bts_phonemes_start(&p, copy, strlen(copy));
     while ((r = bts_phonemes_next(&p, speech, sizeof(speech))) == 1)
         ;
@@ -241,14 +244,13 @@ static void random_text(void)
     long code;
     int i, n;
 
-    srand(1);
     for (i = 0; i < 3000; i++) {
-        int length = rand() % (i % 10 ? 60 : 1500), kind = rand() % 3;
+        int length = pick(i % 10 ? 60 : 1500), kind = pick(3);
         for (n = 0; n < length; n++)
-            text[n] = kind == 0 ? rand() % 256
-                    : kind == 1 ? "abcdeiou  .,?!'-0123[]<>&"[rand() % 25]
+            text[n] = kind == 0 ? pick(256)
+                    : kind == 1 ? "abcdeiou  .,?!'-0123[]<>&"[pick(25)]
                     : "the cat sat on 12 mats, "[(n + i) % 24];
-        translate(text, length, rand() % 300, &code);
+        translate(text, length, pick(300), &code);
         if (code > 0 || -code > length)
             fail("strange code", "random text");
     }
@@ -266,7 +268,7 @@ int main(int argc, char **argv)
     int i, ok = 0, all = 0;
     long code;
 
-    if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
+    if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, DATA_DIR,
                           espeakINITIALIZE_DONT_EXIT) <= 0 ||
         !bts_load_voice(BTS_VOICE_MALE)) {
         printf("cannot load the voice\n");
@@ -313,6 +315,7 @@ int main(int argc, char **argv)
     gives("[[w'0n]]", before);
     random_text();
     espeak_Terminate();
-    printf("translate: %s\n", failed ? "FAILED" : "passed");
+    printf("translate: digest %08lx, %s\n", digest,
+           failed ? "FAILED" : "passed");
     return failed != 0;
 }

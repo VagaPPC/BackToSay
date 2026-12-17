@@ -7,6 +7,7 @@
 #   make check-data   big-endian voice data against the 68k compiler (slow)
 #   make oracle       questions to the original narrator and translator (local)
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
+#   make test-vamos-unit  the tests of tests/host, on 68k
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
 #   make bench        prepare the measuring kit for Amiberry and real machines
@@ -95,7 +96,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos check-data oracle os3 os3-all bench data-host data-os3 clean source need-68k \
+        test-vamos test-vamos-unit check-data oracle os3 os3-all bench data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -182,11 +183,12 @@ test-host: test-host-crash test-host-texts test-host-unit
 endif
 
 test-host-unit: $(patsubst tests/host/%.c,$(B)/host/unit/%.ok,$(T))
-$(B)/host/unit/%: tests/host/%.c $(call objects,$(B)/host) $(call coreobjects,$(B)/host)
+$(B)/host/unit/%: tests/host/%.c tests/host/check.h $(call objects,$(B)/host) $(call coreobjects,$(B)/host)
 	mkdir -p $(@D)
-	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -DTESTS_DIR='"$(abspath tests)"' -o $@ $^ -lm
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -DTESTS_DIR='"$(abspath tests)"' -o $@ $(filter-out %.h,$^) -lm
 $(B)/host/unit/%.ok: $(B)/host/unit/% $(B)/$(DATA_LE)/.ready $(wildcard tests/compat/expected/* tests/texts/en-*)
-	cd $(B)/$(DATA_LE) && $(abspath $<)
+	cd $(B)/$(DATA_LE) && $(abspath $<) > $(abspath $(@:.ok=.out)) || { cat $(abspath $(@:.ok=.out)); exit 1; }
+	@tail -n 1 $(@:.ok=.out)
 	touch $@
 
 test-host-crash: $(B)/host/crash.ok
@@ -286,9 +288,9 @@ check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/O2-soft/espeak-ng need-vamos
 	for f in $(PHON); do cmp $(BE)/espeak-ng-data/$$f $(NATIVE)/espeak-ng-data/$$f; done
 	@echo "check-data: passed"
 
-# Phonemes: every text, 68020 without FPU. Audio: four kinds of voice
-# (plain, ours, breath, Klatt) on the four variants, against Linux.
-AUDIO := en en+bts-male en+f5 en+klatt4
+# Phonemes: every text, 68020 without FPU. Audio: every kind of voice
+# (plain, our two, breath, Klatt) on the four variants, against Linux.
+AUDIO := en en+bts-male en+bts-female en+f5 en+klatt4
 $(B)/vamos/ref:
 	mkdir -p $@
 $(B)/vamos/phonemes-%.ok: tests/texts/%.txt $(B)/host/phonemes/%.txt $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
@@ -306,7 +308,23 @@ $(B)/vamos/$1-$2.ok: $(B)/vamos/ref/$2.wav $(B)/os3/$1/ttsbench $(B)/$(DATA_BE)/
 endef
 $(foreach v,$(VARIANTS),$(foreach a,$(AUDIO),$(eval $(call audio,$v,$a))))
 
-test-vamos: need-68k need-vamos $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
+# The tests of tests/host once more, on 68k: they must print the same lines.
+UNITS := $(UNIT:tests/host/%.c=%)
+define unit68k
+$(B)/os3/$1/$2: tests/host/$2.c tests/host/check.h tests/vamos/unit_main.c $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(B)/os3/$1/os3_compat.o Makefile
+	$(Q)$(M68K_CC) -O2 $(call cpu,$1) -noixemul $(OURWARN) -Dmain=test_main -DTESTS_DIR='"project:tests"' -DDATA_DIR='"bts:espeak-ng-data"' -c -o $$@.o $$<
+	$(Q)$(M68K_CC) -O2 $(call cpu,$1) -noixemul -Wall -Wextra -Werror -s -o $$@ tests/vamos/unit_main.c $$@.o $$(filter %.o,$$^) $(SWAPSTACK) $(call libs,$1) -lm
+$(B)/vamos/unit-$1-$2.ok: $(B)/os3/$1/$2 $(B)/host/unit/$2.ok $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	$(call vrun,$(call vcpu,$1),-V bts:$(BE) -V project:$(CURDIR)) $$< > $$(@:.ok=.log) 2>&1 || { tail -n 20 $$(@:.ok=.log); exit 1; }
+	grep -v '^stack used:' $$(@:.ok=.log) > $$(@:.ok=.out)
+	diff -u $(B)/host/unit/$2.out $$(@:.ok=.out)
+	touch $$@
+endef
+$(foreach v,$(VARIANTS),$(foreach u,$(UNITS),$(eval $(call unit68k,$v,$u))))
+test-vamos-unit: need-68k need-vamos $(foreach v,$(VARIANTS),$(UNITS:%=$(B)/vamos/unit-$v-%.ok))
+	@sed -n 's/^stack used: //p' $(B)/vamos/unit-*.log | sort -n | tail -n 1 | sed 's/^/test-vamos-unit: passed, stack used at most /'
+
+test-vamos: need-68k need-vamos test-vamos-unit $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
 
 # -------------------------------------------------------------- oracle ----

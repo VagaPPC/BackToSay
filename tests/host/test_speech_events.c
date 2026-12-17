@@ -18,6 +18,7 @@
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
 
+#include "check.h"
 #include "follow_events.h"
 #include "narrator_phonemes.h"
 #include "voice_params.h"
@@ -45,6 +46,8 @@ static void on_event(void *user, const struct bts_event *event)
 {
     const char *text = user;
 
+    digest_number(event->time);
+    digest_number(event->width << 16 | event->height << 8 | event->sync);
     if (count++ > 0 && event->time < last.time)
         fail("time goes back", text);
     if (event->sync == 0 || (event->sync & ~state.wanted))
@@ -176,18 +179,17 @@ static void random_text(void)
     char text[1000];
     int i, n;
 
-    srand(1);
     for (i = 0; i < 150; i++) {
         text[0] = 0;
-        for (n = rand() % 150; n > 0; n--)
-            strcat(text, part[rand() % (sizeof(part) / sizeof(part[0]))]);
-        speak(text, 1 + rand() % ALL);
+        for (n = pick(150); n > 0; n--)
+            strcat(text, part[pick(sizeof(part) / sizeof(part[0]))]);
+        speak(text, 1 + pick(ALL));
     }
 }
 
 int main(int argc, char **argv)
 {
-    rate = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
+    rate = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, DATA_DIR,
                              espeakINITIALIZE_DONT_EXIT);
     if (rate <= 0 || !bts_load_voice(BTS_VOICE_MALE)) {
         printf("cannot load the voice\n");
@@ -208,7 +210,7 @@ int main(int argc, char **argv)
     if (count != 0)
         fail("events without asking", "AA4 IY4");
     espeak_Terminate();
-    printf("speech events: %d questions, %s\n", asked,
+    printf("speech events: %d questions, digest %08lx, %s\n", asked, digest,
            failed ? "FAILED" : "passed");
     return failed != 0;
 }

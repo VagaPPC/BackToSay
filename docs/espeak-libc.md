@@ -66,6 +66,7 @@ Notes:
 
 All the rest, including the harmonic synthesis of normal voices, is integer.
 
+- Our own voices, `bts-male` and `bts-female`, have no breath.
 - Breath: variants f2 f3 f5 whisper whisperf Alicia caleb Demonic Reed
   sandro Storm victor. f1, f4 and m1-m7 have none. The voices of our seven
   languages do not use it by themselves.
@@ -90,7 +91,9 @@ Large local data on 68k: 36 KB in MakePhonemeList (phonemelist.c:155), about
 10 KB in TranslateClause, 6 KB in CalcPitches (intonation.c:936), and path
 buffers of 4 KB each (N_PATH_BUF), up to two in the same function. The worker
 process needs its own large stack. Measured in vamos with one English
-sentence: 47 KB used, so 64 KB leaves little room for longer texts and SSML.
+sentence: 47 KB used. The tests of `tests/host`, with random and very long
+texts, use at most 48.3 KB on 68k (`make test-vamos-unit` prints it), so 64 KB
+is enough for our own calls but leaves little room for SSML.
 Set N_PATH_BUF to a small value in our build.
 
 ## First results of the 68020 builds (vamos, not a speed test)

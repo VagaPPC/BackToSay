@@ -165,7 +165,8 @@ Structure layout: `struct narrator_rb` and `struct mouth_rb` of the header.
 
     NAR-043  sex: 0 male, 1 female, otherwise ND_SexErr (-23).
              Source: header; oracle 37.7, 33.2
-             Test:   narrator_oracle.c, "sex ..." [local]
+             Test:   narrator_oracle.c, "sex ..." [local];
+                     tests/host/test_voice_params.c for the two voices
 
     NAR-044  sampfreq: 5000 to 28000 Hz, otherwise ND_FreqErr (-25).
              Source: header; oracle 37.7, 33.2

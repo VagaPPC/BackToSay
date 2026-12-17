@@ -17,6 +17,7 @@
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
 
+#include "check.h"
 #include "narrator_params.h"
 #include "narrator_phonemes.h"
 #include "voice_params.h"
@@ -90,6 +91,7 @@ static int read_all(const char *text, long length, long *actual, int size)
             fail("no progress", text);
         before = p.pos;
         check_output(size);
+        digest_text(out);
         if (speaking &&
             espeak_Synth(out, strlen(out) + 1, 0, POS_CHARACTER, 0,
                          espeakCHARS_UTF8 | espeakPHONEMES | espeakENDPAUSE,
@@ -97,6 +99,7 @@ static int read_all(const char *text, long length, long *actual, int size)
             fail("cannot speak", out);
     }
     *actual = r < 0 ? -p.pos : length;
+    digest_number(*actual);
     return r < 0 ? r : 0;
 }
 
@@ -284,22 +287,21 @@ static void random_text(void)
     long actual;
     int i, n;
 
-    srand(1);
     for (i = 0; i < 20000; i++) {
-        int length = rand() % 300;
+        int length = pick(300);
         for (n = 0; n < length; n++)
-            text[n] = rand() % 256;
-        read_all(text, n, &actual, 600 + rand() % 1400);
+            text[n] = pick(256);
+        read_all(text, n, &actual, 600 + pick(1400));
     }
     speaking = 1;
     for (i = 0; i < 300; i++) {
-        int count = rand() % 120, wrong = rand() % 3 == 0;
+        int count = pick(120), wrong = pick(3) == 0;
         for (n = 0; count > 0; count--) {
-            const char *s = parts[rand() % (wrong ? 26 : 24)];
+            const char *s = parts[pick(wrong ? 26 : 24)];
             strcpy(text + n, s);
             n += strlen(s);
         }
-        read_all(text, n, &actual, 600 + rand() % 1400);
+        read_all(text, n, &actual, 600 + pick(1400));
     }
     /* one word of 6000 characters, and one clause */
     for (n = 0; n < 5997; n++)
@@ -316,7 +318,7 @@ static void random_text(void)
 
 int main(void)
 {
-    if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
+    if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, DATA_DIR,
                           espeakINITIALIZE_DONT_EXIT) <= 0 ||
         !bts_load_voice(BTS_VOICE_MALE)) {
         printf("cannot load the voice\n");
@@ -336,7 +338,7 @@ int main(void)
     long_word();
     random_text();
     espeak_Terminate();
-    printf("narrator phonemes: %d questions, %s\n", asked,
+    printf("narrator phonemes: %d questions, digest %08lx, %s\n", asked, digest,
            failed ? "FAILED" : "passed");
     return failed != 0;
 }

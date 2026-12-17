@@ -14,7 +14,8 @@ see COPYING.MUI).
 - Build one target: `make PLATFORM=os3` (`os4` in Phase 4, `mos` in Phase 5).
   One 68020 variant: `make os3 OPT=O2|Os FPU=0|1`
 - espeak-ng on Linux with sanitizers: `make test-host` (one file: `make test-host T=tests/host/<name>.c`)
-- 68k tests with vamos, phonemes and audio against Linux: `make test-vamos`
+- 68k tests with vamos, phonemes and audio against Linux: `make test-vamos`;
+  only the tests of `tests/host`, which must also pass there: `make test-vamos-unit`
 - Benchmark drawer for Amiberry and real machines, in `build/bench`: `make bench`
 - Big-endian voice data against the 68k compiler, slow, at every
   espeak-update: `make check-data`
