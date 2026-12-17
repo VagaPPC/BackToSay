@@ -528,7 +528,9 @@ comparison, not rules.
                      tests/host/test_translate.c
 
     TRN-002  An empty text returns 0 and an empty string. Spaces or
-             punctuation alone return 0.
+             punctuation alone return 0 and a string that is not empty: the
+             originals copy them, ours gives one space, if there is room for
+             it and the 0 byte.
              Source: oracle 37.1, 34.3, 33.2
              Test:   translator_oracle.c, "empty text", "only spaces", "only
                      a full stop" [local]; tests/host/test_translate.c
@@ -608,6 +610,23 @@ comparison, not rules.
              follow the text.
              Source: oracle 37.1, "text" lines
              Test:   tests/host/test_translate.c
+
+    TRN-014  translator.library has the engine of narrator.device, which only
+             its own process may use: Translate() hands the text to that
+             process and waits. While a write speaks it waits at most for the
+             sentence being made; the speech goes on unchanged. OpenLibrary()
+             starts that process if it is not running, and returns NULL when
+             it cannot: no backtosay.library, too little memory, or a caller
+             that is a task and not a process.
+             Source: our decision; the original translates in the caller
+             Test:   tests/vamos/test_narrator.c, "translated while speaking";
+                     make test-vamos-device, translator answers
+
+    TRN-015  When Translate() cannot translate (the library was not opened
+             with OpenLibrary(), or there is no memory for the voice) it
+             returns 0 and an empty string, if outLength is above 0.
+             Source: our decision
+             Test:   none: needs a failing allocation
 
 Devitt v42/v43 functions and their slots (*to verify on his sources*),
 in-text language syntax. New functions after the last existing slot.

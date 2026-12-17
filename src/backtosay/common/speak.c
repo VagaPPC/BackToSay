@@ -23,6 +23,7 @@
 #include "bts_libc.h"
 #include "follow_events.h"
 #include "internal.h"
+#include "translate_text.h"
 #include "voice_params.h"
 
 #define DATA "LIBS:BackToSay"
@@ -211,10 +212,10 @@ static struct job *next_job(void)
     return job;
 }
 
+static int loaded; /* 1: male, 2: female */
+
 static int use_voice(const struct bts_voice *v)
 {
-    static int loaded; /* 1: male, 2: female */
-
     if (loaded != 1 + v->female) {
         loaded = 0;
         if (!bts_load_voice(v->female ? BTS_VOICE_FEMALE : BTS_VOICE_MALE))
@@ -223,6 +224,36 @@ static int use_voice(const struct bts_voice *v)
     }
     bts_apply_voice(v);
     return 1;
+}
+
+/* Translate() of the programs, between two sentences (TRN-014). Both voices
+ * are English. */
+static void translate_all(void)
+{
+    struct translation *t;
+
+    for (;;) {
+        struct Task *caller;
+        LONG result = 0;
+
+        Forbid();
+        t = (struct translation *)RemHead((struct List *)&bts->translations);
+        Permit();
+        if (t == NULL)
+            return;
+        if (loaded == 0 && bts_load_voice(BTS_VOICE_MALE))
+            loaded = 1;
+        if (loaded != 0)
+            result = bts_translate(t->in, t->length, t->out, t->room);
+        else if (t->room > 0) /* no memory for the voice: TRN-015 */
+            t->out[0] = 0;
+        Forbid(); /* the caller may go once done is set: its t goes too */
+        caller = t->caller;
+        t->result = result;
+        t->done = 1;
+        Signal(caller, SIGF_SINGLE);
+        Permit();
+    }
 }
 
 /* After a sentence there is a pause only if the write goes on: the original is
@@ -356,6 +387,7 @@ static void serve(void)
         struct job *job;
 
         got |= SetSignal(0, signals);
+        translate_all();
         attend(0);
         job = work();
         if (job != NULL) {

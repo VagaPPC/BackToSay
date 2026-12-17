@@ -11,7 +11,8 @@
  *
  * Usage: translator_oracle [FILE]
  *   without FILE: opens translator.library as every program does;
- *   with FILE: loads that library itself, for vamos (see start_module.h).
+ *   with FILE: loads that library itself, for vamos (see start_module.h), and
+ *   calls its Open and Close as exec would: ours needs them.
  * Lines starting with "text" show the phonemes, where our library may differ
  * from the original. Lines starting with "bug" show writing outside the
  * buffer, which our library must never do. The other lines are rules: they
@@ -41,6 +42,18 @@ struct Library *TranslatorBase = NULL;
 static char area[FRONT + ROOM + 100];
 static char *const out = area + FRONT;
 #define OUT_SIZE (ROOM + 100)
+
+/* The vectors of the library: Open at -6, Close at -12. */
+static struct Library *vector(struct Library *base, int lvo)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register APTR a0 __asm("a0") = (APTR)((char *)base + lvo);
+    register struct Library *d0 __asm("d0") = NULL;
+
+    __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0) : "a"(a6)
+                   : "d1", "a1", "cc", "memory");
+    return d0;
+}
 
 static LONG translate(const char *in, LONG length, LONG room)
 {
@@ -126,10 +139,12 @@ int main(int argc, char **argv)
         fprintf(stderr, "translator_oracle: cannot load %s\n", argv[1]);
         return 20;
     }
-    if (argc > 1)
+    if (argc > 1) {
         TranslatorBase = (struct Library *)
             FindName(&SysBase->LibList, (STRPTR)"translator.library");
-    else
+        if (TranslatorBase)
+            TranslatorBase = vector(TranslatorBase, -6);
+    } else
         TranslatorBase = OpenLibrary((STRPTR)"translator.library", 0);
     if (!TranslatorBase) {
         fputs("translator_oracle: no translator.library\n", stderr);
@@ -205,6 +220,8 @@ int main(int argc, char **argv)
     }
     if (argc <= 1)
         CloseLibrary(TranslatorBase);
+    else
+        vector(TranslatorBase, -12);
     printf("end\n");
     return 0;
 }

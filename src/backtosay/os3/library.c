@@ -108,6 +108,7 @@ static struct bts_base *lib_init(register struct bts_base *base __asm("d0"),
     new_list(&base->writes);
     new_list(&base->jobs);
     new_list(&base->reads);
+    new_list(&base->translations);
     return base;
 }
 
@@ -169,9 +170,19 @@ static LONG lib_abort(register struct bts_base *base __asm("a6"),
     return bts_abort(base, io);
 }
 
+static LONG lib_translate(register struct bts_base *base __asm("a6"),
+                          register const char *in __asm("a0"),
+                          register LONG length __asm("d0"),
+                          register char *out __asm("a1"),
+                          register LONG room __asm("d1"))
+{
+    return bts_translate_call(base, in, length, out, room);
+}
+
 static const APTR functions[] = {
     (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
-    (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)-1
+    (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
+    (APTR)-1
 };
 
 const APTR init_table[] = {

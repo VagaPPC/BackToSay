@@ -170,8 +170,15 @@ static long translate(struct bts_writer *w, const char *text, long length)
 
         while (at < length && is_space(text[at]))
             at++;
-        if (at >= length)
+        if (at >= length) {
+            /* TRN-002: no words, but not empty: the originals copy spaces and
+             * marks; a space is the same silence */
+            if (w->length == 0 && length > 0 && w->room > 1) {
+                w->out[0] = ' ';
+                w->length = 1;
+            }
             return 0;
+        }
         end = find_piece(text, at, length, &mark, &next);
         longer = add_piece(*w, text, at, end, mark);
         if (!bts_writer_fits(&longer))

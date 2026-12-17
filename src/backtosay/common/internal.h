@@ -52,6 +52,7 @@ struct bts_base {
     struct MinList writes; /* requests that the worker has not seen */
     struct MinList jobs;   /* those it is working on; only it removes them */
     struct MinList reads;
+    struct MinList translations;
     volatile int stopped;  /* CMD_STOP */
 };
 
@@ -90,6 +91,18 @@ struct job {
     long sync_at;
 };
 
+/* A call of Translate(), on the stack of its caller, who waits for it. */
+struct translation {
+    struct MinNode node;
+    struct Task *caller;
+    const char *in;
+    long length;
+    char *out;
+    long room;
+    LONG result;
+    volatile int done;
+};
+
 #define FIRST(list) ((void *)((struct List *)(list))->lh_Head)
 #define NEXT(node) ((void *)((struct Node *)(node))->ln_Succ)
 #define IS_NODE(node) (((struct Node *)(node))->ln_Succ != NULL)
@@ -109,6 +122,8 @@ void bts_reset_data(struct bts_base *base);
 LONG bts_attach(struct bts_base *base);
 void bts_begin(struct bts_base *base, struct IOStdReq *io);
 LONG bts_abort(struct bts_base *base, struct IOStdReq *io);
+LONG bts_translate_call(struct bts_base *base, const char *in, LONG length,
+                        char *out, LONG room);
 void bts_reply(struct IOStdReq *io, LONG error);
 void bts_answer_reads(struct bts_base *base);
 void bts_give_event(struct bts_base *base);

@@ -9,7 +9,8 @@
 #   make timing       drawer to measure the original narrator on an Amiga
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
 #   make test-vamos-unit  the tests of tests/host, on 68k
-#   make test-vamos-device  our narrator.device, with a silent AHI
+#   make test-vamos-device  our narrator.device, with a silent AHI, and our
+#                     translator.library
 #   make try          drawer to hear our narrator.device on an Amiga
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
@@ -279,7 +280,9 @@ endef
 $(foreach v,$(VARIANTS),$(eval $(call modules,$v)))
 $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
-MODULES := $(B)/os3/narrator.device $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+$(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c $(wildcard src/translator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
@@ -287,7 +290,7 @@ $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fn
 platform-os3: os3-all
 platform-os4 platform-mos:
 	@echo "PLATFORM=$(PLATFORM) is not available yet (docs/plan.md, Phases 4 and 5)" >&2; exit 1
-os3: need-68k $(B)/os3/$(VARIANT)/ttsbench $(B)/os3/$(VARIANT)/backtosay.library $(B)/os3/narrator.device
+os3: need-68k $(B)/os3/$(VARIANT)/ttsbench $(B)/os3/$(VARIANT)/backtosay.library $(B)/os3/narrator.device $(B)/os3/translator.library
 os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES)
 	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES) | awk '{print $$5, $$NF}'
 
@@ -409,8 +412,19 @@ $(B)/vamos/answers.ok: $(O)/narrator_oracle $(B)/os3/narrator.device $(B)/os3/O2
 	paste <(grep '$(LENGTHS)' tests/compat/expected/narrator-37.7.txt) <(grep '$(LENGTHS)' $(@:.ok=.out)) | \
 	    awk '{ d = $$11 / $$5; n++; if (d < 0.9 || d > 1.1) { print; bad = 1 } } END { exit bad || n != 10 }'
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok
-	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7)"
+# Our translator.library: the answers of 37.1, except the phonemes (lines that
+# start with "text", TRN-004) and with no writing outside the buffer (TRN-006).
+TRN_OURS := ^(version|text|bug)
+define translator
+$(B)/vamos/translator-$1.ok: $(O)/translator_oracle $(B)/os3/translator.library $(B)/os3/$1/Libs/backtosay.library $(B)/$(DATA_BE)/.ready tests/compat/expected/translator-37.1.txt | $(B)/vamos/ref need-vamos
+	$$(ours-$1) $$< org:translator.library < /dev/null > $$(@:.ok=.out) 2> $$(@:.ok=.log) || { tail -n 5 $$(@:.ok=.log); exit 1; }
+	diff -u <(grep -vE '$(TRN_OURS)' tests/compat/expected/translator-37.1.txt) <(grep -vE '^#|$(TRN_OURS)' $$(@:.ok=.out))
+	! grep '^bug' $$(@:.ok=.out)
+	touch $$@
+endef
+$(foreach v,$(VARIANTS),$(eval $(call translator,$v)))
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok)
+	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
@@ -454,6 +468,8 @@ try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(D
 	rm -rf $(TRY)/Libs $(TRY)/LibsFPU
 	mkdir -p $(TRY)/Devs $(TRY)/Data/BackToSay/espeak-ng-data $(TRY)/Libs $(TRY)/LibsFPU
 	cp $(B)/os3/narrator.device $(TRY)/Devs/
+	cp $(B)/os3/translator.library $(TRY)/Libs/
+	cp $(B)/os3/translator.library $(TRY)/LibsFPU/
 	cp $(B)/os3/O2-soft/backtosay.library $(TRY)/Libs/
 	cp $(B)/os3/O2-fpu/backtosay.library $(TRY)/LibsFPU/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(TRY)/Data/BackToSay/espeak-ng-data/

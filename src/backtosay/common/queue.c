@@ -186,6 +186,36 @@ void bts_begin(struct bts_base *base, struct IOStdReq *io)
     bts_reply(io, error);
 }
 
+/* TRN-014: only the worker may call espeak-ng. SIGF_SINGLE is free whenever
+ * a task is not waiting for a semaphore. */
+LONG bts_translate_call(struct bts_base *base, const char *in, LONG length,
+                        char *out, LONG room)
+{
+    struct translation t;
+
+    t.caller = FindTask(NULL);
+    t.in = in;
+    t.length = length;
+    t.out = out;
+    t.room = room;
+    t.result = 0;
+    t.done = 0;
+    SetSignal(0, SIGF_SINGLE);
+    Forbid();
+    if (base->state != BTS_READY) { /* nobody attached: TRN-015 */
+        Permit();
+        if (room > 0)
+            out[0] = 0;
+        return 0;
+    }
+    AddTail((struct List *)&base->translations, (struct Node *)&t);
+    wake(base);
+    Permit();
+    while (!t.done)
+        Wait(SIGF_SINGLE);
+    return t.result;
+}
+
 static int remove_from(struct MinList *list, struct IOStdReq *io)
 {
     struct IOStdReq *i;

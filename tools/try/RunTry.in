@@ -1,7 +1,8 @@
-; BackToSay: our narrator.device on an Amiga with AHI
+; BackToSay: our narrator.device and translator.library on an Amiga with AHI
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Made by "make try". Run from this drawer with Execute, after a restart, so
-; that no other narrator.device is in memory. Results stay in this drawer.
+; that no other narrator.device or translator.library is in memory. Results
+; stay in this drawer.
 FailAt 21
 If NOT EXISTS DEVS:ahi.device
   Echo "AHI is not installed: there is no DEVS:ahi.device. Nothing done."
@@ -23,7 +24,8 @@ If NOT EXISTS @SAY@Utilities/Say
   Echo "4/4 The original Say is not here: skipped."
   Quit
 EndIf
-Echo "4/4 The original Say with our narrator.device: a man, then a woman"
+Echo "4/4 The original Say with our narrator.device and translator.library:"
+Echo "    a man, then a woman"
 Assign LIBS: @SAY@Libs ADD
 @SAY@Utilities/Say -m Hello. This is Back To Say, speaking on your Amiga.
 @SAY@Utilities/Say -f Hello. This is Back To Say, speaking on your Amiga.

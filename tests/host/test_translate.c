@@ -105,12 +105,14 @@ static void codes(void)
     char stops[100] = "";
     static char big[1200];
 
-    translate("", 0, 900, &code);
-    if (code != 0) fail("code", "empty text");
-    translate("   ", 3, 900, &code);
-    if (code != 0) fail("code", "only spaces");
-    translate(".", 1, 900, &code);
-    if (code != 0) fail("code", "only a full stop");
+    if (strcmp(translate("", 0, 900, &code), "") || code)
+        fail("empty", "empty text");
+    if (strcmp(translate("   ", 3, 900, &code), " ") || code)
+        fail("one space", "only spaces");
+    if (strcmp(translate(".", 1, 900, &code), " ") || code)
+        fail("one space", "only a full stop");
+    if (strcmp(translate(".", 1, 1, &code), "") || code)
+        fail("no room for the space", "only a full stop");
     if (strcmp(translate("one\0two", 7, 900, &code), "WAA2N ") || code)
         fail("0 byte", words);
     translate(words, 7, 900, &code);

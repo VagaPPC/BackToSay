@@ -486,6 +486,33 @@ static void errors(void)
     CHECK("wrong symbol", answer(&a, ND_PhonErr, -(long)strlen(TWO) - 1));
 }
 
+/* TRN-014: Translate() of translator.library, while a write speaks: the same
+ * result as when nothing speaks, and the same speech. */
+static void translate_while_speaking(void)
+{
+    static const char text[] = "Hello, how are you?";
+    static char idle[200], busy[200];
+    struct Library *base = (struct Library *)
+        FindName(&SysBase->LibList, (STRPTR)BTS_LIBRARY);
+    LONG first, second;
+
+    CHECK("backtosay.library", base != NULL);
+    if (base == NULL)
+        return;
+    first = bts_call_translate(base, (CONST_STRPTR)text, sizeof(text) - 1,
+                               (STRPTR)idle, sizeof(idle));
+    ahi_samples = 0;
+    say(&a, ONE);
+    CHECK("heard", hear(1000) == 1000);
+    second = bts_call_translate(base, (CONST_STRPTR)text, sizeof(text) - 1,
+                                (STRPTR)busy, sizeof(busy));
+    CHECK("translated", first == 0 && idle[0] != 0 && idle[0] != ' ');
+    CHECK("translated while speaking", second == 0 && !strcmp(idle, busy));
+    CHECK("the rest", hear(ROOM) == one_length - 1000);
+    CHECK("write", answer(&a, SPOKEN(ONE)));
+    CHECK("sound", same(one, 0, one_length));
+}
+
 /* A long text: the worker keeps a few seconds ready, not all of it. */
 static void long_text(void)
 {
@@ -579,6 +606,7 @@ int main(int argc, char **argv)
     pauses();
     all_events();
     errors();
+    translate_while_speaking();
     long_text();
     {
         struct bts_counters *bts = (struct bts_counters *)
