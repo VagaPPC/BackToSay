@@ -1,0 +1,48 @@
+version 33
+plain: code 0, ends with 0 yes, past the buffer no, empty no
+empty text: code 0, ends with 0 yes, past the buffer no, empty yes
+only spaces: code 0, ends with 0 yes, past the buffer no, empty no
+only a full stop: code 0, ends with 0 yes, past the buffer no, empty no
+length shorter than the text: code 0, ends with 0 yes, past the buffer no, empty no
+length past the end of the text: code 0, ends with 0 yes, past the buffer no, empty no
+text stops: room 0 code -8
+bug: room 0, wrote before the buffer yes, past it no
+bug: room 1, wrote before the buffer yes, past it no
+bug: room 2, wrote before the buffer yes, past it no
+bug: room 3, wrote before the buffer yes, past it no
+bug: room 4, wrote before the buffer yes, past it no
+bug: room 5, wrote before the buffer yes, past it no
+text stops: room 6 code 0
+bug: room 6, wrote before the buffer yes, past it no
+bug: room 7, wrote before the buffer yes, past it no
+bug: room 8, wrote before the buffer yes, past it no
+bug: room 9, wrote before the buffer yes, past it no
+bug: room 10, wrote before the buffer yes, past it no
+bug: room 11, wrote before the buffer yes, past it no
+text stops: room 12 code -4
+text stops: room 17 code -8
+text stops: room 23 code -14
+text stops: room 29 code 0
+text continue at 0: code -4 [WAH3N ]
+text continue at 4: code -4 [TUW3 ]
+text continue at 8: code -6 [THRIY4 ]
+text continue at 14: code 0 [FOH4R ]
+text cut at 5: text [one two three four] -> 0 [WAH3N  TIY3  ]
+text with a 0 after 3: text [one] -> 0 [WAH3N ]
+text [Hello, how are you?] -> 0 [/HEH4LOW, /HAW AAR YUW. ]
+text [hello HELLO Hello] -> 0 [/HEH4LOW /HEH4LOW /HEH4LOW ]
+text [This is Amiga speaking.] -> 0 [DHIHS IHZ AHMIY3GAH SPIY4KIHNX. ]
+text [The old harbour was quiet in the morning!] -> 0 [DHIY OH4LD /HAA4RBOHR WAHZ KWAY4EHT IHN DHAX MOH4RNIHNX. ]
+text [0 7 10 25 140 1987 3.5 -2] -> 0 [ ZIY4ROW   SEH4VUN   TEH4N  TUW4  FAY4V   WAH4N  FOH4R  ZIY4ROW   WAH4N  NAY4N  EY4T  SEH4VUN   THRIY4  POYNT  FAY4V  - TUW4  ]
+text [Dr. Smith paid $3.50 at 10:30.] -> 0 [DAA3KTER SMIH4TH PEY3D  DAA2LER  THRIY4  POYNT  FAY4V  ZIY4ROW  AET  WAH4N  ZIY4ROW .  THRIY4  ZIY4ROW . ]
+text [a-b a_b a/b a+b a=b a%b a&b a@b a#b a*b] -> 0 [AH  BIY4  AH  BIY4  AH SLAE2SH  BIY4  AH PLAH3S  BIY4  AH IY3KWULZ  BIY4  AH PERSEH2NT  BIY4  AH AEND  BIY4  AH AE2T  BIY4  AH NAH2MBER  BIY4  AH AE3STERIHSK  BIY4  ]
+text [(one) [two] {three} <four> "five" 'six'] -> 0 [,WAH3N,  TUW3   THRIY4   LEH3S DHAEN FOHR GREY3TER DHAEN  KWOW2T-FAYV-AH2NKWOWT-  SIH4KS ]
+text [one; two: three, four. five? six! seven] -> 0 [WAH3N. TUW3.  THRIY4, FOH4R. FAY4V. SIH4KS. SEH3VIN ]
+text [don't it's I'm] -> 0 [DOW4NT IH4TS  AY4 M ]
+text [line\x0abreak\x09tab] -> 0 [LAY4N BREY3K TAE4B ]
+text [caf\xe9 na\xefve \xfc\xdf] -> 0 [KAE4F  NAH4 VIY4   ]
+text [xyzzy qwrt bcdf] -> 0 [ZIH4ZIY  KYUW3  DAH3BULYUW  AA3R  TIY3   BIY4  SIY3  DIY3  EH3F  ]
+text [DH EH4 /HEH4LOW.] -> 0 [ DIY3  EY4CH  EH FOH4R   SLAE2SH /HEH FOH4R LOW. ]
+1199 bytes of text: code 0
+one word of 1199 letters: code 0
+end

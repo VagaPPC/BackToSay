@@ -18,6 +18,8 @@ see COPYING.MUI).
 - Benchmark drawer for Amiberry and real machines, in `build/bench`: `make bench`
 - Big-endian voice data against the 68k compiler, slow, at every
   espeak-update: `make check-data`
+- Questions to the original narrator and translator, local only (`ORACLE` in
+  `local.mk` says where they are): `make oracle`
 - `make V=1` shows every command. Paths of this computer (`ESPEAK_SRC`,
   `JOBS`) go in `local.mk`, ignored by git.
 - Still to come: `make dist` (release archive, Linux only)

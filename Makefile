@@ -5,6 +5,7 @@
 #   make check        everything that must pass before a push
 #   make test-host    espeak-ng on Linux with sanitizers (T=tests/host/x.c: one test)
 #   make check-data   big-endian voice data against the 68k compiler (slow)
+#   make oracle       questions to the original narrator and translator (local)
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
@@ -84,7 +85,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos check-data os3 os3-all bench data-host data-os3 clean source need-68k \
+        test-vamos check-data oracle os3 os3-all bench data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -292,6 +293,30 @@ $(foreach v,$(VARIANTS),$(foreach a,$(AUDIO),$(eval $(call audio,$v,$a))))
 
 test-vamos: need-68k need-vamos $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
+
+# -------------------------------------------------------------- oracle ----
+# The same questions to the original Commodore files, read where they are and
+# never copied. ORACLE, in local.mk, lists them as KIND:VERSION:FILE. The
+# answers must be those in tests/compat/expected, which the contract cites.
+VAMOS_TASKS = $(dir $(VAMOS))python tests/compat/vamos_tasks.py -q -C 68020 -m 4096 -s 64
+O := $(B)/oracle
+$(O):
+	mkdir -p $@
+$(O)/%_oracle: tests/compat/%_oracle.c tests/compat/start_module.h Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $< $(call libs,O2-soft)
+define original
+oracle: $(O)/$1-$2.ok
+.PHONY: $(O)/$1-$2.ok
+$(O)/$1-$2.ok: $(O)/$1_oracle need-vamos
+	@test -f '$3' || { echo "original not found: $3" >&2; exit 1; }
+	timeout 120 $(VAMOS_TASKS) -V org:$(dir $3) -- $(O)/$1_oracle org:$(notdir $3) < /dev/null > $(O)/$1-$2.out 2> $(O)/$1-$2.log || { tail -n 5 $(O)/$1-$2.log >&2; exit 1; }
+	grep -v '^#' $(O)/$1-$2.out > $(O)/$1-$2.txt
+	diff -u tests/compat/expected/$1-$2.txt $(O)/$1-$2.txt
+endef
+$(foreach o,$(ORACLE),$(eval $(call original,$(word 1,$(subst :, ,$o)),$(word 2,$(subst :, ,$o)),$(word 3,$(subst :, ,$o)))))
+oracle: need-68k
+	@test -n '$(ORACLE)' || { echo "set ORACLE in local.mk: KIND:VERSION:FILE of the original files" >&2; exit 1; }
+	@echo "oracle: passed ($(words $(ORACLE)) original files)"
 
 # --------------------------------------------------------------- bench ----
 # Real measurements need an Amiga: this only fills the drawer to run there.

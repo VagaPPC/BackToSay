@@ -1,0 +1,114 @@
+open unit 1: error -5
+open unit 0: error 0
+version 37
+defaults: rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0
+extended without NEWIORB: enthusiasm 238 perturb 238 articulate 238 priority -18
+extended with NEWIORB: enthusiasm 32 perturb 0 F 0 0 0 A 0 0 0 articulate 100 centralize 0 centphon null AV 0 AF 0 priority 100 flags 1
+plain: error 0 actual 9
+rate 39: error -21 actual 0
+rate 40: error 0 actual 9
+rate 400: error 0 actual 9
+rate 401: error -21 actual 0
+pitch 64: error -22 actual 0
+pitch 65: error 0 actual 9
+pitch 320: error 0 actual 9
+pitch 321: error -22 actual 0
+mode 1: error 0 actual 9
+mode 2: error 0 actual 9
+mode 3: error -24 actual 0
+sex 1: error 0 actual 9
+sex 2: error -23 actual 0
+volume 0: error 0 actual 9
+volume 65: error -26 actual 0
+sampfreq 4999: error -25 actual 0
+sampfreq 5000: error 0 actual 9
+sampfreq 28000: error 0 actual 9
+sampfreq 28001: error -25 actual 0
+nm_masks 0: error -6 actual 0
+centralize 101: error -27 actual 0
+length 0: error 0 actual 0
+length -1: error 0 actual -1
+wrong together all: error -21 actual 0
+wrong together -rate: error -22 actual 0
+wrong together -pitch: error -24 actual 0
+wrong together -mode: error -23 actual 0
+wrong together -sex: error -25 actual 0
+wrong together -sampfreq: error -26 actual 0
+wrong together -volume: error -20 actual 0
+no masks and wrong phoneme: error -6 actual 0
+wrong volume and no masks: error -6 actual 0
+wrong rate and no masks: error -6 actual 0
+extended fields full of rubbish, without NEWIORB: error 0 actual 9
+centralize 101 without NEWIORB: error 0 actual 9
+centralize 100, centphon null: error -28 actual 0
+centralize 50, centphon AH: error 0 actual 9
+centralize 50, centphon XX: error -28 actual 0
+centralize 50, centphon S: error -28 actual 0
+centralize 0, centphon XX: error 0 actual 9
+wrong volume and centralize: error -26 actual 0
+wrong centralize and no masks: error -6 actual 0
+wrong centralize and phoneme: error -27 actual 0
+enthusiasm 0: error 0 actual 9
+enthusiasm 255: error 0 actual 9
+perturb 255: error 0 actual 9
+F1adj 127: error 0 actual 9
+F1adj -128: error 0 actual 9
+A1adj 127: error 0 actual 9
+articulate 255: error 0 actual 9
+AVbias 127: error 0 actual 9
+priority -128: error 0 actual 9
+phonemes []: error 0 actual 0
+phonemes [ ]: error 0 actual 1
+phonemes [.]: error 0 actual 1
+phonemes [/HEH4LOW]: error 0 actual 8
+phonemes [/heh4low.]: error -20 actual 0
+phonemes [DHIHS IHZ AHMIY3GAH SPIY4KIHNX.]: error 0 actual 31
+phonemes [XX]: error -20 actual 0
+phonemes [DHIHS XX IHZ.]: error -20 actual -6
+phonemes [DHIHS IHZ #.]: error 0 actual 12
+phonemes [DHIHS 4 IHZ.]: error -20 actual -6
+phonemes [DHIHS IHZ, (AH TEH4ST) - OW4KEY?]: error 0 actual 32
+CMD_INVALID: error -7 actual 12345
+CMD_UPDATE: error 0 actual 12345
+CMD_CLEAR: error 0 actual 12345
+CMD_NONSTD: error -7 actual 12345
+command 100: error -7 actual 12345
+CMD_STOP: error 0 actual 12345
+CMD_START: error 0 actual 12345
+CMD_FLUSH: error 0 actual 12345
+CMD_RESET: error 0 actual 12345
+plain again: error 0 actual 9
+CMD_READ without write: error -8 actual 12345
+mouths: shapes yes words 0 syllables 0 last error -8
+mouths: write error 0 actual 31
+no mouths: shapes no words 0 syllables 0 last error -8
+no mouths: write error 0 actual 31
+word sync: shapes no words 4 syllables 0 last error -8
+word sync: write error 0 actual 31
+syllable sync: shapes no words 0 syllables 7 last error -8
+syllable sync: write error 0 actual 31
+mouths and sync: shapes yes words 4 syllables 7 last error -8
+mouths and sync: write error 0 actual 31
+units: two openings have the same unit no
+units: read of the same opening: came back by itself error 0
+units: read of another opening: came back only with AbortIO error -2
+units: stop: error 0 actual 12345
+units: read of the same opening, stopped: done while stopped 0
+units: start: error 0 actual 12345
+units: read of the same opening, stopped: came back by itself error 0
+units: stop: error 0 actual 12345
+units: read of another opening, stopped: done while stopped 0
+units: start: error 0 actual 12345
+units: read of another opening, stopped: came back only with AbortIO error -2
+units: closing leaves the device pointer yes
+queue: stop: error 0 actual 12345
+queue: while stopped, done 0 0
+queue: AbortIO of the second: done 1 error -2
+queue: start: error 0 actual 12345
+queue: first after start: error 0 actual 9
+queue: stop again: error 0 actual 12345
+queue: flush: error 0 actual 12345
+queue: after flush, done 1 1 errors -2 -2
+queue: reset: error 0 actual 12345
+queue: plain after reset: error 0 actual 9
+end

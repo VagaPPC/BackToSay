@@ -1,9 +1,9 @@
 # BackToSay compatibility contract
 
-Status: skeleton. Rules are added with the compat-rule skill. No value in
-this file is final until it has a source; values marked *to verify* come
-from memory and must be checked against the NDK headers, the RKM and the
-original's behaviour.
+Status: sections 2-5 and 8 have their first rules; the others are still a
+skeleton. Rules are added with the compat-rule skill. No value in this file
+is final until it has a source; values marked *to verify* must be checked
+against the NDK headers, the RKM and the original's behaviour.
 
 ## How to read a rule
 
@@ -13,6 +13,22 @@ original's behaviour.
 
 If documentation and the original's real behaviour disagree, the real
 behaviour wins and the rule says so.
+
+Sources used below:
+
+- "header": NDK 3.9 `devices/narrator.h`, `libraries/translator.h`.
+- "autodoc": narrator.doc and translator.doc.
+- "oracle 37.7", "oracle 33.2", "oracle 37.1"...: the answers of that version
+  of the original, recorded in `tests/compat/expected/` by `make oracle`. The
+  programs that ask the questions are in `tests/compat/`.
+
+narrator.device 37.7 is the reference; 33.2 was asked the same questions to
+see what older programs met. For translator.library the reference is 37.1;
+33.2 and 34.3 gave the same answers to every question.
+
+The oracle runs in vamos with a silent audio.device that ends every sound at
+once. It proves values, errors and order, never timing or sound: what needs a
+real machine or Amiberry is listed in section 11.
 
 ## 1. Principle and intended differences
 
@@ -33,26 +49,211 @@ behaviour wins and the rule says so.
 ## 2. narrator.device: opening, units 0 and 1
 
 - Unit 0: classic, narrator phonemes in, as the original.
-- Unit 1: new, text plus language. An old narrator.device refuses unit 1,
-  so programs can detect BackToSay by opening it.
-- Version 45 or higher.
+- Unit 1: new, text plus language (section 10).
+
+    NAR-001  Opening unit 0 succeeds and gives every opening its own io_Unit,
+             which ties reads to writes (NAR-031).
+             Source: autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "open unit 0", "units: two openings"
+                     [local]
+
+    NAR-002  Opening any unit other than 0 and 1 fails with ND_UnitErr (-5).
+             The original refuses unit 1 too, so a program can detect
+             BackToSay by opening it.
+             Source: header; oracle 37.7, 33.2; our extension for unit 1
+             Test:   narrator_oracle.c, "open unit 1" [local]
+
+    NAR-003  OpenDevice fills rate 150, pitch 110, mode 0, sex 0, volume 64,
+             sampfreq 22200, mouths 0, whatever was there before.
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "defaults" [local]
+
+    NAR-004  Without NDF_NEWIORB in the flags field of the request,
+             OpenDevice does not touch the V37 fields: an old program's
+             request may be shorter, and they may lie outside it.
+             Source: autodoc; oracle 37.7
+             Test:   narrator_oracle.c, "extended without NEWIORB" [local]
+
+    NAR-005  With NDF_NEWIORB, OpenDevice fills F0enthusiasm 32, F0perturb 0,
+             all formant and amplitude adjustments 0, articulate 100,
+             centralize 0, centphon NULL, AVbias and AFbias 0, priority 100,
+             and leaves flags as they are. The autodoc swaps enthusiasm and
+             perturb and says centphon is an empty string: header and real
+             behaviour win.
+             Source: header; oracle 37.7
+             Test:   narrator_oracle.c, "extended with NEWIORB" [local]
+
+    NAR-006  lib_Version is 45 or higher, so programs that look for V37
+             features find them.
+             Source: our decision
+             Test:   to write with the device
 
 ## 3. Commands and when they reply
 
-CMD_WRITE, CMD_READ, CMD_FLUSH, CMD_RESET, CMD_STOP, CMD_START, AbortIO,
-unknown commands. For each: when the request is replied (CMD_WRITE replies
-when speech has finished), io_Actual, io_Error. *To verify with the oracle.*
+    NAR-010  CMD_WRITE with valid fields replies when its speech has ended,
+             with io_Error 0 and io_Actual equal to io_Length.
+             Source: autodoc; oracle 37.7, 33.2 (values); timing to verify
+             Test:   narrator_oracle.c, "plain" [local]
+
+    NAR-011  io_Length 0, an empty string, a space alone or a full stop alone:
+             no sound, io_Error 0, io_Actual equal to io_Length.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "length 0", "phonemes []", "phonemes
+                     [ ]", "phonemes [.]" [local]
+
+    NAR-012  io_Length -1 is accepted: io_Error 0, io_Actual -1. 37.7 speaks,
+             33.2 is silent. That 37.7 reads up to the 0 byte is to verify by
+             ear.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "length -1" [local]
+
+    NAR-013  Unknown commands, CMD_INVALID and CMD_NONSTD included, fail with
+             ND_Unimpl (-7).
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "CMD_INVALID", "CMD_NONSTD", "command
+                     100" [local]
+
+    NAR-014  CMD_UPDATE and CMD_CLEAR do nothing and return 0.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "CMD_UPDATE", "CMD_CLEAR" [local]
+
+    NAR-015  Only CMD_WRITE sets io_Actual; every other command, failed ones
+             included, leaves it alone.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "CMD_..." lines, "CMD_READ without
+                     write" [local]
+
+    NAR-016  CMD_STOP keeps queued writes waiting; CMD_START lets them go on,
+             and they end as usual.
+             Source: autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "queue: while stopped", "queue: first
+                     after start" [local]
+
+    NAR-017  AbortIO on a queued write returns it with IOERR_ABORTED (-2).
+             The other requests are not affected.
+             Source: autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "queue: AbortIO of the second"
+                     [local]
+
+    NAR-018  CMD_FLUSH returns every queued write with IOERR_ABORTED (-2),
+             and itself with 0.
+             Source: autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "queue: after flush" [local]
+
+    NAR-019  CMD_RESET also starts a stopped device again: the next write
+             speaks.
+             Source: autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "queue: plain after reset" [local]
 
 ## 4. Request structure
 
-Every field of the narrator request, including the v37 extended fields;
-accepted ranges; factory defaults; order of the checks when several fields
-are invalid. Values remembered (*to verify*): rate 40-400 wpm (default 150),
-pitch 65-320 Hz (default 110).
+Structure layout: `struct narrator_rb` and `struct mouth_rb` of the header.
+
+    NAR-040  rate: 40 to 400 words per minute, otherwise ND_RateErr (-21).
+             33.2 also accepts 39; we follow 37.7.
+             Source: header; oracle 37.7
+             Test:   narrator_oracle.c, "rate ..." [local]
+
+    NAR-041  pitch: 65 to 320 Hz, otherwise ND_PitchErr (-22).
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "pitch ..." [local]
+
+    NAR-042  mode: 0 natural, 1 robotic, 2 manual, otherwise ND_ModeErr
+             (-24). 33.2 refuses 2; we follow 37.7.
+             Source: header; oracle 37.7
+             Test:   narrator_oracle.c, "mode ..." [local]
+
+    NAR-043  sex: 0 male, 1 female, otherwise ND_SexErr (-23).
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "sex ..." [local]
+
+    NAR-044  sampfreq: 5000 to 28000 Hz, otherwise ND_FreqErr (-25).
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "sampfreq ..." [local]
+
+    NAR-045  volume: 0 to 64, otherwise ND_VolErr (-26). 0 is valid.
+             Source: header; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "volume ..." [local]
+
+    NAR-046  nm_masks 0 gives ND_CantAlloc (-6). 33.2 gives a phoneme error
+             with a meaningless position; we follow 37.7.
+             Source: oracle 37.7
+             Test:   narrator_oracle.c, "nm_masks 0" [local]
+
+    NAR-047  Without NDF_NEWIORB the V37 fields are never read: any value in
+             them is harmless.
+             Source: oracle 37.7
+             Test:   narrator_oracle.c, "extended fields full of rubbish",
+                     "centralize 101 without NEWIORB" [local]
+
+    NAR-048  With NDF_NEWIORB, centralize above 100 gives ND_DCentErr (-27).
+             Source: header; oracle 37.7
+             Test:   narrator_oracle.c, "centralize 101" [local]
+
+    NAR-049  With NDF_NEWIORB and centralize from 1 to 100, centphon must
+             name a vowel: NULL, an unknown phoneme or a consonant give
+             ND_CentPhonErr (-28). With centralize 0 centphon is not checked.
+             Asked with AH, XX and S only; the list of vowels comes with
+             section 6.
+             Source: header; oracle 37.7
+             Test:   narrator_oracle.c, "centralize 50, centphon ...",
+                     "centralize 100, centphon null", "centralize 0, centphon
+                     XX" [local]
+
+    NAR-050  The other V37 fields are not checked: extreme values give no
+             error.
+             Source: oracle 37.7
+             Test:   narrator_oracle.c, "enthusiasm ..." to "priority -128"
+                     [local]
+
+    NAR-051  With several wrong fields, the first of this list is reported:
+             nm_masks, rate, pitch, mode, sex, sampfreq, volume, centralize,
+             centphon, phonemes.
+             Source: oracle 37.7; centphon before phonemes is our choice, not
+                     asked
+             Test:   narrator_oracle.c, "wrong together ...", "... and no
+                     masks", "wrong volume and centralize", "wrong centralize
+                     and phoneme" [local]
+
+    NAR-052  A request refused for a wrong field makes no sound and sets
+             io_Actual to 0.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, every line with errors -21 to -28
+                     [local]
 
 ## 5. Error codes
 
-Complete list and when each occurs. *To verify against devices/narrator.h.*
+| Code | Name | When | Rule |
+|---|---|---|---|
+| -2 | ND_NoMem | no memory; same number as IOERR_ABORTED | NAR-017 for aborted |
+| -3 | ND_NoAudLib | audio cannot be opened | to write with the device |
+| -4 | ND_MakeBad | never returned by us | |
+| -5 | ND_UnitErr | unit not 0 or 1 | NAR-002 |
+| -6 | ND_CantAlloc | no channel masks, or no channel | NAR-046 |
+| -7 | ND_Unimpl | unknown command | NAR-013 |
+| -8 | ND_NoWrite | read with no write to follow | NAR-030 |
+| -9 | ND_Expunged | open while the device is leaving memory | to write with the device |
+| -20 | ND_PhonErr | wrong phoneme | NAR-060 |
+| -21 | ND_RateErr | rate | NAR-040 |
+| -22 | ND_PitchErr | pitch | NAR-041 |
+| -23 | ND_SexErr | sex | NAR-043 |
+| -24 | ND_ModeErr | mode | NAR-042 |
+| -25 | ND_FreqErr | sampfreq | NAR-044 |
+| -26 | ND_VolErr | volume | NAR-045 |
+| -27 | ND_DCentErr | centralize | NAR-048 |
+| -28 | ND_CentPhonErr | centphon | NAR-049 |
+
+    NAR-060  A wrong phoneme gives ND_PhonErr (-20), and io_Actual is minus
+             the position of the wrong symbol, counting from 0: at the very
+             start it is 0. 33.2 gives the position as a positive number
+             counted from 1; we follow 37.7.
+             Source: autodoc; oracle 37.7
+             Test:   narrator_oracle.c, "phonemes [XX]", "phonemes [DHIHS XX
+                     IHZ.]", "phonemes [DHIHS 4 IHZ.]" [local]
+
+    NAR-061  Phonemes are upper case only.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "phonemes [/heh4low.]" [local]
 
 ## 6. Phoneme alphabet
 
@@ -61,13 +262,108 @@ handling; mapping to espeak-ng English phonemes. Phonemes are always English.
 
 ## 7. Mouth shapes and sync
 
-CMD_READ: width, height, word and syllable sync. Used by programs such as
-SayToy to highlight words.
+Used by programs such as SayToy to move a mouth and highlight words. The
+shapes themselves are ours, as the sound is.
+
+    NAR-030  CMD_READ with no write speaking or queued fails at once with
+             ND_NoWrite (-8). This is also how a program learns that the
+             speech has ended.
+             Source: header, autodoc; oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "CMD_READ without write", "last error
+                     -8" [local]
+
+    NAR-031  A read follows the write with the same io_Unit. If only other
+             openings are speaking, it fails with ND_NoWrite, as the autodoc
+             says. In the oracle 37.7 never answers such a read; ours must
+             not leave a program waiting.
+             Source: autodoc; oracle 37.7 differs, to verify on a real
+                     machine
+             Test:   narrator_oracle.c, "units: read of another opening"
+                     [local]
+
+    NAR-032  While the device is stopped, reads of a queued write wait.
+             Source: oracle 37.7, 33.2
+             Test:   narrator_oracle.c, "units: read of the same opening,
+                     stopped" [local]
+
+    NAR-033  With mouths not 0, a read returns when the shape changes, with
+             width and height, and sets bit 0 of sync, which the
+             documentation does not mention.
+             Source: autodoc; oracle 37.7
+             Test:   narrator_oracle.c, "mouths" [local]
+
+    NAR-034  NDF_WORDSYNC gives one event for each word, bit 1 of sync;
+             NDF_SYLSYNC one for each syllable, bit 2. Events that happen
+             together come in one read with all their bits.
+             Source: header, autodoc; oracle 37.7
+             Test:   narrator_oracle.c, "word sync", "syllable sync", "mouths
+                     and sync" [local]
+
+    NAR-035  With mouths 0 and no sync flag there are no events: reads fail
+             with ND_NoWrite.
+             Source: oracle 37.7; timing to verify
+             Test:   narrator_oracle.c, "no mouths" [local]
 
 ## 8. translator.library
 
-Translate() including the result when the output buffer is too small
-(*to verify*: negative value giving how far the input was translated).
+Only Translate() for now. The phonemes come from espeak-ng and may differ from
+the original's; the lines starting with "text" in the expected answers are for
+comparison, not rules.
+
+    TRN-001  Translate() returns 0 when the whole text was translated. The
+             result ends with a 0 byte inside the buffer.
+             Source: autodoc; oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "plain" [local]
+
+    TRN-002  An empty text returns 0 and an empty string. Spaces or
+             punctuation alone return 0.
+             Source: oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "empty text", "only spaces", "only
+                     a full stop" [local]
+
+    TRN-003  When the buffer is too small, the translation stops between two
+             words and the code is minus the position in the text where the
+             next word starts. Calling again from there goes on with no word
+             lost or repeated.
+             Source: autodoc; oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "text stops", "text continue"
+                     [local]
+
+    TRN-004  Exactly how many words fit may differ from the original, which
+             wants some spare room in the buffer.
+             Source: oracle 37.1, 34.3, 33.2; our decision
+             Test:   translator_oracle.c, "text stops" [local]
+
+    TRN-005  When not even the first word fits, the code is 0 (nothing was
+             translated, so the position is 0) and the result is an empty
+             string, if there is room for its 0 byte. With outLength 0 or
+             less nothing is written.
+             Source: our decision; the originals are not a model here, see
+                     TRN-006
+             Test:   to write with the library
+
+    TRN-006  Nothing is ever written outside the buffer. Intended difference:
+             in the case of TRN-005 the originals look for a space before the
+             start of the buffer and write there, over the memory of the
+             program.
+             Source: oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "bug: ..." [local]
+
+    TRN-007  Only inLength bytes are read: a word cut by the length is
+             translated as it is.
+             Source: autodoc; oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "text cut at 5" [local]
+
+    TRN-008  A 0 byte before inLength ends the text: the program finds only
+             the part before it translated, and the code is 0.
+             Source: oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, "text with a 0 after 3" [local]
+
+    TRN-009  Long texts and very long words are safe: 1199 bytes of words and
+             one word of 1199 letters return 0.
+             Source: oracle 37.1, 34.3, 33.2
+             Test:   translator_oracle.c, last lines [local]
+
 Devitt v42/v43 functions and their slots (*to verify on his sources*),
 in-text language syntax. New functions after the last existing slot.
 
@@ -83,3 +379,15 @@ SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
 any language between [[ ]].
+
+## 11. Still to ask on Amiberry or a real machine
+
+The silent audio.device of the oracle cannot answer these. The program is the
+same, `narrator_oracle` without arguments; it also prints `# timing` lines.
+
+- when CMD_WRITE replies (NAR-010);
+- AbortIO, CMD_STOP and CMD_FLUSH while a write is speaking;
+- when the mouth and sync events arrive, and the mouths of 33.2, which gave
+  none in the oracle;
+- a read of another opening (NAR-031);
+- what is spoken with io_Length -1 (NAR-012).
