@@ -12,7 +12,7 @@
  *
  * Two sides. The callers' side (queue.c) runs in the programs that use the
  * device, at any time: it only moves requests between the lists of the base,
- * inside Forbid(). The worker's side (speak.c, play.c) is one process: only
+ * inside Forbid(). The worker's side (speak.c, play.c, events.c) is one process: only
  * there espeak-ng, the small C library and global variables may be used. */
 #ifndef BACKTOSAY_INTERNAL_H
 #define BACKTOSAY_INTERNAL_H
@@ -27,6 +27,7 @@
 
 #include "narrator_params.h"
 #include "narrator_phonemes.h"
+#include "speech_events.h"
 
 enum { BTS_IDLE, BTS_STARTING, BTS_READY };
 
@@ -63,6 +64,17 @@ struct job {
     LONG error, actual;   /* for the reply */
     struct bts_phonemes phonemes;
     struct bts_voice voice;
+    long samples; /* made */
+    long heard;   /* up to the last chunk that AHI gave back; -1: nothing */
+
+    /* For the reads. */
+    int wanted;             /* BTS_SYNC_ bits */
+    struct bts_events events;
+    struct MinList blocks;  /* events still to come */
+    /* The present ones, protected by Forbid(). */
+    UBYTE shape;            /* width * 16 + height; 0: not speaking yet */
+    UBYTE sync;             /* a word or a syllable that no read has seen */
+    long sync_at;
 };
 
 #define FIRST(list) ((void *)((struct List *)(list))->lh_Head)
@@ -86,20 +98,27 @@ void bts_begin(struct bts_base *base, struct IOStdReq *io);
 LONG bts_abort(struct bts_base *base, struct IOStdReq *io);
 void bts_reply(struct IOStdReq *io, LONG error);
 void bts_answer_reads(struct bts_base *base);
+void bts_give_event(struct bts_base *base);
 
 /* speak.c */
 void bts_worker(void);
+
+/* events.c */
+void events_start(struct job *job);
+void events_free(struct job *job);
+long events_heard(struct job *job, long heard);
 
 /* play.c: sound, in chunks, from memory to ahi.device */
 int play_start(void);        /* once. 0: no timer or no memory */
 void play_end(void);
 int play_open(void);         /* 0: no ahi.device */
 void play_close(void);       /* nothing may be playing */
-ULONG play_signal(void);     /* when to call play_pump() */
+ULONG play_signal(void);     /* when to call play_pump() and play_tell() */
 /* Returns how many samples it took: fewer when memory is short. */
 int play_add(struct job *job, const unsigned char *samples, int count);
 void play_flush(void);       /* what was added is a whole piece */
 void play_pump(int making);  /* 1: more sound is on its way */
+void play_tell(void);        /* events of what is heard now, and an alarm */
 void play_drop(struct job *job);
 long play_ahead(void);       /* samples not heard yet */
 int play_busy(void);

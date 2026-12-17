@@ -209,6 +209,9 @@ static void convert(void)
     bts_convert_request(&r, &v);
     same("pitch", v.pitch_hz, 200);
     same("flat", v.flat, 1);
+    r.mode = 2; /* NAR-077 */
+    bts_convert_request(&r, &v);
+    same("manual is as natural", v.flat, 0);
     r = factory();
     for (rate = 40; rate <= 400; rate++) {
         r.rate = rate;

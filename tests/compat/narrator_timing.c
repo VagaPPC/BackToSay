@@ -80,6 +80,8 @@ static struct line *note(const char *what)
 
 static void nap(void)
 {
+    if (ours)
+        let_pass(88);
     if (direct)
         return; /* in vamos a sleep also stops the device */
     timer.tr_node.io_Command = TR_ADDREQUEST;
@@ -91,7 +93,7 @@ static void nap(void)
 static void listen(void)
 {
     /* DMACONR: bits 0 to 3 are the four audio channels */
-    int on = direct ? 0 : (*(volatile UWORD *)0xdff002 & 15) != 0;
+    int on = direct ? ahi_now[0] != NULL : (*(volatile UWORD *)0xdff002 & 15) != 0;
 
     if (on != sounding)
         note(on ? "sound on" : "sound off");
@@ -478,6 +480,10 @@ int main(int argc, char **argv)
         return 20;
     timer.tr_node.io_Message.mn_ReplyPort = timer_port;
     timer.tr_node.io_Message.mn_Length = sizeof(timer);
+    if (argc > 3 && !load(argv[1])) {
+        printf("cannot load %s\n", argv[1]);
+        return 20;
+    }
     if (OpenDevice((STRPTR)TIMERNAME, UNIT_MICROHZ, (struct IORequest *)&timer,
                    0)) {
         printf("cannot open timer.device\n");
@@ -486,10 +492,7 @@ int main(int argc, char **argv)
     TimerBase = timer.tr_node.io_Device;
     ticks_per_ms = ReadEClock(&t) / 1000;
 
-    if (argc > 3 && !load(argv[1]))
-        error = -1;
-    else
-        error = open_narrator(argv[1]);
+    error = open_narrator(argv[1]);
     if (error || open_unit(&fresh2)) {
         printf("cannot open %s: error %ld\n", argv[1], (long)error);
         return 20;
@@ -521,6 +524,8 @@ int main(int argc, char **argv)
     dev_close((struct IORequest *)&fresh);
     if (!direct)
         CloseDevice((struct IORequest *)&timer);
+    if (direct && !end_worker())
+        printf("the worker did not end\n");
     printf("\nend\n");
     return 0;
 }

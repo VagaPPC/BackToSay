@@ -21,6 +21,7 @@
 #include <espeak-ng/speak_lib.h>
 
 #include "bts_libc.h"
+#include "follow_events.h"
 #include "internal.h"
 #include "voice_params.h"
 
@@ -30,10 +31,27 @@
 #define PIECE 800             /* the text of a piece, for espeak-ng */
 
 static struct job *making; /* during espeak_Synth() */
+static long spoken;        /* ms of its sound before this espeak_Synth() */
+
+static void finish_jobs(void);
+
+/* What cannot wait until the next piece is made. */
+static void attend(int more)
+{
+    play_pump(more);
+    finish_jobs();
+    play_tell();
+}
+
+static long ms(long samples)
+{
+    return samples / 441 * 20 + samples % 441 * 20 / 441;
+}
 
 static int on_audio(short *samples, int count, espeak_EVENT *events)
 {
-    (void)events;
+    if (samples != NULL && making->wanted)
+        bts_follow_events(&making->events, events, spoken);
     while (samples != NULL && count > 0 && !making->aborted) {
         const int n = play_add(making, (const unsigned char *)samples, count);
 
@@ -42,14 +60,16 @@ static int on_audio(short *samples, int count, espeak_EVENT *events)
         if (count == 0)
             break;
         /* No memory. Sound gives some back when it has been heard. */
-        play_pump(0);
+        attend(0);
         if (!play_busy() && !bts->stopped) {
             making->error = ND_NoMem;
             return 1;
         }
         Wait(play_signal() | BTS_WAKE);
     }
-    play_pump(1);
+    if (samples != NULL && making->wanted) /* no sound changes before here */
+        bts_events_until(&making->events, ms(making->samples) - 1);
+    attend(1);
     return making->aborted;
 }
 
@@ -100,6 +120,7 @@ static struct job *next_job(void)
     }
     if (io != NULL) {
         job->io = (struct narrator_rb *)io;
+        events_start(job);
         AddTail((struct List *)&bts->jobs, (struct Node *)job);
     }
     Permit();
@@ -111,6 +132,7 @@ static struct job *next_job(void)
     if (length < 0) /* NAR-012 */
         length = io->io_Data ? (long)strlen(io->io_Data) : 0;
     job->actual = (LONG)io->io_Length;
+    job->heard = -1;
     bts_phonemes_start(&job->phonemes, io->io_Data, length);
     job->error = read_request(job);
     if (job->error != 0) { /* NAR-052 */
@@ -134,6 +156,17 @@ static int use_voice(const struct bts_voice *v)
     return 1;
 }
 
+/* After a sentence there is a pause only if the write goes on: the original is
+ * silent for about 50 ms at the end, and many programs send word after word. */
+static int wants_pause(const struct job *job)
+{
+    static char unused[PIECE];
+    struct bts_phonemes rest = job->phonemes;
+
+    return rest.pos >= rest.sentence_end &&
+           bts_phonemes_next(&rest, unused, sizeof(unused)) == 1;
+}
+
 /* Makes the sound of one sentence, or less if it is long. */
 static void make_piece(struct job *job)
 {
@@ -142,6 +175,8 @@ static void make_piece(struct job *job)
 
     if (more != 1) {
         job->made = 1;
+        if (job->samples > 0)
+            bts_events_end(&job->events, ms(job->samples));
         if (more < 0) { /* what came before the error is spoken (NAR-062) */
             job->error = more;
             job->actual = -job->phonemes.pos;
@@ -154,8 +189,13 @@ static void make_piece(struct job *job)
         job->error = ND_NoMem;
     if (job->error == 0) {
         making = job;
+        spoken = ms(job->samples);
+        bts_events_sentence(&job->events);
+        bts_want_events(job->wanted);
         espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
-                     espeakCHARS_UTF8 | espeakPHONEMES, NULL, NULL);
+                     espeakCHARS_UTF8 | espeakPHONEMES |
+                         (wants_pause(job) ? espeakENDPAUSE : 0),
+                     NULL, NULL);
         making = NULL;
         play_flush();
     }
@@ -179,6 +219,7 @@ static void finish(struct job *job, LONG error, LONG actual)
     bts_reply(io, error);
     bts_answer_reads(bts);
     Permit();
+    events_free(job);
     free(job);
 }
 
@@ -188,13 +229,15 @@ static void finish_jobs(void)
     struct job *job, *next;
 
     for (job = FIRST(&bts->jobs); (next = NEXT(job)) != NULL; job = next)
-        if (job->aborted) {
+        if (job->aborted && job != making) {
             play_drop(job);
             finish(job, IOERR_ABORTED, 0);
         }
     while (!bts->stopped && IS_NODE(job = FIRST(&bts->jobs)) && job->made &&
-           job->chunks == 0)
+           job->chunks == 0) {
+        events_heard(job, job->heard);
         finish(job, job->error, job->actual);
+    }
 }
 
 /* The write to work on, NULL if there is none or enough sound is ready. */
@@ -242,8 +285,7 @@ static void serve(void)
         struct job *job;
 
         got |= SetSignal(0, signals);
-        play_pump(0);
-        finish_jobs();
+        attend(0);
         job = work();
         if (job != NULL) {
             if (!job->made)

@@ -10,6 +10,7 @@
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
 #   make test-vamos-unit  the tests of tests/host, on 68k
 #   make test-vamos-device  our narrator.device, with a silent AHI
+#   make try          drawer to hear our narrator.device on an Amiga
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
 #   make bench        prepare the measuring kit for Amiberry and real machines
@@ -264,8 +265,8 @@ $(B)/bts_build.h: FORCE
 	@mkdir -p $(@D)
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
-MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
-LIBRARY := os3/library common/queue common/speak common/play
+MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
+LIBRARY := os3/library common/queue common/speak common/play common/events
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
 	@mkdir -p $$(@D)
@@ -386,9 +387,11 @@ test-vamos-unit: need-68k need-vamos $(foreach v,$(VARIANTS),$(UNITS:%=$(B)/vamo
 
 # Our narrator.device, with the library where AmigaOS looks for it. While it
 # speaks: every variant. Its answers, to the questions of make oracle: the ones
-# of 37.7, except the lines in NOT_YET and the length of the speech (NAR-070,
-# in tests/host/test_voice_params.c).
-NOT_YET := ^(version|voice: rate|events|mouth|word sync|syllable sync|old mouths|two writes|units: read of the same)
+# of 37.7, except the lines in OURS: the shapes (tests/host checks them), the
+# lengths of a request that no program should have (NAR-053) and the length of
+# the speech, which must be within 10% (NAR-070).
+OURS := ^(version|voice: rate|mouth \[|old mouths: write (7[2-9]|8[0-6]|9|100))
+LENGTHS := ^voice: rate
 define device
 $(B)/os3/$1/Libs/backtosay.library: $(B)/os3/$1/backtosay.library
 	mkdir -p $$(@D)
@@ -402,10 +405,12 @@ endef
 $(foreach v,$(VARIANTS),$(eval $(call device,$v)))
 $(B)/vamos/answers.ok: $(O)/narrator_oracle $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready tests/compat/expected/narrator-37.7.txt | $(B)/vamos/ref need-vamos
 	$(ours-O2-soft) $< org:narrator.device < /dev/null > $(@:.ok=.out) 2> $(@:.ok=.log) || { tail -n 5 $(@:.ok=.log); exit 1; }
-	diff -u <(grep -vE '$(NOT_YET)' tests/compat/expected/narrator-37.7.txt) <(grep -vE '^#|$(NOT_YET)' $(@:.ok=.out))
+	diff -u <(grep -vE '$(OURS)' tests/compat/expected/narrator-37.7.txt) <(grep -vE '^#|$(OURS)' $(@:.ok=.out))
+	paste <(grep '$(LENGTHS)' tests/compat/expected/narrator-37.7.txt) <(grep '$(LENGTHS)' $(@:.ok=.out)) | \
+	    awk '{ d = $$11 / $$5; n++; if (d < 0.9 || d > 1.1) { print; bad = 1 } } END { exit bad || n != 10 }'
 	touch $@
 test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok
-	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(NOT_YET)' $(B)/vamos/answers.out) answers as narrator 37.7)"
+	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
@@ -440,6 +445,26 @@ $(foreach o,$(ORACLE),$(eval $(call original,$(word 1,$(subst :, ,$o)),$(word 2,
 oracle: need-68k
 	@test -n '$(ORACLE)' || { echo "set ORACLE in local.mk: KIND:VERSION:FILE of the original files" >&2; exit 1; }
 	@echo "oracle: passed ($(words $(ORACLE)) original files)"
+
+# Our narrator.device on an Amiga with AHI, in build/try: its timing, the speed
+# of its voices and the original Say, if SAY in local.mk names the drawer that
+# has its Utilities and Libs, with an Amiga path.
+TRY := $(B)/try
+try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready
+	rm -rf $(TRY)/Libs $(TRY)/LibsFPU
+	mkdir -p $(TRY)/Devs $(TRY)/Data/BackToSay/espeak-ng-data $(TRY)/Libs $(TRY)/LibsFPU
+	cp $(B)/os3/narrator.device $(TRY)/Devs/
+	cp $(B)/os3/O2-soft/backtosay.library $(TRY)/Libs/
+	cp $(B)/os3/O2-fpu/backtosay.library $(TRY)/LibsFPU/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(TRY)/Data/BackToSay/espeak-ng-data/
+	cp $(O)/narrator_timing $(TRY)/
+	cp $(B)/os3/O2-soft/ttsbench $(TRY)/ttsbench-O2-soft
+	cp $(B)/os3/O2-fpu/ttsbench $(TRY)/ttsbench-O2-fpu
+	cp tests/texts/en-medium.txt $(TRY)/
+	sed 's|@SAY@|$(SAY)|g; s|@LIBS@|Libs|g; s|@BUILD@|O2-soft|g' tools/try/RunTry.in > $(TRY)/RunTry
+	sed 's|@SAY@|$(SAY)|g; s|@LIBS@|LibsFPU|g; s|@BUILD@|O2-fpu|g' tools/try/RunTry.in > $(TRY)/RunTryFPU
+	! grep -n '@[A-Z]*@' $(TRY)/RunTry $(TRY)/RunTryFPU
+	@echo "On the Amiga: CD to $(TRY), then Execute RunTry (or RunTryFPU)"
 
 # The questions about time need a real Amiga, or Amiberry: a drawer with the
 # program and a script. TIMING, in local.mk, lists VERSION=FILE as the Amiga

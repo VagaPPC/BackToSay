@@ -17,6 +17,8 @@
 #ifndef BACKTOSAY_DIRECT_DEVICE_H
 #define BACKTOSAY_DIRECT_DEVICE_H
 
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <devices/audio.h>
@@ -34,6 +36,7 @@
 
 static const char *device_name = NAME;
 static struct Device *direct; /* NULL: go through exec */
+static int ours;              /* 1: BackToSay, in vamos */
 
 /* ------------------------------------------------- silent audio.device -- */
 
@@ -79,6 +82,12 @@ static LONG my_open(STRPTR name __asm("a0"), struct IORequest *io __asm("a1"),
 {
     if (strcmp((char *)name, AHINAME) == 0)
         return ahi_open(io);
+    if (ours && strcmp((char *)name, TIMERNAME) == 0) {
+        io->io_Device = (struct Device *)&fake_timer.lib;
+        io->io_Unit = NULL;
+        io->io_Error = 0;
+        return 0;
+    }
     if (strcmp((char *)name, AUDIONAME) != 0) {
         register struct ExecBase *a6 __asm("a6") = SysBase;
         register STRPTR a0 __asm("a0") = name;
@@ -155,6 +164,69 @@ static LONG my_wait(struct IORequest *io __asm("a1"))
     return io->io_Error;
 }
 
+/* Every Wait() of the worker passes here and tells the test: a loop of ours
+ * would leave it almost no time, since vamos changes task in small slices. */
+static struct Task *me;
+static APTR exec_wait;
+
+static ULONG tell_and_wait(ULONG signals __asm("d0"))
+{
+    const int worker = FindTask(NULL) != me;
+
+    if (worker) {
+        Forbid(); /* until it waits, or the test would look too early */
+        Signal(me, SIGBREAKF_CTRL_E);
+    }
+    {
+        register struct ExecBase *a6 __asm("a6") = SysBase;
+        register APTR a0 __asm("a0") = exec_wait;
+        register ULONG d0 __asm("d0") = signals;
+
+        __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0) : "r"(a6)
+                       : "d1", "a1", "cc", "memory");
+        signals = d0;
+    }
+    if (worker)
+        Permit();
+    return signals;
+}
+
+/* Until the worker has nothing more to do before some time passes. */
+static void settle(void)
+{
+    struct Task *worker = FindTask((STRPTR) "BackToSay");
+
+    while (worker && (worker->tc_State != TS_WAIT ||
+                      (worker->tc_SigRecvd & worker->tc_SigWait)))
+        Wait(SIGBREAKF_CTRL_E);
+}
+
+/* So much time, even if nothing happens in it. */
+static inline void let_pass(long samples)
+{
+    settle();
+    while (samples > 0) {
+        long n = fake_pass(samples);
+        if (n == 0)
+            fake_now += n = samples;
+        samples -= n;
+        settle();
+    }
+}
+
+/* Lets the time pass until our device answers. */
+static void until_answer(struct IORequest *io)
+{
+    settle();
+    while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG) {
+        if (fake_pass(22050) == 0) {
+            printf("no answer will ever come\n");
+            exit(20);
+        }
+        settle();
+    }
+}
+
 static void audio_setup(void)
 {
     int i;
@@ -179,7 +251,9 @@ static inline void pause_ticks(int ticks)
     struct DateStamp now;
     long i;
 
-    if (direct)
+    if (ours) {
+        let_pass(ticks * 441L); /* 20 ms each */
+    } else if (direct)
         for (i = ticks * 2000L; i > 0; i--)
             DateStamp(&now); /* vamos changes task in the calls */
     else
@@ -210,14 +284,16 @@ static inline int end_worker(void)
 {
     struct Node *library = FindName(&SysBase->LibList,
                                     (STRPTR) "backtosay.library");
-    int i;
+    struct DateStamp now;
+    long i;
 
     if (library == NULL)
         return 1;
+    settle();
     call_vector((struct Device *)library, -18, NULL);
-    for (i = 0; i < 1000 && FindTask((STRPTR) "BackToSay"); i++)
-        pause_ticks(1);
-    return i < 1000;
+    for (i = 0; i < 100000 && FindTask((STRPTR) "BackToSay"); i++)
+        DateStamp(&now); /* vamos changes task in the calls */
+    return FindTask((STRPTR) "BackToSay") == NULL;
 }
 
 /* exec also leaves the request in a2: when the unit is wrong, the original
@@ -261,6 +337,8 @@ static void dev_send(struct IORequest *io)
 
 static inline LONG dev_wait(struct IORequest *io)
 {
+    if (ours)
+        until_answer(io);
     while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG)
         Wait(1UL << io->io_Message.mn_ReplyPort->mp_SigBit);
     Forbid();
@@ -272,6 +350,8 @@ static inline LONG dev_wait(struct IORequest *io)
 /* The same when several requests are out: not the first of the port, this. */
 static inline LONG dev_take(struct IORequest *io)
 {
+    if (ours)
+        until_answer(io);
     while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG) {
         SetSignal(0, 1UL << io->io_Message.mn_ReplyPort->mp_SigBit);
         if (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG)
@@ -298,6 +378,10 @@ static BOOL load(const char *file)
     if (direct && direct->dd_Library.lib_Version >= 45) {
         /* BackToSay needs the real behaviour; the originals were asked with
          * the functions of vamos, which never wait */
+        ours = 1;
+        me = FindTask(NULL);
+        exec_wait = SetFunction((struct Library *)SysBase, -318,
+                                (ULONG (*)())tell_and_wait);
         SetFunction((struct Library *)SysBase, -468,
                     (ULONG (*)())my_check);
         SetFunction((struct Library *)SysBase, -474,

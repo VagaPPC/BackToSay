@@ -31,9 +31,9 @@ once. It proves values, errors and order, never timing or sound: what needs a
 real machine or Amiberry is listed in section 11.
 
 Our device answers the same questions at every `make check`, and must answer as
-37.7 (`make test-vamos-device`; NOT_YET in the Makefile lists what is still
-missing). tests/vamos/test_narrator.c checks rules 010, 017 and 019-023 on our
-sound, sample by sample.
+37.7 (`make test-vamos-device`; OURS in the Makefile lists the lines that
+differ on purpose). tests/vamos/test_narrator.c checks rules 010, 017, 019-025,
+031, 033, 034, 038, 054 and 056 on our sound, sample by sample.
 
 ## 1. Principle and intended differences
 
@@ -311,7 +311,14 @@ What the fields do to the voice:
     NAR-077  mode 2 sounds as mode 0. In the original it only raises the weak
              accents a little.
              Source: measured on the sound of 37.7, 2026-12-17; our decision
-             Test:   to write with the device
+             Test:   tests/host/test_narrator_params.c
+
+    NAR-078  Between the sentences of a write there is a pause; after the last
+             one the write ends with less than 125 ms of silence, so that
+             programs which send one word at a time do not stutter. 37.7 is
+             silent for about 50 ms.
+             Source: timing of 37.7; our decision (limit)
+             Test:   tests/vamos/test_narrator.c
 
 ## 5. Error codes
 
@@ -464,7 +471,8 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
 
     NAR-038  Shapes are on the scale of the original: height 0 to 15, width 4
              to 14, 10/0 for the mouth at rest. The first event is the mouth
-             at rest and so is the last. B, P and M close the lips at every
+             at rest, even if the text starts with a vowel, and so is the
+             last. B, P and M close the lips at every
              rate. For each vowel the widest opening is within 2 of the width
              and 4 of the height of 37.7.
              Source: oracle 37.7 (scale); our decision (shapes)
@@ -476,13 +484,17 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
              In the test sentence it comes up to about 70 ms earlier.
              Source: oracle 37.7 (order of events); timing of 37.7; our
                      decision
-             Test:   to write with the device
+             Test:   tests/host/test_speech_events.c; tests/vamos/
+                     test_narrator.c for events against the sound
 
     NAR-053  The mouth is written right after the request, where mn_Length of
              the write says: byte 70 for programs older than V37, byte 88 for
              the new structure. Neither the flag nor the length of the read
-             matters.
-             Source: oracle 37.7; 33.2 for byte 70
+             matters. For any other length 37.7 writes at that byte, outside
+             the fields of the structure; ours uses byte 88 from 88 up and
+             byte 70 below, so that a program with a wrong length works.
+             Source: oracle 37.7; 33.2 for byte 70; our decision (other
+                     lengths)
              Test:   narrator_oracle.c, "old mouths" [local]
 
     NAR-054  Events are not kept: a read sent late gets the present shape,
@@ -623,3 +635,12 @@ the write of a word and 23 to 77 ms after that of a sentence.
 
 Not known: with mouths, 33.2 never ended its first write and made no sound, so
 it is not asked about events. 37.7 decides there.
+
+Our device, asked by `make try` in Amiberry on 2026-12-17 (68030 with FPU, AHI
+5.33, Paula 14 bit mono): the same answers and order as 37.7, normal sound,
+and the original Say 37.4 speaks through it with both voices. The program that
+measures runs at priority 0 and our worker at 10: on that 68030 the engine
+uses about 83% of the processor, so the times noted while the voice is made
+(sound on, events) are late, and only the end of the sound is exact. From it,
+the sound starts about 0.5 s after the write: the worker waits for two chunks
+before starting (to be made adaptive).

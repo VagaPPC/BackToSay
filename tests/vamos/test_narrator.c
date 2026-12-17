@@ -40,54 +40,17 @@ static void check(const char *what, int condition, int line)
     failures++;
 }
 
-/* Every Wait() of the worker passes here and tells the test: a loop of ours
- * would leave it almost no time, since vamos changes task in small slices. */
-static struct Task *me;
-static APTR exec_wait;
-
-static ULONG tell_and_wait(ULONG signals __asm("d0"))
-{
-    const int worker = FindTask(NULL) != me;
-
-    if (worker) {
-        Forbid(); /* until it waits, or the test would look too early */
-        Signal(me, SIGBREAKF_CTRL_E);
-    }
-    {
-        register struct ExecBase *a6 __asm("a6") = SysBase;
-        register APTR a0 __asm("a0") = exec_wait;
-        register ULONG d0 __asm("d0") = signals;
-
-        __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0) : "r"(a6)
-                       : "d1", "a1", "cc", "memory");
-        signals = d0;
-    }
-    if (worker)
-        Permit();
-    return signals;
-}
-
-/* Until the worker has nothing more to do before some sound is heard. */
-static void settle(void)
-{
-    struct Task *worker = FindTask((STRPTR) "BackToSay");
-
-    while (worker && (worker->tc_State != TS_WAIT ||
-                      (worker->tc_SigRecvd & worker->tc_SigWait)))
-        Wait(SIGBREAKF_CTRL_E);
-}
-
 /* Lets so many samples be heard, fewer if the speech ends. */
 static long hear(long samples)
 {
-    long done = 0, n;
+    const long before = ahi_samples;
 
     settle();
-    while (done < samples && (n = ahi_play(samples - done)) > 0) {
-        done += n;
+    while (ahi_samples - before < samples && ahi_now[0]) {
+        fake_pass(samples - (ahi_samples - before));
         settle();
     }
-    return done;
+    return ahi_samples - before;
 }
 
 static int done(struct narrator_rb *io)
@@ -315,6 +278,194 @@ static void fields_without_effect(void)
     fresh = kept;
 }
 
+/* ------------------------------------------------------------ events -- */
+
+#define LIPS "AA4PAA4PAA4."
+
+static struct {
+    long at;
+    UBYTE width, height, sync;
+} event[300];
+static int events;
+
+static void read_again(struct mouth_rb *io, struct Unit *unit)
+{
+    io->voice.message.io_Message.mn_ReplyPort = port;
+    io->voice.message.io_Message.mn_Length = sizeof(*io);
+    io->voice.message.io_Device = fresh.message.io_Device;
+    io->voice.message.io_Unit = unit;
+    io->voice.message.io_Command = CMD_READ;
+    dev_send((struct IORequest *)io);
+}
+
+/* Reads as a program does, until an error, and notes what was being heard. */
+static int read_all(void)
+{
+    events = 0;
+    memset(&m, 0, sizeof(m));
+    read_again(&m, fresh.message.io_Unit);
+    for (;;) {
+        settle();
+        if (!done(&m.voice)) {
+            if (fake_pass(22050) == 0)
+                return 0; /* no answer will come */
+            continue;
+        }
+        if (dev_take((struct IORequest *)&m) != 0)
+            return m.voice.message.io_Error;
+        if (events < 300) {
+            event[events].at = ahi_samples;
+            event[events].width = m.width;
+            event[events].height = m.height;
+            event[events++].sync = m.sync;
+        }
+        read_again(&m, fresh.message.io_Unit);
+    }
+}
+
+static long loudness(long from, long length)
+{
+    long sum = 0, i;
+
+    for (i = 0; i < length; i++)
+        sum += abs(heard[from + i]);
+    return sum / length;
+}
+
+/* NAR-033, 034, 038: the shapes belong to the sound that is heard. */
+static void mouths(void)
+{
+    WORD *plain;
+    long length;
+    int i, closed = 0, syllables = 0;
+
+    plain = reference(LIPS, &length);
+    fresh.mouths = 1;
+    fresh.flags = NDF_NEWIORB | NDF_WORDSYNC | NDF_SYLSYNC;
+    ahi_samples = 0;
+    say(&a, LIPS);
+    CHECK("reads end with the speech", read_all() == ND_NoWrite);
+    CHECK("write", answer(&a, SPOKEN(LIPS)));
+    CHECK("the events change the sound", ahi_samples == length &&
+          memcmp(plain, heard, length * sizeof(WORD)) == 0);
+    CHECK("events", events > 8 && events < 100);
+    CHECK("first", event[0].at == 0 && event[0].width == 10 &&
+                   event[0].height == 0 && (event[0].sync & 1));
+    CHECK("last", event[events - 1].width == 10 &&
+                  event[events - 1].height == 0);
+    for (i = 1; i < events; i++) {
+        CHECK("a late or early event", event[i].at >= event[i - 1].at &&
+                                       event[i].at <= length);
+        syllables += (event[i].sync & NDF_SYLSYNC) != 0;
+        if (event[i].height == 0 && i < events - 1) {
+            /* P: almost silence, after a vowel */
+            CHECK("lips closed on a vowel",
+                  loudness(event[i].at, 600) * 4 <
+                  loudness(event[i].at - 1500, 1000));
+            closed++;
+        }
+    }
+    CHECK("the lips close twice", closed == 2);
+    CHECK("syllables", syllables == 3);
+    free(plain);
+}
+
+static void late_and_stopped(void)
+{
+    /* NAR-054: the present shape, at once */
+    ahi_samples = 0;
+    say(&a, ONE);
+    hear(15000);
+    memset(&m, 0, sizeof(m));
+    read_again(&m, fresh.message.io_Unit);
+    CHECK("late read", done(&m.voice) && answer(&m.voice, 0, 0) &&
+                       m.height > 0 && !(m.sync & NDF_WORDSYNC));
+    /* no time passes while stopped */
+    CHECK("stop", answer(command(&c, CMD_STOP), 0, 0));
+    read_again(&m, fresh.message.io_Unit);
+    fake_now += 50000;
+    settle();
+    CHECK("event while stopped", !done(&m.voice));
+    CHECK("start", answer(command(&c, CMD_START), 0, 0));
+    while (!done(&m.voice) && hear(50) > 0) ;
+    CHECK("event after start", ahi_samples < 15000 + 7000 &&
+                               answer(&m.voice, 0, 0));
+    /* NAR-024 */
+    read_again(&m, fresh.message.io_Unit);
+    settle();
+    call_io(-36, (struct IORequest *)&m);
+    CHECK("AbortIO of a read", done(&m.voice) && answer(&m.voice, -2, 0));
+    hear(ROOM);
+    CHECK("write", answer(&a, SPOKEN(ONE)) && same(one, 0, one_length));
+}
+
+/* NAR-056 */
+static void two_reads(void)
+{
+    static struct mouth_rb second;
+
+    ahi_samples = 0;
+    say(&a, ONE);
+    memset(&m, 0, sizeof(m));
+    memset(&second, 0, sizeof(second));
+    read_again(&m, fresh.message.io_Unit);
+    read_again(&second, fresh.message.io_Unit);
+    hear(1);
+    CHECK("one read for a change", done(&m.voice) && !done(&second.voice));
+    hear(15000);
+    CHECK("the other for the next", answer(&second.voice, 0, 0));
+    CHECK("first", answer(&m.voice, 0, 0));
+    hear(ROOM);
+    CHECK("write", answer(&a, SPOKEN(ONE)));
+}
+
+/* NAR-031: the events go to the opening that speaks. */
+static void two_openings(void)
+{
+    ahi_samples = 0;
+    say(&a, TWO);
+    say(&b, TWO);
+    memset(&m, 0, sizeof(m));
+    read_again(&m, fresh2.message.io_Unit);
+    hear(two_length - 1);
+    CHECK("event of another opening", !done(&m.voice));
+    hear(1);
+    CHECK("first", answer(&a, SPOKEN(TWO)));
+    CHECK("its own first event", answer(&m.voice, 0, 0) && m.width == 10 &&
+                                 m.height == 0);
+    read_again(&m, fresh.message.io_Unit); /* not speaking any more */
+    hear(ROOM);
+    CHECK("second", answer(&b, SPOKEN(TWO)));
+    CHECK("read without write", answer(&m.voice, ND_NoWrite, 0));
+}
+
+/* Between sentences there is a pause; after the last one the write ends. */
+static void pauses(void)
+{
+    WORD *both, *after;
+    long length, after_length, quiet = 0;
+
+    both = reference(TWO " " TWO, &length);
+    CHECK("no pause between sentences", length > 2 * two_length + 22050 / 8);
+    after = reference(ONE, &after_length);
+    while (quiet < after_length && abs(after[after_length - 1 - quiet]) < 300)
+        quiet++;
+    CHECK("a long silence at the end", quiet < 22050 / 8);
+    free(both);
+    free(after);
+}
+
+static void all_events(void)
+{
+    const struct narrator_rb kept = fresh;
+
+    mouths();
+    late_and_stopped();
+    two_reads();
+    two_openings();
+    fresh = kept;
+}
+
 static void errors(void)
 {
     ahi_missing = 1;
@@ -401,10 +552,6 @@ int main(int argc, char **argv)
         printf("cannot open the device\n");
         return 20;
     }
-    me = FindTask(NULL);
-    exec_wait = SetFunction((struct Library *)SysBase, -318,
-                            (ULONG (*)())tell_and_wait);
-    ahi_by_hand = 1;
     ahi_heard = heard;
     ahi_room = ROOM;
     stack = worker_stack(1);
@@ -423,6 +570,8 @@ int main(int argc, char **argv)
     }
     voices();
     fields_without_effect();
+    pauses();
+    all_events();
     errors();
     long_text();
     used = worker_stack(0);

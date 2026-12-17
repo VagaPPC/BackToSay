@@ -22,6 +22,7 @@
 /* Above the programs, or one that waits for us in a loop would keep the
  * processor; below input.device. */
 #define PRIORITY 10
+#define OLD_REQUEST 70 /* size of struct narrator_rb before V37 */
 
 void bts_reply(struct IOStdReq *io, LONG error)
 {
@@ -61,6 +62,54 @@ void bts_answer_reads(struct bts_base *base)
             Remove(&io->io_Message.mn_Node);
             bts_reply(io, ND_NoWrite);
         }
+}
+
+/* Where struct mouth_rb has its own fields: right after the request, which the
+ * programs older than V37 have shorter (NAR-053). */
+static UBYTE *mouth_of(struct IOStdReq *read, const struct narrator_rb *write)
+{
+    return (UBYTE *)read +
+           (write->message.io_Message.mn_Length >= sizeof(struct narrator_rb)
+                ? sizeof(struct narrator_rb) : OLD_REQUEST);
+}
+
+/* In Forbid(), when the present shape has changed or there is a new read.
+ * One read is answered for each change (NAR-056). */
+void bts_give_event(struct bts_base *base)
+{
+    struct job *job = FIRST(&base->jobs), *later;
+    struct IOStdReq *io;
+
+    if (!IS_NODE(job) || job->shape == 0 || job->aborted)
+        return;
+    /* reads follow the last write of their opening (NAR-055) */
+    for (later = NEXT(job); IS_NODE(later); later = NEXT(later))
+        if (later->io->message.io_Unit == job->io->message.io_Unit)
+            return;
+    if (same_unit(&base->writes, job->io->message.io_Unit))
+        return;
+    for (io = FIRST(&base->reads); IS_NODE(io); io = NEXT(io)) {
+        UBYTE *mouth = mouth_of(io, job->io);
+        UBYTE sync = job->sync;
+
+        if (io->io_Unit != job->io->message.io_Unit)
+            continue;
+        /* mouth[2] is "shape", which the header tells programs not to touch:
+         * it remembers what this read returned last */
+        if ((job->wanted & BTS_SYNC_MOUTH) && mouth[2] != job->shape) {
+            mouth[0] = job->shape >> 4;
+            mouth[1] = job->shape & 15;
+            mouth[2] = job->shape;
+            sync |= BTS_SYNC_MOUTH;
+        }
+        if (sync == 0)
+            continue;
+        mouth[3] = sync;
+        job->sync = 0;
+        Remove(&io->io_Message.mn_Node);
+        bts_reply(io, 0);
+        return;
+    }
 }
 
 static void refuse_all(struct MinList *list)
@@ -105,6 +154,7 @@ void bts_begin(struct bts_base *base, struct IOStdReq *io)
     case CMD_READ:
         if (writing(base, NULL)) {
             AddTail((struct List *)&base->reads, &io->io_Message.mn_Node);
+            bts_give_event(base);
             Permit();
             return;
         }

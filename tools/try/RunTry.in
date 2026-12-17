@@ -1,0 +1,30 @@
+; BackToSay: our narrator.device on an Amiga with AHI
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try". Run from this drawer with Execute, after a restart, so
+; that no other narrator.device is in memory. Results stay in this drawer.
+FailAt 21
+If NOT EXISTS DEVS:ahi.device
+  Echo "AHI is not installed: there is no DEVS:ahi.device. Nothing done."
+  Quit 20
+EndIf
+Assign DEVS: Devs ADD
+Assign LIBS: @LIBS@ ADD
+Assign LIBS: Data ADD
+Echo "1/4 Speed of the male voice"
+Echo >speed-@BUILD@.txt "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
+ttsbench-@BUILD@ >>speed-@BUILD@.txt -d Data/BackToSay/espeak-ng-data -l @BUILD@ -v gmw/en+bts-male -f en-medium.txt -n 1
+Echo "2/4 Speed of the female voice"
+ttsbench-@BUILD@ >>speed-@BUILD@.txt -d Data/BackToSay/espeak-ng-data -l @BUILD@ -v gmw/en+bts-female -f en-medium.txt -n 1
+Type speed-@BUILD@.txt
+Echo "3/4 Timing of narrator.device: it speaks for about two minutes"
+narrator_timing >timing-@BUILD@.txt narrator.device 45.0
+Type timing-@BUILD@.txt
+If NOT EXISTS @SAY@Utilities/Say
+  Echo "4/4 The original Say is not here: skipped."
+  Quit
+EndIf
+Echo "4/4 The original Say with our narrator.device: a man, then a woman"
+Assign LIBS: @SAY@Libs ADD
+@SAY@Utilities/Say -m Hello. This is Back To Say, speaking on your Amiga.
+@SAY@Utilities/Say -f Hello. This is Back To Say, speaking on your Amiga.
+Echo "Finished."

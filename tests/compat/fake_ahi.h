@@ -9,9 +9,9 @@
  * Software Foundation, either version 3 of the License, or (at your option)
  * any later version. See COPYING for details.
  *
- * A sound ends at once or, with ahi_by_hand set, when ahi_play() has been
- * called for all its samples: so a test decides at which sample something
- * happens. It keeps what was heard.
+ * The time passes only when the test calls fake_pass(), so a test decides at
+ * which sample something happens. What was heard is kept. A timer.device with
+ * the same clock is here too.
  */
 #ifndef BACKTOSAY_FAKE_AHI_H
 #define BACKTOSAY_FAKE_AHI_H
@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include <devices/ahi.h>
+#include <devices/timer.h>
 #include <exec/errors.h>
 #include <proto/exec.h>
 
@@ -27,7 +28,15 @@ static struct {
     struct { UWORD jmp; APTR function; } __attribute__((packed)) vector[6];
     struct Library lib;
 } ahi;
-static int ahi_by_hand;
+/* The time passes only when the test says so, with ahi_play() or fake_pass().
+ * It is counted in samples, and timer.device uses the same clock. */
+static ULONG fake_now;
+static struct {
+    struct { UWORD jmp; APTR function; } __attribute__((packed)) vector[10];
+    struct Library lib;
+} fake_timer;
+static struct timerequest *timer_waits;
+static ULONG timer_end;
 static int ahi_missing;          /* 1: OpenDevice() fails */
 static int ahi_busy;             /* 1: it opens, but plays nothing */
 static int ahi_opened;
@@ -78,12 +87,10 @@ static void ahi_begin(struct AHIRequest *io __asm("a1"))
         ahi_end(io, IOERR_UNITBUSY, 0);
         return;
     }
-    if (ahi_by_hand && i < 2) {
+    if (i < 2)
         ahi_now[i] = io;
-        return;
-    }
-    ahi_hear(io, 0, io->ahir_Std.io_Length);
-    ahi_end(io, 0, io->ahir_Std.io_Length);
+    else
+        ahi_end(io, IOERR_UNITBUSY, 0);
 }
 
 static LONG ahi_abort(struct AHIRequest *io __asm("a1"))
@@ -138,6 +145,65 @@ static inline long ahi_play(long samples)
     return done;
 }
 
+static void timer_begin(struct timerequest *io __asm("a1"))
+{
+    io->tr_node.io_Message.mn_Node.ln_Type = NT_MESSAGE;
+    if (timer_waits || io->tr_node.io_Command != TR_ADDREQUEST ||
+        io->tr_time.tv_secs != 0 || io->tr_time.tv_micro > 1000000)
+        ahi_errors++;
+    timer_end = fake_now + io->tr_time.tv_micro * 441 / 20000;
+    timer_waits = io;
+}
+
+static void timer_reply(LONG error)
+{
+    struct timerequest *io = timer_waits;
+
+    timer_waits = NULL;
+    io->tr_node.io_Error = error;
+    ReplyMsg(&io->tr_node.io_Message);
+}
+
+static LONG timer_abort(struct timerequest *io __asm("a1"))
+{
+    Forbid();
+    if (timer_waits == io)
+        timer_reply(IOERR_ABORTED);
+    Permit();
+    return 0;
+}
+
+static ULONG timer_clock(struct EClockVal *clock __asm("a0"))
+{
+    clock->ev_hi = 0;
+    clock->ev_lo = fake_now * 32;
+    return 22050 * 32; /* 705600, the one of a PAL Amiga is 709379 */
+}
+
+/* Lets the time pass until the next sound or alarm ends, or at most so many
+ * samples. Returns how many, 0 if nothing is on its way. */
+static inline long fake_pass(long most)
+{
+    long n = most;
+
+    Forbid();
+    if (timer_waits && (long)(timer_end - fake_now) < n)
+        n = timer_end - fake_now;
+    if (ahi_now[0] &&
+        ((long)ahi_now[0]->ahir_Std.io_Length - ahi_from) / 2 < n)
+        n = (ahi_now[0]->ahir_Std.io_Length - ahi_from) / 2;
+    if (!timer_waits && !ahi_now[0])
+        n = 0;
+    ahi_play(n);
+    fake_now += n;
+    if (timer_waits && (long)(timer_end - fake_now) <= 0) {
+        timer_reply(0);
+        n += n == 0;
+    }
+    Permit();
+    return n;
+}
+
 static ULONG ahi_nothing(void) { return 0; }
 
 static void ahi_setup(void)
@@ -152,6 +218,13 @@ static void ahi_setup(void)
     ahi.vector[0].function = (APTR)ahi_abort; /* -36 */
     ahi.lib.lib_Node.ln_Name = (char *)AHINAME;
     ahi.lib.lib_Version = 6; /* tells how much was heard */
+    for (i = 0; i < 10; i++) {
+        fake_timer.vector[i].jmp = 0x4ef9;
+        fake_timer.vector[i].function = (APTR)ahi_nothing;
+    }
+    fake_timer.vector[5].function = (APTR)timer_begin;
+    fake_timer.vector[4].function = (APTR)timer_abort;
+    fake_timer.vector[0].function = (APTR)timer_clock; /* -60 */
     CacheClearU();
 }
 

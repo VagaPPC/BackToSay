@@ -27,6 +27,7 @@
 struct chunk {
     struct MinNode node;
     struct job *job;
+    long start;   /* place of the first in the sound of the job */
     int from, to; /* samples still to be heard */
     WORD data[CHUNK_SAMPLES];
 };
@@ -37,12 +38,14 @@ static struct {
 } slot[2];
 
 struct Device *TimerBase;
-static struct timerequest timer;
+static struct timerequest timer; /* the alarm for the next event */
 static struct MsgPort *port;
 static int timer_open, ahi_open;
+static int alarm_set;
+static long alarm_for;        /* the sample of the write it rings at */
 static int oldest;            /* the slot that is heard now */
 static ULONG oldest_start;    /* when it started */
-static ULONG ticks_per_ms;
+static ULONG ticks_per_s;
 static struct MinList ready;
 static struct chunk *filling;
 static long ahead;
@@ -60,22 +63,49 @@ int play_start(void)
     struct EClockVal clock;
 
     new_list(&ready);
-    if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_VBLANK,
+    if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_MICROHZ,
                    (struct IORequest *)&timer, 0) != 0)
         return 0;
     timer_open = 1;
     TimerBase = timer.tr_node.io_Device;
-    ticks_per_ms = ReadEClock(&clock) / 1000;
+    ticks_per_s = ReadEClock(&clock);
     port = CreateMsgPort();
     if (port == NULL)
         return 0;
+    timer.tr_node.io_Message.mn_ReplyPort = port;
+    timer.tr_node.io_Message.mn_Length = sizeof(timer);
     slot[0].io = CreateIORequest(port, sizeof(struct AHIRequest));
     slot[1].io = CreateIORequest(port, sizeof(struct AHIRequest));
     return slot[0].io != NULL && slot[1].io != NULL;
 }
 
+static void clear_alarm(void)
+{
+    if (!alarm_set)
+        return;
+    AbortIO((struct IORequest *)&timer);
+    WaitIO((struct IORequest *)&timer);
+    alarm_set = 0;
+}
+
+/* Rings at one sample of the first write, so many after the present one. */
+static void set_alarm(long at, long samples)
+{
+    /* An alarm cleared wakes us too: never do it without need. */
+    if (alarm_set && alarm_for == at && !CheckIO((struct IORequest *)&timer))
+        return;
+    clear_alarm();
+    alarm_for = at;
+    timer.tr_node.io_Command = TR_ADDREQUEST;
+    timer.tr_time.tv_secs = 0; /* a chunk is shorter */
+    timer.tr_time.tv_micro = (samples * 20000 + 440) / 441;
+    alarm_set = 1;
+    SendIO((struct IORequest *)&timer);
+}
+
 void play_end(void)
 {
+    clear_alarm();
     DeleteIORequest(slot[0].io);
     DeleteIORequest(slot[1].io);
     DeleteMsgPort(port);
@@ -142,6 +172,7 @@ int play_add(struct job *job, const unsigned char *samples, int count)
                 break;
             filling->job = job;
             filling->from = filling->to = 0;
+            filling->start = job->samples;
             job->chunks++;
         }
         if (n > CHUNK_SAMPLES - filling->to)
@@ -149,6 +180,7 @@ int play_add(struct job *job, const unsigned char *samples, int count)
         to = filling->data + filling->to;
         filling->to += n;
         ahead += n;
+        job->samples += n;
         left -= n;
 #if __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
         for (; n > 0; n--, samples += 2) {
@@ -204,11 +236,26 @@ static void collect(void)
             slot[oldest].chunk->job->error = ND_CantAlloc;
             slot[oldest].chunk->job->actual = 0;
         }
+        slot[oldest].chunk->job->heard = slot[oldest].chunk->start +
+                                         slot[oldest].chunk->to;
         forget(slot[oldest].chunk);
         slot[oldest].chunk = NULL;
         oldest = !oldest;
         oldest_start = now();
     }
+}
+
+/* By the clock, how much of the oldest chunk has been heard. */
+static long heard_now(void)
+{
+    const struct chunk *c = slot[oldest].chunk;
+    const ULONG ticks = now() - oldest_start;
+    long heard;
+
+    if (ticks > ticks_per_s / 2)
+        return c->to - c->from;
+    heard = ticks * (RATE / 50) / (ticks_per_s / 50);
+    return heard < c->to - c->from ? heard : c->to - c->from;
 }
 
 /* Silence at once. What was not heard goes back among the chunks that wait.
@@ -217,13 +264,13 @@ static void halt(void)
 {
     struct AHIRequest *io, *next;
     struct chunk *c;
-    ULONG ms;
     long heard;
 
     collect();
     if (!play_busy())
         return;
-    ms = (now() - oldest_start) / ticks_per_ms;
+    clear_alarm(); /* the sample it rings at will come later */
+    heard = heard_now();
     io = slot[oldest].io;
     next = slot[!oldest].chunk ? slot[!oldest].io : NULL;
     if (next != NULL) /* before the other, or it would start */
@@ -239,11 +286,10 @@ static void halt(void)
     slot[oldest].chunk = NULL;
     /* AHI tells how much was heard only from version 6. */
     if (io->ahir_Std.io_Error == 0)
-        heard = CHUNK_SAMPLES;
+        heard = c->to - c->from;
     else if (io->ahir_Std.io_Device->dd_Library.lib_Version >= 6)
         heard = io->ahir_Std.io_Actual / 2;
-    else
-        heard = ms > 1000 ? CHUNK_SAMPLES : (long)ms * RATE / 1000;
+    c->job->heard = c->start + c->from + heard;
     if (heard >= c->to - c->from) {
         forget(c);
     } else {
@@ -273,6 +319,26 @@ void play_pump(int making)
          slot[i].chunk == NULL &&
          (c = (struct chunk *)RemHead((struct List *)&ready)) != NULL; i = !i)
         send(i, c);
+}
+
+/* The events of the first write, up to the sample that is heard now. An event
+ * of the next chunk needs no alarm: AHI wakes us when that one starts. */
+void play_tell(void)
+{
+    struct job *job = FIRST(&bts->jobs);
+    const struct chunk *c = slot[oldest].chunk;
+    long heard, next;
+
+    if (!IS_NODE(job) || !job->wanted)
+        return;
+    if (c == NULL || c->job != job) {
+        events_heard(job, job->heard);
+        return;
+    }
+    heard = c->start + c->from + heard_now();
+    next = events_heard(job, heard);
+    if (next >= 0 && next < c->start + c->to)
+        set_alarm(next, next - heard);
 }
 
 /* The write was aborted: none of its sound may be heard any more. */

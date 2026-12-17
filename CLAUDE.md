@@ -18,6 +18,8 @@ see COPYING.MUI).
   only the tests of `tests/host`, which must also pass there: `make test-vamos-unit`
 - Our narrator.device in vamos, with the silent AHI of `tests/compat/fake_ahi.h`:
   `make test-vamos-device`
+- Drawer to hear our narrator.device on an Amiga with AHI, in `build/try`:
+  `make try` (`SAY` in `local.mk`: drawer with the original Say)
 - Benchmark drawer for Amiberry and real machines, in `build/bench`: `make bench`
 - Big-endian voice data against the 68k compiler, slow, at every
   espeak-update: `make check-data`
