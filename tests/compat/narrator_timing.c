@@ -27,6 +27,7 @@
 #include <proto/timer.h>
 
 #include "direct_device.h"
+#include "../../src/backtosay/common/backtosay.h"
 
 #define SENTENCE "DHIHS IHZ AHMIY3GAH SPIY4KIHNX."
 #define LINES 600
@@ -197,6 +198,19 @@ static void print_lines(void)
 
 /* Waits for the rest. A request that never comes back may not be forgotten:
  * the device still has it. */
+/* Ours counts when its sound ran out in the middle of a write. */
+static void holes(void)
+{
+    static ULONG before;
+    struct bts_counters *c = version >= 45 ? (struct bts_counters *)
+        FindName(&SysBase->LibList, (STRPTR)BTS_LIBRARY) : NULL;
+
+    if (c != NULL && c->holes != before)
+        printf("holes in the sound: %lu\n", (unsigned long)(c->holes - before));
+    if (c != NULL)
+        before = c->holes;
+}
+
 static void end_question(void)
 {
     int i, left = watch(PATIENCE);
@@ -211,6 +225,7 @@ static void end_question(void)
         left = watch(PATIENCE);
     }
     print_lines();
+    holes();
     if (left) {
         printf("\nSTUCK: the device keeps a request. Please restart the "
                "Amiga.\n");

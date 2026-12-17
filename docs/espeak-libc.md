@@ -43,6 +43,9 @@ Notes:
   dos.library are enough; no buffered stdio is needed.
 - setlocale, getenv, time and exit must not reach a device: fixed values or
   removed in the fork.
+- Without an audio device the fork accepts buffers down to 10 ms (upstream:
+  60 ms at least). The worker uses 20 ms, to hear of AbortIO sooner: the
+  sound is the same and it costs 0.06% more cycles.
 - wchar_t is 32 bits on the three compilers.
 - `char` is signed on 68k and unsigned on OS4 and MorphOS: same source,
   different behaviour if code relies on the sign. Compare phonemes on the

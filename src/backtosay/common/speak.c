@@ -26,7 +26,9 @@
 #include "voice_params.h"
 
 #define DATA "LIBS:BackToSay"
-#define BUFFER_MS 50          /* how often on_audio() is called */
+/* How often on_audio() is called, so how soon we hear of AbortIO (NAR-022).
+ * Below 60 ms only with our espeak-ng; it costs 0.06% more cycles. */
+#define BUFFER_MS 20
 #define AHEAD (3 * 22050L)    /* no new piece while there is so much sound */
 #define PIECE 800             /* the text of a piece, for espeak-ng */
 
@@ -36,11 +38,16 @@ static long spoken;        /* ms of its sound before this espeak_Synth() */
 /* How fast this computer is, measured: ms to make 1024 ms of sound, and the
  * time before the first sound of a piece. Slow until measured. */
 #define UNKNOWN (-1)
-static long cost = UNKNOWN, burst;
+#define SURE 50          /* ms more than the longest wait seen, at least */
+#define HOLE 100         /* ms more for every hole in the sound, up to MOST */
+#define LOWEST 100       /* ms ready before the sound starts, at least */
+#define MOST 1000        /* ms of the longest wait that counts */
+#define KNOWN 1000       /* ms of sound measured before we trust the cost: the
+                          * silence at the start is made almost for free */
+static long cost = UNKNOWN, burst, sure = SURE, measured;
+static ULONG holes_seen;
 static ULONG since;      /* the last call of on_audio, or the piece started */
 static int first_call;   /* of this piece */
-#define SURE 50          /* ms more than the longest wait seen */
-#define LOWEST 100       /* ms ready before the sound starts, at least */
 #define LOW_WATER (22050L * 3 / 4)
 #define HIGH_WATER (22050L * 3 / 2)
 
@@ -52,19 +59,27 @@ static void learn(int count)
 
     since = t;
     if (first_call) {
-        /* the longest wait counts at once, and is forgotten slowly */
-        burst = ms > burst ? ms : burst - burst / 8 + ms / 8;
+        /* The longest wait counts at once and is forgotten in about eight
+         * sentences: a disk or a busy program weighs little and not long. */
+        const long wait = ms < MOST ? ms : MOST;
+        burst = wait > burst ? wait : burst - burst / 4 + wait / 4;
+        sure -= (sure - SURE) / 32; /* a hole is worse than a late start */
         first_call = 0;
     } else if (sound_ms > 10 && ms < 10000) {
         const long now_cost = ms * 1024 / sound_ms;
+        measured += measured < KNOWN ? sound_ms : 0;
         cost = cost == UNKNOWN ? now_cost
                : now_cost > cost ? (cost + now_cost) / 2
                                  : cost - cost / 4 + now_cost / 4;
     }
-    if (cost == UNKNOWN || cost > 1024 * 95 / 100)
+    if (bts->holes != holes_seen) { /* we were wrong: more margin */
+        holes_seen = bts->holes;
+        sure = sure + HOLE < MOST ? sure + HOLE : MOST;
+    }
+    if (cost == UNKNOWN || measured < KNOWN || cost > 1024 * 95 / 100)
         need = 2 * 5120; /* it cannot keep up: two chunks, as always */
     else
-        need = (burst + SURE > LOWEST ? burst + SURE : LOWEST) * 441 / 20;
+        need = (burst + sure > LOWEST ? burst + sure : LOWEST) * 441 / 20;
     play_need(need);
 }
 

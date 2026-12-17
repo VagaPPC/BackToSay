@@ -648,5 +648,12 @@ covers the longest wait seen, with 100 ms at least; the measuring program runs
 at priority 20. Asked again the same day, twice, with the same times: the
 sound starts 250-280 ms after the write, with no holes heard, and about 130 ms
 of it is espeak-ng preparing the sentence on that 68030. AbortIO of the write
-that speaks was answered in 46 ms, above NAR-022, because espeak-ng gives its
-sound in blocks of 50 ms.
+that speaks was answered in 46 ms, above NAR-022: espeak-ng gave its sound in
+blocks of at least 60 ms. Our fork now allows 20 ms, and AbortIO is answered
+in 4-13 ms. Starting that soon left holes in the sound, heard as a little
+dirt: the device now counts them (narrator_timing prints them), starts with
+more margin after each, sends AHI no chunk under 100 ms in the middle of a
+write, and keeps to two chunks until it has measured 1 s of sound. Last run:
+one hole, in the write after an AbortIO, clean to the ear. Single words start
+about 500 ms after the write: with AHI mixing in software, making sound costs
+that 68030 almost 95% of real time, where the device goes back to two chunks.

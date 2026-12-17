@@ -25,6 +25,10 @@
 #include <exec/lists.h>
 #include <exec/semaphores.h>
 
+#include <stddef.h>
+
+#include "backtosay.h"
+
 #include "narrator_params.h"
 #include "narrator_phonemes.h"
 #include "speech_events.h"
@@ -34,6 +38,7 @@ enum { BTS_IDLE, BTS_STARTING, BTS_READY };
 struct bts_base {
     struct Library lib;
     UWORD pad;
+    ULONG holes;  /* struct bts_counters */
     BPTR segment;
     UBYTE *data; /* the initialised data as it was on disk */
 
@@ -54,6 +59,9 @@ struct bts_base {
  * sound ready, the same as them while it makes sound well ahead. */
 #define BTS_HIGH 10
 #define BTS_LOW 0
+
+_Static_assert(offsetof(struct bts_base, holes) ==
+               offsetof(struct bts_counters, holes), "see backtosay.h");
 
 /* Signals of the worker. Fixed, so they are valid before it runs. */
 #define BTS_WAKE SIGBREAKF_CTRL_F /* the lists or stopped have changed */

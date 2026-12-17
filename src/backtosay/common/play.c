@@ -23,6 +23,9 @@
 
 #define RATE 22050       /* of the voice data */
 #define CHUNK_SAMPLES 5120 /* 232 ms */
+/* Smaller chunks only at the end of a write: AHI plays very short ones
+ * badly, and they mean we are already late. */
+#define LEAST_SAMPLES 2205 /* 100 ms */
 
 struct chunk {
     struct MinNode node;
@@ -247,10 +250,16 @@ static void collect(void)
 {
     while (slot[oldest].chunk != NULL &&
            CheckIO((struct IORequest *)slot[oldest].io)) {
-        if (WaitIO((struct IORequest *)slot[oldest].io) != 0) {
+        struct job *job = slot[oldest].chunk->job;
+        const LONG error = WaitIO((struct IORequest *)slot[oldest].io);
+
+        if (error != 0) {
             /* for example, no free channel and no way to mix */
-            slot[oldest].chunk->job->error = ND_CantAlloc;
-            slot[oldest].chunk->job->actual = 0;
+            job->error = ND_CantAlloc;
+            job->actual = 0;
+        } else if (slot[!oldest].chunk == NULL && !job->made &&
+                   !job->aborted) {
+            bts->holes++; /* silence in the middle of the write */
         }
         slot[oldest].chunk->job->heard = slot[oldest].chunk->start +
                                          slot[oldest].chunk->to;
@@ -315,6 +324,17 @@ static void halt(void)
     }
 }
 
+/* A write that has more sound to make, after what is ready. */
+static int more_coming(void)
+{
+    struct job *job;
+
+    for (job = FIRST(&bts->jobs); IS_NODE(job); job = NEXT(job))
+        if (!job->made && !job->aborted)
+            return 1;
+    return 0;
+}
+
 /* Gives AHI all it can take. At the start it waits until play_need() samples
  * are ready, unless no more is coming: speak.c knows how fast this computer
  * makes them. When AHI is about to run out, a chunk goes even if not full. */
@@ -328,9 +348,11 @@ void play_pump(int making)
         halt();
         return;
     }
+    making |= more_coming();
     if (!play_busy() && making && ahead < need)
         return;
-    if (!IS_NODE(FIRST(&ready)) && slot[!oldest].chunk == NULL)
+    if (!IS_NODE(FIRST(&ready)) && slot[!oldest].chunk == NULL &&
+        (!making || (filling != NULL && filling->to >= LEAST_SAMPLES)))
         play_flush();
     for (i = play_busy() ? !oldest : 0;
          slot[i].chunk == NULL &&

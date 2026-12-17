@@ -19,6 +19,7 @@
 #include <devices/narrator.h>
 
 #include "../compat/direct_device.h"
+#include "../../src/backtosay/common/backtosay.h"
 
 #define ONE "DHIHS IHZ DHAX FER4ST SEH4NTEHNS TUW SPIY4K."
 #define TWO "AEND TUW4."
@@ -555,11 +556,13 @@ int main(int argc, char **argv)
     ahi_heard = heard;
     ahi_room = ROOM;
     stack = worker_stack(1);
+    /* the first speech, before 1 s of it has been measured: two chunks */
     one = reference(ONE, &one_length);
+    CHECK("no prudent start before measuring", ahi_first == 2 * 5120);
     /* making costs no time here: a fast computer, which starts after 100 ms
-     * of sound, not after two chunks */
-    CHECK("slow start", ahi_first >= 2 * 2205 && ahi_first < 2 * 5120);
+     * of sound */
     two = reference(TWO, &two_length);
+    CHECK("slow start", ahi_first >= 2 * 2205 && ahi_first < 2 * 5120);
     ends_with_the_sound();
     for (i = 0; i < sizeof(moments) / sizeof(moments[0]); i++) {
         stop_and_start(moments[i]);
@@ -577,6 +580,11 @@ int main(int argc, char **argv)
     all_events();
     errors();
     long_text();
+    {
+        struct bts_counters *bts = (struct bts_counters *)
+            FindName(&SysBase->LibList, (STRPTR)BTS_LIBRARY);
+        CHECK("holes in the sound", bts != NULL && bts->holes == 0);
+    }
     used = worker_stack(0);
     printf("stack used: %ld of %ld\n", used, stack);
     CHECK("too much stack", used < stack * 3 / 4);

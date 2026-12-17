@@ -26,6 +26,14 @@
 #define BTS_LVO_BEGIN (-36)
 #define BTS_LVO_ABORT (-42)
 
+/* The start of the library base, for our tests: how many times the sound ran
+ * out in the middle of a write since the library was loaded. */
+struct bts_counters {
+    struct Library lib;
+    UWORD pad;
+    ULONG holes;
+};
+
 static inline LONG bts_call(struct Library *base, LONG lvo,
                             struct IORequest *io)
 {
