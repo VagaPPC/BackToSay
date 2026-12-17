@@ -8,8 +8,8 @@
  * any later version. See COPYING for details.
  */
 
-/* Wide character functions that libnix lacks. Only for the Phase 0 programs:
- * the device and the library will use src/libc. */
+/* Wide character functions that libnix lacks. Only for the voice compiler of
+ * check-data: all the rest uses src/libc. */
 #include <stddef.h>
 #include <stdlib.h>
 #include <wchar.h>

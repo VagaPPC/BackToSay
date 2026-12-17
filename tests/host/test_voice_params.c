@@ -10,7 +10,6 @@
 
 /* Speaks with espeak-ng and checks that speed, pitch and volume come out as
  * the original's do. Run in the directory of the voice data. */
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -63,15 +62,16 @@ static void read_text(const char *name)
 /* How strong the high sounds are, at any volume. */
 static double sharpness(void)
 {
-    double steps = 0, all = 1;
+    long long steps = 0, all = 1;
     int i;
 
     for (i = 1; i < samples; i++) {
-        double step = store[i] - store[i - 1];
-        steps += step * step;
-        all += (double)store[i] * store[i];
+        long step = store[i] - store[i - 1];
+        steps += (long long)step * step;
+        all += (long)store[i] * store[i];
     }
-    return steps / all;
+    /* no long long to double: see "FPU and compiler" in espeak-libc.md */
+    return (long)(steps * 100000 / all);
 }
 
 /* Milliseconds of speech. */
@@ -94,12 +94,16 @@ static int speak(const struct bts_request *r)
 
 static double loudness(void)
 {
-    double sum = 0;
+    long long sum = 0;
+    double square, root = 1;
     int i;
 
     for (i = 0; i < samples; i++)
-        sum += (double)store[i] * store[i];
-    return samples ? sqrt(sum / samples) : 0;
+        sum += (long)store[i] * store[i];
+    square = samples ? (long)(sum / samples) : 0;
+    for (i = 0; i < 40; i++) /* our C library has no sqrt() */
+        root = (root + square / root) / 2;
+    return root;
 }
 
 static int by_value(const void *a, const void *b)
@@ -144,16 +148,18 @@ static double pitch(double *spread)
                  in = small(start + lag + ((frame + 1) & ~1));
             for (; x < end; x += 2, y += 2)
                 xy += (long)(*x >> 4) * (*y >> 4);
-            like[lag] = xy / sqrt((double)xx * yy[lag & 1] + 1);
+            /* squared */
+            like[lag] = xy <= 0 ? 0 : (double)xy * xy /
+                                      ((double)xx * yy[lag & 1] + 1);
             /* the same sum two samples later */
             yy[lag & 1] += in * in - out * out;
             if (like[lag] > best)
                 best = like[lag];
         }
-        if (best < 0.85)
+        if (best < 0.85 * 0.85)
             continue;
         /* the first peak almost as good as the best, not its double */
-        for (lag = shortest; like[lag] < best * 0.95; lag++)
+        for (lag = shortest; like[lag] < best * 0.95 * 0.95; lag++)
             ;
         while (lag < longest && like[lag + 1] > like[lag])
             lag++;
@@ -171,12 +177,13 @@ static double pitch(double *spread)
 /* printf rounds 220.5 down on Linux and up with libnix. */
 static long nearest(double x)
 {
-    return (long)floor(x + 0.5);
+    return (long)(x < 0 ? x - 0.5 : x + 0.5);
 }
 
 static void within(const char *what, double got, double expected, double pct)
 {
-    int bad = fabs(got - expected) > expected * pct / 100;
+    const double off = got < expected ? expected - got : got - expected;
+    int bad = off > expected * pct / 100;
 
     printf("%-24s %7ld, expected %7ld (%+ld%%)%s\n", what, nearest(got),
            nearest(expected), nearest((got - expected) * 100 / expected),
@@ -255,8 +262,8 @@ int main(void)
         sprintf(what, "robotic %d, Hz", r.pitch);
         within(what, hz, r.pitch, 3);
         if (spread > r.pitch * 0.04) {
-            printf("robotic %d: the pitch moves by %.0f Hz FAILED\n", r.pitch,
-                   spread);
+            printf("robotic %d: the pitch moves by %ld Hz FAILED\n", r.pitch,
+                   nearest(spread));
             failed = 1;
         }
     }

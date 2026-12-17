@@ -267,7 +267,7 @@ static void durations(void)
         ours = samples * 1000L / 22050;
         printf("phonemes at rate %d: %ld ms, original %ld (%+ld%%)\n", rate,
                ours, ms, (ours - ms) * 100 / ms);
-        if (labs(ours - ms) > ms * 9 / 100)
+        if (ours > ms * 109 / 100 || ours < ms * 91 / 100)
             fail("duration", line);
         n++;
     }

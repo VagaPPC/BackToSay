@@ -82,8 +82,15 @@ Checked with a small test file of ours, gcc 6.5.0b:
 - Converting double to int emits `fintrz` with `-m68881`. The 68040 does not
   have it in hardware (*to verify in the manual*) and the peaks advance uses
   it all the time: one more reason to try fixed point there.
-- The math library linked with `-m68881` may itself contain fsin, fcos or
-  fetox: check with a disassembler.
+- Our own sin, cos, exp and pow (`src/libc/common/math.c`) have no such
+  instruction.
+- libgcc has no double precision arithmetic for the build without FPU: it comes
+  from mathieeedoubbas.library (`src/libc/os3/softfloat.c`).
+- With `-m68881`, functions of libgcc that return a floating point number, such
+  as the conversion from `long long` to `double`, leave it in fp0 while the
+  compiler reads d0/d1: wrong results without a warning. Seen on 2026-12-17
+  with a test; espeak-ng has no such conversion. The Makefile stops the link if
+  one appears.
 
 ## Stack
 
@@ -94,7 +101,31 @@ process needs its own large stack. Measured in vamos with one English
 sentence: 47 KB used. The tests of `tests/host`, with random and very long
 texts, use at most 48.3 KB on 68k (`make test-vamos-unit` prints it), so 64 KB
 is enough for our own calls but leaves little room for SSML.
-Set N_PATH_BUF to a small value in our build.
+Our `limits.h` has a PATH_MAX of 256, so a path takes 256 bytes instead of 4 KB:
+longer paths of the voice data are refused. The deepest chain of calls has no
+paths, so the figures above did not change.
+
+## Our C library (`src/libc`, 2026-12-17)
+
+The engine, the tests and ttsbench use nothing else on 68k, headers included;
+only the voice compiler of `make check-data` still needs libnix.
+
+- `common/` is portable: `tests/host/test_libc.c` prints the same lines with
+  the library of Linux, with ours on Linux and with ours on 68k.
+- `os3/` has files over dos.library, memory on an exec pool (freed all at once,
+  with what espeak-ng never frees), arithmetic without FPU, and the start of
+  Shell programs.
+- It is for one process only, and needs dos.library V39.
+- Standard output and errors go nowhere, unless `start.c` gives them the Shell.
+- There is no exit() for a library: it must not be needed. Open espeak-ng with
+  `espeakINITIALIZE_DONT_EXIT`.
+- Against libnix, 68k cycles counted in vamos on the medium English text: plain
+  and our voices 0.5-1% fewer, phonemes alone 2.5% fewer, breath 1% more, Klatt
+  with FPU 5% more (vamos counts an fsin as if every FPU had it). Work done
+  inside mathieeedoubbas.library is not counted. Programs are 12-16 KB smaller.
+- Not tested: too little memory, since vamos stops by itself when it ends.
+- Differences wanted: time() is always 0, getenv() finds nothing, assert() does
+  nothing, mkstemp() fails.
 
 ## First results of the 68020 builds (vamos, not a speed test)
 

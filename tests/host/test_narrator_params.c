@@ -81,8 +81,8 @@ static int question(const char *what, struct bts_request *r)
         return 1;
     }
     if (strncmp(what, "centphon [", 10) == 0) {
-        phon[0] = 0; /* sscanf finds nothing in the empty name */
-        sscanf(what + 10, "%19[^]]", phon);
+        snprintf(phon, sizeof(phon), "%.*s", (int)strcspn(what + 10, "]"),
+                 what + 10);
         r->centralize = 50;
         r->centphon = phon;
         return 1;

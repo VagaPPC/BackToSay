@@ -24,14 +24,10 @@
 #include <devices/timer.h>
 #include <exec/execbase.h>
 #include <exec/memory.h>
-#include <exec/tasks.h>
 #include <proto/exec.h>
 #include <proto/timer.h>
 
-/* espeak-ng needs about 50 KB in one call chain. Read by swapstack.o, which
- * must be linked in: without it the 4 KB of the Shell overflow. */
-unsigned long __stack = 128 * 1024;
-#define STACK_MIN (100 * 1024)
+#include "bts_libc.h"
 
 struct Device *TimerBase;
 static struct timerequest timer_req;
@@ -39,9 +35,6 @@ static int timer_open;
 #else
 #include <time.h>
 #endif
-
-#define STACK_PAINT 0xA5
-#define STACK_MARGIN 1024 /* left alone below the current stack pointer */
 
 static struct {
     unsigned long samples;
@@ -92,38 +85,14 @@ static void note_mem(void)
         run.free_min = f;
 }
 
-#ifdef AMIGA
-/* Fill the unused part of the stack, to find later how deep it was used. */
-static void stack_paint(void)
-{
-    struct Task *me = FindTask(NULL);
-    unsigned char here;
-    unsigned char *p = (unsigned char *)me->tc_SPLower;
-    unsigned char *end = &here - STACK_MARGIN;
-
-    if (p == NULL || end <= p || &here > (unsigned char *)me->tc_SPUpper)
-        return;
-    while (p < end)
-        *p++ = STACK_PAINT;
-}
-
 static unsigned long stack_used(void)
 {
-    struct Task *me = FindTask(NULL);
-    unsigned char here;
-    unsigned char *p = (unsigned char *)me->tc_SPLower;
-    unsigned char *top = (unsigned char *)me->tc_SPUpper;
-
-    if (p == NULL || &here < p || &here > top)
-        return 0;
-    while (p < top && *p == STACK_PAINT)
-        p++;
-    return (unsigned long)(top - p);
-}
+#ifdef AMIGA
+    return bts_stack_used();
 #else
-static void stack_paint(void) {}
-static unsigned long stack_used(void) { return 0; }
+    return 0;
 #endif
+}
 
 static int on_audio(short *wav, int n, espeak_EVENT *events)
 {
@@ -267,7 +236,6 @@ static int bench(int argc, char **argv)
         return 20;
     }
 
-    stack_paint();
     free_start = free_mem();
     run.free_min = free_start;
 
@@ -331,12 +299,6 @@ int main(int argc, char **argv)
     int rc;
 
 #ifdef AMIGA
-    struct Task *me = FindTask(NULL);
-
-    if ((ULONG)me->tc_SPUpper - (ULONG)me->tc_SPLower < STACK_MIN) {
-        fputs("ttsbench: the stack is too small\n", stderr);
-        return 20;
-    }
     if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_MICROHZ,
                    (struct IORequest *)&timer_req, 0) != 0) {
         fputs("ttsbench: cannot open timer.device\n", stderr);

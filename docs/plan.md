@@ -15,8 +15,10 @@ compatibility are in `compat-contract.md`.
 - translator.library v45: Translate() compatible, Devitt v42/43 interface,
   new functions after the last slot.
 - speak-handler (SPEAK:), Say, BackToSay prefs (SYS:Prefs/BackToSay).
-- Portable core (C99, espeak-ng + phoneme and parameter conversion), thin
-  per-system shells. Own small libc in device and library.
+- backtosay.library (private, decided 2026-12-17): the portable core (C99,
+  espeak-ng + phoneme and parameter conversion), our small libc and the
+  worker process. narrator.device and translator.library are thin shells on
+  it: one copy of the engine in memory, one file that changes with the FPU.
 - GUIs in MUI on all systems, native binaries, Zune-compatible subset.
 
 ## Compatibility
@@ -96,7 +98,16 @@ in ENV:BackToSay/ (ENVARC: copy).
    Thresholds: RTF ≤ 0.5 (medium sentence), latency ≤ 0.5 s (short phrase).
 1. Core on Linux, interface tests (vamos).
 2. Restricted beta: narrator + compatible Translate() + Say 68k, minimal
-   installer.
+   installer. English only. Steps (approved 2026-12-17):
+   1. engine on our small libc, same tests;
+   2. timing of the original narrator in Amiberry (contract, section 11);
+   3. narrator.device: worker, queue, AHI, mouths and events. Each phrase is
+      made in memory faster than it is spoken, so that Translate() never
+      waits for the speech to end;
+   4. translator.library, Translate() only;
+   5. Say for the Shell: original options and pipe. It replaces the original
+      in SYS:Utilities, whose windows come back with the GUI of Phase 3;
+   6. minimal installer (backup, uninstall), tests on real machines.
 3. translator Devitt/new functions, SPEAK:, languages, MUI GUIs.
 4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
 

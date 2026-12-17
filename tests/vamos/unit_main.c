@@ -13,33 +13,14 @@
  * vamos has one output for stdout and stderr. */
 #include <stdio.h>
 
-#include <exec/tasks.h>
-#include <proto/exec.h>
-
-#define PAINT 0xa5
-#define MARGIN 1024 /* left alone below the current stack pointer */
-
-/* Read by swapstack.o, which gives the program a stack of this size. */
-unsigned long __stack = 128 * 1024;
+#include "bts_libc.h"
 
 int test_main(int argc, char **argv);
 
-int main(void)
+int main(int argc, char **argv)
 {
-    static char *argv[] = { "test", NULL };
-    struct Task *me = FindTask(NULL);
-    unsigned char here, *p = me->tc_SPLower, *top = me->tc_SPUpper;
-    int result;
+    int result = test_main(argc, argv);
 
-    if (&here < p || &here > top || top - p < (long)__stack) {
-        puts("the stack was not enlarged");
-        return 20;
-    }
-    while (p < &here - MARGIN)
-        *p++ = PAINT;
-    result = test_main(1, argv);
-    for (p = me->tc_SPLower; p < top && *p == PAINT; p++)
-        ;
-    printf("stack used: %ld\n", (long)(top - p));
+    printf("stack used: %lu\n", bts_stack_used());
     return result ? 20 : 0;
 }

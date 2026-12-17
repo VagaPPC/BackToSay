@@ -57,6 +57,8 @@ COMP   := compiledata compiledict spect ieee80
 CORE   := $(patsubst src/core/%.c,%,$(wildcard src/core/*.c))
 ENGINE := voice_params translate_text follow_events
 UCDS   := case categories ctype proplist scripts tostring
+LIBC   := $(patsubst src/libc/common/%.c,%,$(wildcard src/libc/common/*.c))
+LIBC3  := memory files softfloat
 INCS   := -Isrc/core -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
           -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)
 # -fwrapv: upstream relies on signed integers that wrap around.
@@ -65,6 +67,9 @@ ECFLAGS := -std=gnu99 -fwrapv -w $(INCS) -DLIBESPEAK_NG_EXPORT=1 \
 # the core sees neither espeak-ng nor Amiga headers
 COREWARN := -std=c99 -pedantic -Wall -Wextra -Werror -Isrc/core
 OURWARN := -std=gnu99 -Wall -Wextra -Werror $(INCS)
+# The C library itself: the compiler must not turn its loops into calls to the
+# functions they are.
+LIBCFLAGS := -std=gnu99 -ffreestanding -fno-tree-loop-distribute-patterns -Wall -Wextra -Werror
 
 # $(call objects,directory): run time objects; $(call compobjects,...): data compiler
 objects     = $(RT:%=$1/%.o) $(UCDS:%=$1/ucd_%.o)
@@ -73,23 +78,22 @@ coreobjects = $(CORE:%=$1/core_%.o) $(ENGINE:%=$1/%.o) $1/stubs.o
 compobjects = $(COMP:%=$1/%.o) $1/cli.o
 
 # $(call rules,directory,compiler,flags)
+# -MD and not -MMD: the headers of src/libc count as system ones.
 define rules
 $1/%.o: $(LIB)/%.c src/engine/config.h Makefile | $1 source
-	$(Q)$2 $3 $(ECFLAGS) $$(FILEFLAGS) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(ECFLAGS) $$(FILEFLAGS) -MD -MP -c -o $$@ $$<
 $1/ucd_%.o: $(UCD)/%.c Makefile | $1 source
-	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(ECFLAGS) -MD -MP -c -o $$@ $$<
 $1/cli.o: $(ESPEAK_SRC)/src/espeak-ng.c src/engine/config.h Makefile | $1 source
-	$(Q)$2 $3 $(ECFLAGS) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(ECFLAGS) -MD -MP -c -o $$@ $$<
 $1/core_%.o: src/core/%.c Makefile | $1
-	$(Q)$2 $3 $(COREWARN) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(COREWARN) -MD -MP -c -o $$@ $$<
 $(ENGINE:%=$1/%.o): $1/%.o: src/engine/%.c src/engine/config.h Makefile | $1 source
-	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(OURWARN) -MD -MP -c -o $$@ $$<
 $1/stubs.o: src/engine/stubs.c Makefile | $1 source
-	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(OURWARN) -MD -MP -c -o $$@ $$<
 $1/ttsbench.o: tools/bench/ttsbench.c Makefile | $1 source
-	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
-$1/os3_compat.o: tools/bench/os3_compat.c Makefile | $1
-	$(Q)$2 $3 $(OURWARN) -MMD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(OURWARN) -Isrc/libc/os3 -MD -MP -c -o $$@ $$<
 $1:
 	mkdir -p $$@
 -include $(wildcard $1/*.d)
@@ -206,6 +210,14 @@ $(B)/host/phonemes/%.txt: tests/texts/%.txt $(B)/host/ttsbench $(B)/$(DATA_LE)/.
 	test -s $@
 	$(B)/host/ttsbench -d $(B)/$(DATA_LE) -v $(call voice_of,$*) -f $< -l host > $(@D)/$*.csv
 
+# Our C library once more, on Linux, next to the one of the system: the test
+# must print the same lines with both.
+$(B)/host/unit/test_libc.ok: $(B)/host/unit/libc-ours.out
+$(B)/host/unit/libc-ours.out: tests/host/test_libc.c tests/host/check.h tests/host/libc_names.h $(wildcard src/libc/common/*.c src/libc/include/*.h src/libc/include/*/*.h) $(B)/host/unit/test_libc Makefile
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(LIBCFLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(HOSTCC) -print-file-name=include) -include tests/host/libc_names.h -DNO_FILES -Wno-format-security -o $(@:.out=) $< $(filter src/libc/common/%,$^)
+	$(@:.out=) > $@
+	$(B)/host/unit/test_libc | grep -v '^files' | diff -u - $@
+
 # ----------------------------------------------------------------- os3 ----
 # Never -ffast-math: it makes gcc emit fcos and fetox (see docs/espeak-libc.md).
 VARIANTS  := O2-soft O2-fpu Os-soft Os-fpu
@@ -217,19 +229,34 @@ LIBS_fpu   = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020/libm881 -L$(M68K_TC)/m
 cpu        = $(CPU_$(lastword $(subst -, ,$1)))
 libs       = $(LIBS_$(lastword $(subst -, ,$1))) $(M68K_LDFLAGS)
 
-# Replaces the 4 KB stack of the Shell with one of __stack bytes (ttsbench.c).
-# Not -lstack, which only checks the stack and never enlarges it.
-SWAPSTACK  = $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o
+# Nothing of the compiler's C library, not even its headers: src/libc.
+GCCINC    := $(if $(wildcard $(M68K_CC)),$(shell $(M68K_CC) -print-file-name=include))
+OURLIBC    = -nostdinc -isystem src/libc/include -isystem $(GCCINC) -isystem $(M68K_TC)/m68k-amigaos/ndk-include
+# $(call link,variant,program,objects): start.c gives arguments and stack.
+# With an FPU no object may call a floating point function of libgcc, such as
+# the ones from and to long long: they leave the result in another register
+# than the one this compiler reads.
+M68K_NM   := $(M68K_CC:%gcc=%nm)
+nofloatcalls = $(if $(findstring fpu,$1),@for o in $2; do ! $(M68K_NM) -u $$$$o | grep -E '___[a-z]+[sdx]f' || { echo "$$$$o: wrong results with an FPU: see docs/espeak-libc.md" >&2; exit 1; }; done)
+define link
+$(call nofloatcalls,$1,$3)
+	$(Q)$(M68K_CC) $(call cpu,$1) -nostdlib -s -o $2 $(B)/os3/$1/libc3_start.o $3 -lgcc
+endef
+libcobjects = $(LIBC:%=$1/libc_%.o) $(LIBC3:%=$1/libc3_%.o)
 
 define os3variant
-$(call rules,$(B)/os3/$1,$(M68K_CC),-$(firstword $(subst -, ,$1)) $(call cpu,$1) -noixemul -fomit-frame-pointer -Isrc/engine/os3)
-$(B)/os3/$1/ttsbench: $(call objects,$(B)/os3/$1) $(B)/os3/$1/stubs.o $(B)/os3/$1/ttsbench.o $(B)/os3/$1/os3_compat.o
-	$(Q)$(M68K_CC) $(call cpu,$1) -noixemul -s -o $$@ $$^ $(SWAPSTACK) $(call libs,$1) -lm
+$(call rules,$(B)/os3/$1,$(M68K_CC),-$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer -Isrc/engine/os3 $(OURLIBC))
+$(B)/os3/$1/libc_%.o: src/libc/common/%.c Makefile | $(B)/os3/$1
+	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer $(LIBCFLAGS) $(OURLIBC) -MD -MP -c -o $$@ $$<
+$(B)/os3/$1/libc3_%.o: src/libc/os3/%.c Makefile | $(B)/os3/$1
+	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer -fno-toplevel-reorder $(LIBCFLAGS) -Isrc/libc/os3 $(OURLIBC) -MD -MP -c -o $$@ $$<
+$(B)/os3/$1/ttsbench: $(B)/os3/$1/libc3_start.o $(call objects,$(B)/os3/$1) $(B)/os3/$1/stubs.o $(B)/os3/$1/ttsbench.o $(call libcobjects,$(B)/os3/$1)
+	$(call link,$1,$$@,$$(filter-out %_start.o,$$^))
 endef
 $(foreach v,$(VARIANTS),$(eval $(call os3variant,$v)))
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
-$(VARIANTS:%=$(B)/os3/%/langopts.o): FILEFLAGS := -fno-peephole2
+$(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
 
 platform-os3: os3-all
 platform-os4 platform-mos:
@@ -245,15 +272,18 @@ os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench)
 vrun = $(VAMOS) -q -C $1 -H disable -m 16384 -s $(or $3,4) $2 --
 vcpu = $(if $(findstring fpu,$1),68040,68020)
 
-$(B)/os3/O2-soft/espeak-ng: $(call objects,$(B)/os3/O2-soft) $(call compobjects,$(B)/os3/O2-soft) $(B)/os3/O2-soft/os3_compat.o
-	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -s -o $@ $^ $(call libs,O2-soft) -lm
+# The compiler of the voice data writes files and parses options: it stays on
+# the C library of the compiler (libnix), with its own objects.
+$(eval $(call rules,$(B)/os3/libnix,$(M68K_CC),-O2 $(CPU_soft) -noixemul -fomit-frame-pointer -Isrc/engine/os3))
+$(B)/os3/libnix/espeak-ng: $(call objects,$(B)/os3/libnix) $(call compobjects,$(B)/os3/libnix) tools/bench/os3_compat.c
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) -noixemul -s -o $@ $^ $(LIBS_soft) $(M68K_LDFLAGS) -lm
 
 # Big-endian voice data for 68k and PPC, made on Linux. Phoneme tables and
 # spectra have a byte order, set by ESPEAK_DATA_BYTE_ORDER in our fork.
 # Dictionaries have none: the ones made for Linux are used.
 BE := $(abspath $(B)/$(DATA_BE))
 $(B)/tool/compiledata_be.o: $(LIB)/compiledata.c src/engine/config.h Makefile | $(B)/tool source
-	$(Q)$(HOSTCC) -O2 $(ECFLAGS) -DESPEAK_DATA_BYTE_ORDER=BIG_ENDIAN -MMD -MP -c -o $@ $<
+	$(Q)$(HOSTCC) -O2 $(ECFLAGS) -DESPEAK_DATA_BYTE_ORDER=BIG_ENDIAN -MD -MP -c -o $@ $<
 $(B)/tool/espeak-ng-be: $(call objects,$(B)/tool) $(subst /compiledata.o,/compiledata_be.o,$(call compobjects,$(B)/tool))
 	$(Q)$(HOSTCC) -o $@ $^ -lm
 
@@ -279,12 +309,12 @@ data-os3: $(B)/$(DATA_BE)/.ready
 # order, must give the same files. Slow (two minutes), so not part of check:
 # run it at every espeak-update.
 NATIVE := $(abspath $(B)/data-native)
-check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/O2-soft/espeak-ng need-vamos
+check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/libnix/espeak-ng need-vamos
 	mkdir -p $(NATIVE)/espeak-ng-data
 	cp -r $(ESPEAK_SRC)/phsource $(NATIVE)/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(NATIVE)/espeak-ng-data/
-	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-intonations
-	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-phonemes=bts:phsource
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/libnix/espeak-ng) --path=bts:espeak-ng-data --compile-intonations
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/libnix/espeak-ng) --path=bts:espeak-ng-data --compile-phonemes=bts:phsource
 	for f in $(PHON); do cmp $(BE)/espeak-ng-data/$$f $(NATIVE)/espeak-ng-data/$$f; done
 	@echo "check-data: passed"
 
@@ -311,9 +341,10 @@ $(foreach v,$(VARIANTS),$(foreach a,$(AUDIO),$(eval $(call audio,$v,$a))))
 # The tests of tests/host once more, on 68k: they must print the same lines.
 UNITS := $(UNIT:tests/host/%.c=%)
 define unit68k
-$(B)/os3/$1/$2: tests/host/$2.c tests/host/check.h tests/vamos/unit_main.c $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(B)/os3/$1/os3_compat.o Makefile
-	$(Q)$(M68K_CC) -O2 $(call cpu,$1) -noixemul $(OURWARN) -Dmain=test_main -DTESTS_DIR='"project:tests"' -DDATA_DIR='"bts:espeak-ng-data"' -c -o $$@.o $$<
-	$(Q)$(M68K_CC) -O2 $(call cpu,$1) -noixemul -Wall -Wextra -Werror -s -o $$@ tests/vamos/unit_main.c $$@.o $$(filter %.o,$$^) $(SWAPSTACK) $(call libs,$1) -lm
+$(B)/os3/$1/$2: tests/host/$2.c tests/host/check.h tests/vamos/unit_main.c $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(call libcobjects,$(B)/os3/$1) $(B)/os3/$1/libc3_start.o Makefile
+	$(Q)$(M68K_CC) -O2 $(call cpu,$1) $(OURWARN) $(OURLIBC) -Dmain=test_main -DTESTS_DIR='"project:tests"' -DDATA_DIR='"bts:espeak-ng-data"' -c -o $$@.o $$<
+	$(Q)$(M68K_CC) -O2 $(call cpu,$1) $(OURWARN) -Isrc/libc/os3 $(OURLIBC) -c -o $$@-main.o tests/vamos/unit_main.c
+	$(call link,$1,$$@,$$@-main.o $$@.o $$(filter-out %_start.o,$$(filter %.o,$$^)))
 $(B)/vamos/unit-$1-$2.ok: $(B)/os3/$1/$2 $(B)/host/unit/$2.ok $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
 	$(call vrun,$(call vcpu,$1),-V bts:$(BE) -V project:$(CURDIR)) $$< > $$(@:.ok=.log) 2>&1 || { tail -n 20 $$(@:.ok=.log); exit 1; }
 	grep -v '^stack used:' $$(@:.ok=.log) > $$(@:.ok=.out)

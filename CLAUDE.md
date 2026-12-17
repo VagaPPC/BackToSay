@@ -61,6 +61,8 @@ disagree, the real behaviour wins.
   before comparing audio (breath voices).
 - No standard C library inside device or library code: use our small libc on
   an exec memory pool (`src/libc/`), extended only with what espeak-ng needs.
+- FPU build: never convert between `long long` and `double`, gcc gives wrong
+  results (docs/espeak-libc.md). The Makefile refuses to link it.
 - 68k stacks are small: no large local arrays, no deep recursion.
 - 68040/060 have no FPU trigonometric instructions in hardware (emulated by
   68040/68060.library, very slow): never let the compiler emit them.
