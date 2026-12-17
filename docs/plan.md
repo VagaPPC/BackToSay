@@ -2,7 +2,8 @@
 
 *"Amiga speaks the way we always dreamed"* - free speech stack for
 AmigaOS 3.x, AmigaOS 4.1 and MorphOS, built on espeak-ng.
-Goal: old programs and scripts keep working unchanged, with a modern voice.
+Goal: old programs and scripts keep working unchanged, with a clear
+voice in many languages.
 This file summarises the decisions of the design sessions; the details of
 compatibility are in `compat-contract.md`.
 
@@ -30,6 +31,8 @@ effect. Narrator phonemes are always English.
 - 1.0: English, Italian, French, German, Spanish, Greek, Polish (Russian
   later, 8 MB dictionary). English always installed; missing language data
   falls back to English (Say with LANG= warns, RC 5).
+- Default voice: the normal espeak-ng voice at 140 words per minute (decided
+  2026-12-17 after listening; the sound is synthetic by design).
 - Prefs list: each language as male and female voice, plus "System
   language male/female" (default, follows the Locale).
 - Priority: in-text language, Say LANG=, cautious detection (only when sure,
