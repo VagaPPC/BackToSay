@@ -257,6 +257,99 @@ static void phonemes(const char *text)
     ask(what, io);
 }
 
+/* Error of a string of phonemes; position is where, from the start. */
+static int phoneme_error(const char *text, int length, int *position)
+{
+    struct narrator_rb *io = request();
+
+    io->message.io_Data = (APTR)text;
+    io->message.io_Length = length;
+    dev_send((struct IORequest *)io);
+    dev_wait((struct IORequest *)io);
+    *position = -(int)io->message.io_Actual;
+    return io->message.io_Error;
+}
+
+/* One line for the accepted members of a family, one for each position where
+ * the others are refused. "*" is what changes in the pattern: one character
+ * or, for "**", two capital letters. */
+static void family(const char *pattern)
+{
+    static unsigned char at[26 * 26];
+    const char *star = strchr(pattern, '*');
+    int pair = star[1] == '*', n = pair ? 26 * 26 : 126 - 32, i, p;
+    char text[12];
+
+    for (p = -1; p < 4; p++) {
+        int found = 0;
+        for (i = 0; i < n; i++) {
+            int where, error;
+            strcpy(text, pattern);
+            text[star - pattern] = pair ? 'A' + i / 26 : 33 + i;
+            if (pair)
+                text[star - pattern + 1] = 'A' + i % 26;
+            if (p < 0) {
+                error = phoneme_error(text, strlen(text), &where);
+                at[i] = error ? where + 1 : 0;
+            }
+            if (at[i] != p + 1)
+                continue;
+            if (!found++)
+                printf(p < 0 ? "family %s accepted:"
+                             : "family %s refused at %d:", pattern, p);
+            /* not "%.2s": the printf of libnix loses a lone "0" */
+            putchar(' ');
+            putchar(text[star - pattern]);
+            if (pair)
+                putchar(text[star - pattern + 1]);
+        }
+        if (found)
+            printf("\n");
+    }
+    fflush(stdout);
+}
+
+/* Strings that may hold 0 bytes, written as \\0 in the answer. */
+static void odd(const char *text, int length)
+{
+    int i, where, error = phoneme_error(text, length, &where);
+
+    printf("odd [");
+    for (i = 0; i < length; i++)
+        if (text[i] == 0)
+            printf("\\0");
+        else if (text[i] == 9)
+            printf("\\t");
+        else
+            putchar(text[i]);
+    printf("]: error %d actual %d\n", error, -where);
+}
+
+#define ODD(text) odd(text, sizeof(text) - 1)
+
+/* Every symbol, and what may follow what. 33.2 crashes on some of these. */
+static void alphabet(void)
+{
+    family("*");
+    family("**");
+    family("/*");
+    family("AH*");
+    family("*4");
+    family("**4");
+    family("/*4");
+    family("AH*XX");
+    ODD("DHIHSXX"); ODD("DHIHSXXIHZ"); ODD("DHIXS"); ODD("AXX"); ODD("AH10");
+    ODD("AH123456789012"); ODD("AH 4"); ODD("AH4 4"); ODD("AH-4"); ODD("AH.4");
+    ODD("AH4 AH4"); ODD("AH,AH"); ODD("AH(AH)AH"); ODD("AH,,AH"); ODD("...XX");
+    ODD("  AH  AH  "); ODD("AH\tAH"); ODD("AH#AH"); ODD("STR"); ODD("SSSS");
+    ODD("/HAH4/HAH4"); ODD("//"); ODD("HEH"); ODD("AHQAH"); ODD("AAA");
+    ODD("THHXX"); ODD("SHH"); ODD("CHH"); ODD("NXG"); ODD("UWL"); ODD("ah");
+    ODD("DHIHS IHZ xx AH."); ODD("DHIHS IHZ. XX"); ODD("AH4.  XX");
+    ODD("AH. AH? AH# XX"); ODD("AH4.AHS4."); ODD("S XX"); ODD("  XX");
+    ODD("AH\0"); ODD("AH\0\0\0"); ODD("AH.\0"); ODD("\0"); ODD("AH\0AH");
+    ODD("AH\0XX");
+}
+
 static int done(struct narrator_rb *io)
 {
     return io->message.io_Message.mn_Node.ln_Type == NT_REPLYMSG;
@@ -690,6 +783,9 @@ int main(int argc, char **argv)
     phonemes("DHIHS IHZ #.");
     phonemes("DHIHS 4 IHZ.");
     phonemes("DHIHS IHZ, (AH TEH4ST) - OW4KEY?");
+
+    if (first.message.io_Device->dd_Library.lib_Version >= 37)
+        alphabet();
 
     /* Commands that are not CMD_WRITE. */
     {

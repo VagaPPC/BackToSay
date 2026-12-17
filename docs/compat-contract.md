@@ -1,6 +1,6 @@
 # BackToSay compatibility contract
 
-Status: sections 2-5 and 8 have their first rules; the others are still a
+Status: sections 2-8 have their first rules; the others are still a
 skeleton. Rules are added with the compat-rule skill. No value in this file
 is final until it has a source; values marked *to verify* must be checked
 against the NDK headers, the RKM and the original's behaviour.
@@ -265,6 +265,11 @@ What the fields do to the voice:
              Source: our decision (section 1)
              Test:   to write with the device
 
+    NAR-077  mode 2 sounds as mode 0. In the original it only raises the weak
+             accents a little.
+             Source: measured on the sound of 37.7, 2026-12-17; our decision
+             Test:   to write with the device
+
 ## 5. Error codes
 
 | Code | Name | When | Rule |
@@ -301,8 +306,64 @@ What the fields do to the voice:
 
 ## 6. Phoneme alphabet
 
-All narrator phoneme symbols, stress digits, punctuation, invalid symbol
-handling; mapping to espeak-ng English phonemes. Phonemes are always English.
+The phoneme of espeak-ng for each symbol is in
+`src/core/narrator_phonemes.c`. Errors: NAR-060, NAR-061.
+
+| Kind | Symbols |
+|---|---|
+| Vowels | AA AE AH AO AW AX AY EH ER EY IH IX IY OH OW OY UH UW |
+| Vowel and consonant in one | IL IM IN UL UM UN |
+| Consonants | B CH D DH F G J K L M N NX P R S SH T TH V W WH Y Z ZH /C /H |
+| Special | DX (short T) LX RX (L and R after a vowel) Q (glottal stop) QX (silent) |
+| Others | space ( ) - , . ? # |
+
+    NAR-062  A sentence ends at a full stop, a question mark, # or a 0 byte.
+             A wrong symbol silences only its own sentence: the sentences
+             before it are spoken, then the error comes. A comma does not end
+             a sentence.
+             Source: oracle 37.7 (sound before the error seen on the silent
+                     device, 2026-12-17)
+             Test:   tests/host/test_narrator_phonemes.c; narrator_oracle.c,
+                     "odd [...]" [local]
+
+    NAR-063  The symbols are those of the table below. A name of two letters
+             is read before a name of one: TH is never T and H, and THH is
+             wrong because H alone does not exist. 33.2 also takes a few
+             undocumented names; we follow 37.7.
+             Source: oracle 37.7
+             Test:   tests/host/test_narrator_phonemes.c; narrator_oracle.c,
+                     "family ..." [local]
+
+    NAR-064  Any number of digits from 0 to 9 may follow a vowel, LX or RX,
+             with nothing between. A digit anywhere else is wrong.
+             Source: oracle 37.7
+             Test:   tests/host/test_narrator_phonemes.c; narrator_oracle.c,
+                     "family *4", "family **4", "odd [AH 4]" [local]
+
+    NAR-065  Space and ( ) only separate words; - is a short pause, a comma a
+             longer one, ? gives the tone of a question, # ends a sentence as
+             the full stop does.
+             Source: oracle 37.7 (durations); the tone is of espeak-ng
+             Test:   tests/host/test_narrator_phonemes.c
+
+    NAR-066  Stress: 0 or no digit none, 1-2 weak, 3-6 normal, 7-9 strong;
+             the last digit counts. In the original the pitch rises a little
+             with every step.
+             Source: measured on the sound of 37.7, 2026-12-17; the steps are
+                     our decision
+             Test:   tests/host/test_narrator_phonemes.c
+
+    NAR-067  A text may have any length: 5000 characters are spoken whole.
+             Words of more than 48 symbols are cut in two, because espeak-ng
+             does not check the size of its word buffer.
+             Source: oracle 37.7, 33.2 (length); our decision
+             Test:   tests/host/test_narrator_phonemes.c
+
+    NAR-068  Phonemes are always spoken by an English voice. It is British:
+             an R is heard only before a vowel, otherwise it changes the
+             vowel before it.
+             Source: our decision
+             Test:   tests/host/test_narrator_phonemes.c
 
 ## 7. Mouth shapes and sync
 

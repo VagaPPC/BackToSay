@@ -80,6 +80,69 @@ phonemes [DHIHS XX IHZ.]: error -20 actual -6
 phonemes [DHIHS IHZ #.]: error 0 actual 12
 phonemes [DHIHS 4 IHZ.]: error -20 actual -6
 phonemes [DHIHS IHZ, (AH TEH4ST) - OW4KEY?]: error 0 actual 32
+family * accepted: # ( ) , - . ? B D F G J K L M N P Q R S T V W Y Z
+family * refused at 0: ! " $ % & ' * + / 0 1 2 3 4 5 6 7 8 9 : ; < = > @ A C E H I O U X [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family ** accepted: AA AE AH AO AW AX AY BB BD BF BG BJ BK BL BM BN BP BQ BR BS BT BV BW BY BZ CH DB DD DF DG DH DJ DK DL DM DN DP DQ DR DS DT DV DW DX DY DZ EH ER EY FB FD FF FG FJ FK FL FM FN FP FQ FR FS FT FV FW FY FZ GB GD GF GG GJ GK GL GM GN GP GQ GR GS GT GV GW GY GZ IH IL IM IN IX IY JB JD JF JG JJ JK JL JM JN JP JQ JR JS JT JV JW JY JZ KB KD KF KG KJ KK KL KM KN KP KQ KR KS KT KV KW KY KZ LB LD LF LG LJ LK LL LM LN LP LQ LR LS LT LV LW LX LY LZ MB MD MF MG MJ MK ML MM MN MP MQ MR MS MT MV MW MY MZ NB ND NF NG NJ NK NL NM NN NP NQ NR NS NT NV NW NX NY NZ OH OW OY PB PD PF PG PJ PK PL PM PN PP PQ PR PS PT PV PW PY PZ QB QD QF QG QJ QK QL QM QN QP QQ QR QS QT QV QW QX QY QZ RB RD RF RG RJ RK RL RM RN RP RQ RR RS RT RV RW RX RY RZ SB SD SF SG SH SJ SK SL SM SN SP SQ SR SS ST SV SW SY SZ TB TD TF TG TH TJ TK TL TM TN TP TQ TR TS TT TV TW TY TZ UH UL UM UN UW VB VD VF VG VJ VK VL VM VN VP VQ VR VS VT VV VW VY VZ WB WD WF WG WH WJ WK WL WM WN WP WQ WR WS WT WV WW WY WZ YB YD YF YG YJ YK YL YM YN YP YQ YR YS YT YV YW YY YZ ZB ZD ZF ZG ZH ZJ ZK ZL ZM ZN ZP ZQ ZR ZS ZT ZV ZW ZY ZZ
+family ** refused at 0: AB AC AD AF AG AI AJ AK AL AM AN AP AQ AR AS AT AU AV AZ CA CB CC CD CE CF CG CI CJ CK CL CM CN CO CP CQ CR CS CT CU CV CW CX CY CZ EA EB EC ED EE EF EG EI EJ EK EL EM EN EO EP EQ ES ET EU EV EW EX EZ HA HB HC HD HE HF HG HH HI HJ HK HL HM HN HO HP HQ HR HS HT HU HV HW HX HY HZ IA IB IC ID IE IF IG II IJ IK IO IP IQ IR IS IT IU IV IW IZ OA OB OC OD OE OF OG OI OJ OK OL OM ON OO OP OQ OR OS OT OU OV OX OZ UA UB UC UD UE UF UG UI UJ UK UO UP UQ UR US UT UU UV UX UY UZ XA XB XC XD XE XF XG XH XI XJ XK XL XM XN XO XP XQ XR XS XT XU XV XW XX XY XZ
+family ** refused at 1: BA BC BE BH BI BO BU BX DA DC DE DI DO DU FA FC FE FH FI FO FU FX GA GC GE GH GI GO GU GX JA JC JE JH JI JO JU JX KA KC KE KH KI KO KU KX LA LC LE LH LI LO LU MA MC ME MH MI MO MU MX NA NC NE NH NI NO NU PA PC PE PH PI PO PU PX QA QC QE QH QI QO QU RA RC RE RH RI RO RU SA SC SE SI SO SU SX TA TC TE TI TO TU TX VA VC VE VH VI VO VU VX WA WC WE WI WO WU WX YA YC YE YH YI YO YU YX ZA ZC ZE ZI ZO ZU ZX
+family /* accepted: C H
+family /* refused at 0: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B D E F G I J K L M N O P Q R S T U V W X Y Z [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family AH* accepted: # ( ) , - . 0 1 2 3 4 5 6 7 8 9 ? B D F G J K L M N P Q R S T V W Y Z
+family AH* refused at 2: ! " $ % & ' * + / : ; < = > @ A C E H I O U X [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family *4 refused at 0: ! " $ % & ' * + / 0 1 2 3 4 5 6 7 8 9 : ; < = > @ A C E H I O U X [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family *4 refused at 1: # ( ) , - . ? B D F G J K L M N P Q R S T V W Y Z
+family **4 accepted: AA AE AH AO AW AX AY EH ER EY IH IL IM IN IX IY LX OH OW OY RX UH UL UM UN UW
+family **4 refused at 0: AB AC AD AF AG AI AJ AK AL AM AN AP AQ AR AS AT AU AV AZ CA CB CC CD CE CF CG CI CJ CK CL CM CN CO CP CQ CR CS CT CU CV CW CX CY CZ EA EB EC ED EE EF EG EI EJ EK EL EM EN EO EP EQ ES ET EU EV EW EX EZ HA HB HC HD HE HF HG HH HI HJ HK HL HM HN HO HP HQ HR HS HT HU HV HW HX HY HZ IA IB IC ID IE IF IG II IJ IK IO IP IQ IR IS IT IU IV IW IZ OA OB OC OD OE OF OG OI OJ OK OL OM ON OO OP OQ OR OS OT OU OV OX OZ UA UB UC UD UE UF UG UI UJ UK UO UP UQ UR US UT UU UV UX UY UZ XA XB XC XD XE XF XG XH XI XJ XK XL XM XN XO XP XQ XR XS XT XU XV XW XX XY XZ
+family **4 refused at 1: BA BC BE BH BI BO BU BX DA DC DE DI DO DU FA FC FE FH FI FO FU FX GA GC GE GH GI GO GU GX JA JC JE JH JI JO JU JX KA KC KE KH KI KO KU KX LA LC LE LH LI LO LU MA MC ME MH MI MO MU MX NA NC NE NH NI NO NU PA PC PE PH PI PO PU PX QA QC QE QH QI QO QU RA RC RE RH RI RO RU SA SC SE SI SO SU SX TA TC TE TI TO TU TX VA VC VE VH VI VO VU VX WA WC WE WI WO WU WX YA YC YE YH YI YO YU YX ZA ZC ZE ZI ZO ZU ZX
+family **4 refused at 2: BB BD BF BG BJ BK BL BM BN BP BQ BR BS BT BV BW BY BZ CH DB DD DF DG DH DJ DK DL DM DN DP DQ DR DS DT DV DW DX DY DZ FB FD FF FG FJ FK FL FM FN FP FQ FR FS FT FV FW FY FZ GB GD GF GG GJ GK GL GM GN GP GQ GR GS GT GV GW GY GZ JB JD JF JG JJ JK JL JM JN JP JQ JR JS JT JV JW JY JZ KB KD KF KG KJ KK KL KM KN KP KQ KR KS KT KV KW KY KZ LB LD LF LG LJ LK LL LM LN LP LQ LR LS LT LV LW LY LZ MB MD MF MG MJ MK ML MM MN MP MQ MR MS MT MV MW MY MZ NB ND NF NG NJ NK NL NM NN NP NQ NR NS NT NV NW NX NY NZ PB PD PF PG PJ PK PL PM PN PP PQ PR PS PT PV PW PY PZ QB QD QF QG QJ QK QL QM QN QP QQ QR QS QT QV QW QX QY QZ RB RD RF RG RJ RK RL RM RN RP RQ RR RS RT RV RW RY RZ SB SD SF SG SH SJ SK SL SM SN SP SQ SR SS ST SV SW SY SZ TB TD TF TG TH TJ TK TL TM TN TP TQ TR TS TT TV TW TY TZ VB VD VF VG VJ VK VL VM VN VP VQ VR VS VT VV VW VY VZ WB WD WF WG WH WJ WK WL WM WN WP WQ WR WS WT WV WW WY WZ YB YD YF YG YJ YK YL YM YN YP YQ YR YS YT YV YW YY YZ ZB ZD ZF ZG ZH ZJ ZK ZL ZM ZN ZP ZQ ZR ZS ZT ZV ZW ZY ZZ
+family /*4 refused at 0: ! " # $ % & ' ( ) * + , - . / 0 1 2 3 4 5 6 7 8 9 : ; < = > ? @ A B D E F G I J K L M N O P Q R S T U V W X Y Z [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family /*4 refused at 2: C H
+family AH*XX refused at 2: ! " $ % & ' * + / : ; < = > @ C E H O U X [ \ ] ^ _ ` a b c d e f g h i j k l m n o p q r s t u v w x y z { | } ~
+family AH*XX refused at 3: # ( ) , - . 0 1 2 3 4 5 6 7 8 9 ? B F G J K M P S T V W Y Z
+odd [DHIHSXX]: error -20 actual -5
+odd [DHIHSXXIHZ]: error -20 actual -5
+odd [DHIXS]: error 0 actual 5
+odd [AXX]: error -20 actual -2
+odd [AH10]: error 0 actual 4
+odd [AH123456789012]: error 0 actual 14
+odd [AH 4]: error -20 actual -3
+odd [AH4 4]: error -20 actual -4
+odd [AH-4]: error -20 actual -3
+odd [AH.4]: error -20 actual -3
+odd [AH4 AH4]: error 0 actual 7
+odd [AH,AH]: error 0 actual 5
+odd [AH(AH)AH]: error 0 actual 8
+odd [AH,,AH]: error 0 actual 6
+odd [...XX]: error -20 actual -3
+odd [  AH  AH  ]: error 0 actual 10
+odd [AH\tAH]: error -20 actual -2
+odd [AH#AH]: error 0 actual 5
+odd [STR]: error 0 actual 3
+odd [SSSS]: error 0 actual 4
+odd [/HAH4/HAH4]: error 0 actual 10
+odd [//]: error -20 actual 0
+odd [HEH]: error -20 actual 0
+odd [AHQAH]: error 0 actual 5
+odd [AAA]: error -20 actual -2
+odd [THHXX]: error -20 actual -2
+odd [SHH]: error -20 actual -2
+odd [CHH]: error -20 actual -2
+odd [NXG]: error 0 actual 3
+odd [UWL]: error 0 actual 3
+odd [ah]: error -20 actual 0
+odd [DHIHS IHZ xx AH.]: error -20 actual -10
+odd [DHIHS IHZ. XX]: error -20 actual -11
+odd [AH4.  XX]: error -20 actual -6
+odd [AH. AH? AH# XX]: error -20 actual -12
+odd [AH4.AHS4.]: error -20 actual -7
+odd [S XX]: error -20 actual -2
+odd [  XX]: error -20 actual -2
+odd [AH\0]: error 0 actual 3
+odd [AH\0\0\0]: error 0 actual 5
+odd [AH.\0]: error 0 actual 4
+odd [\0]: error 0 actual 1
+odd [AH\0AH]: error 0 actual 5
+odd [AH\0XX]: error -20 actual -3
 CMD_INVALID: error -7 actual 12345
 CMD_UPDATE: error 0 actual 12345
 CMD_CLEAR: error 0 actual 12345
