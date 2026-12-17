@@ -1,0 +1,219 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* The callers' side: what BeginIO() and AbortIO() of narrator.device do in the
+ * program that calls them. No request is ever quick (NAR-020). */
+#include <dos/dostags.h>
+#include <exec/errors.h>
+#include <proto/dos.h>
+#include <proto/exec.h>
+
+#include "internal.h"
+
+/* espeak-ng needs about 50 KB: docs/espeak-libc.md. */
+#define STACK (96 * 1024)
+/* Above the programs, or one that waits for us in a loop would keep the
+ * processor; below input.device. */
+#define PRIORITY 10
+
+void bts_reply(struct IOStdReq *io, LONG error)
+{
+    io->io_Error = error;
+    ReplyMsg(&io->io_Message);
+}
+
+static int same_unit(struct MinList *list, struct Unit *unit)
+{
+    struct IOStdReq *io;
+
+    for (io = FIRST(list); IS_NODE(io); io = NEXT(io))
+        if (unit == NULL || io->io_Unit == unit)
+            return 1;
+    return 0;
+}
+
+/* Does a write of this opening speak or wait? NULL: of any. */
+static int writing(struct bts_base *base, struct Unit *unit)
+{
+    struct job *job;
+
+    for (job = FIRST(&base->jobs); IS_NODE(job); job = NEXT(job))
+        if (unit == NULL || job->io->message.io_Unit == unit)
+            return 1;
+    return same_unit(&base->writes, unit);
+}
+
+/* In Forbid(), when a write has gone: the reads that followed it learn that
+ * its speech is over (NAR-030, NAR-031). */
+void bts_answer_reads(struct bts_base *base)
+{
+    struct IOStdReq *io, *next;
+
+    for (io = FIRST(&base->reads); (next = NEXT(io)) != NULL; io = next)
+        if (!writing(base, io->io_Unit)) {
+            Remove(&io->io_Message.mn_Node);
+            bts_reply(io, ND_NoWrite);
+        }
+}
+
+static void refuse_all(struct MinList *list)
+{
+    struct IOStdReq *io;
+
+    while ((io = (struct IOStdReq *)RemHead((struct List *)list)) != NULL)
+        bts_reply(io, IOERR_ABORTED);
+}
+
+/* NAR-018, NAR-023. The worker answers for the writes it is working on. */
+static void flush(struct bts_base *base)
+{
+    struct job *job;
+
+    refuse_all(&base->reads);
+    for (job = FIRST(&base->jobs); IS_NODE(job); job = NEXT(job))
+        job->aborted = 1;
+    refuse_all(&base->writes);
+}
+
+static void wake(struct bts_base *base)
+{
+    Signal(&base->worker->pr_Task, BTS_WAKE);
+}
+
+void bts_begin(struct bts_base *base, struct IOStdReq *io)
+{
+    LONG error = 0;
+
+    io->io_Flags &= ~IOF_QUICK;
+    io->io_Message.mn_Node.ln_Type = NT_MESSAGE;
+    io->io_Error = 0;
+    Forbid();
+    switch (io->io_Command) {
+    case CMD_WRITE:
+        io->io_Actual = 0;
+        AddTail((struct List *)&base->writes, &io->io_Message.mn_Node);
+        wake(base);
+        Permit();
+        return;
+    case CMD_READ:
+        if (writing(base, NULL)) {
+            AddTail((struct List *)&base->reads, &io->io_Message.mn_Node);
+            Permit();
+            return;
+        }
+        error = ND_NoWrite;
+        break;
+    case CMD_STOP:
+        base->stopped = 1;
+        wake(base);
+        break;
+    case CMD_RESET:
+        flush(base);
+        /* fall through */
+    case CMD_START:
+        base->stopped = 0;
+        wake(base);
+        break;
+    case CMD_FLUSH:
+        flush(base);
+        wake(base);
+        break;
+    case CMD_UPDATE:
+    case CMD_CLEAR:
+        break;
+    default:
+        error = ND_Unimpl;
+        break;
+    }
+    Permit();
+    bts_reply(io, error);
+}
+
+static int remove_from(struct MinList *list, struct IOStdReq *io)
+{
+    struct IOStdReq *i;
+
+    for (i = FIRST(list); IS_NODE(i); i = NEXT(i))
+        if (i == io) {
+            Remove(&io->io_Message.mn_Node);
+            bts_reply(io, IOERR_ABORTED);
+            return 1;
+        }
+    return 0;
+}
+
+/* NAR-017, NAR-022, NAR-024. A request that is not here has been answered. */
+LONG bts_abort(struct bts_base *base, struct IOStdReq *io)
+{
+    struct job *job;
+
+    Forbid();
+    if (remove_from(&base->writes, io)) {
+        bts_answer_reads(base);
+    } else if (!remove_from(&base->reads, io)) {
+        for (job = FIRST(&base->jobs); IS_NODE(job); job = NEXT(job))
+            if (&job->io->message == io) {
+                job->aborted = 1;
+                wake(base);
+            }
+    }
+    Permit();
+    return 0;
+}
+
+static LONG start_worker(struct bts_base *base)
+{
+    struct Task *me = FindTask(NULL);
+    struct DosLibrary *DOSBase;
+    struct TagItem tags[] = {
+        { NP_Entry, (ULONG)bts_worker },
+        { NP_Name, (ULONG)"BackToSay" },
+        { NP_StackSize, STACK },
+        { NP_Priority, PRIORITY },
+        { NP_CurrentDir, 0 },
+        { NP_HomeDir, 0 },
+        { NP_CopyVars, FALSE },
+        { NP_ConsoleTask, 0 },
+        { NP_WindowPtr, (ULONG)-1 }, /* never ask for a disk */
+        { TAG_DONE, 0 }
+    };
+
+    if (me->tc_Node.ln_Type != NT_PROCESS) /* dos.library needs one */
+        return IOERR_OPENFAIL;
+    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR) "dos.library",
+                                               39);
+    if (DOSBase == NULL)
+        return IOERR_OPENFAIL;
+    bts_reset_data(base);
+    base->starter = me;
+    base->stopped = 0;
+    base->start_error = 0;
+    base->state = BTS_STARTING;
+    base->worker = CreateNewProc(tags);
+    if (base->worker == NULL) {
+        base->state = BTS_IDLE;
+        base->start_error = ND_NoMem;
+    }
+    while (base->state == BTS_STARTING)
+        Wait(SIGF_SINGLE);
+    CloseLibrary((struct Library *)DOSBase);
+    return base->start_error;
+}
+
+LONG bts_attach(struct bts_base *base)
+{
+    LONG error = 0;
+
+    ObtainSemaphore(&base->starting);
+    if (base->state == BTS_IDLE)
+        error = start_worker(base);
+    ReleaseSemaphore(&base->starting);
+    return error;
+}

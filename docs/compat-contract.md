@@ -30,6 +30,11 @@ The oracle runs in vamos with a silent audio.device that ends every sound at
 once. It proves values, errors and order, never timing or sound: what needs a
 real machine or Amiberry is listed in section 11.
 
+Our device answers the same questions at every `make check`, and must answer as
+37.7 (`make test-vamos-device`; NOT_YET in the Makefile lists what is still
+missing). tests/vamos/test_narrator.c checks rules 010, 017 and 019-023 on our
+sound, sample by sample.
+
 ## 1. Principle and intended differences
 
 - Compatible in syntax: structures, accepted values, error codes, commands,
@@ -86,7 +91,7 @@ real machine or Amiberry is listed in section 11.
     NAR-006  lib_Version is 45 or higher, so programs that look for V37
              features find them.
              Source: our decision
-             Test:   to write with the device
+             Test:   narrator_oracle.c, "version", on our device
 
 ## 3. Commands and when they reply
 
@@ -174,6 +179,13 @@ real machine or Amiberry is listed in section 11.
              (-2); the speech goes on.
              Source: timing of 37.7
              Test:   narrator_timing.c, "AbortIO of a read" [local]
+
+    NAR-025  The sound goes through ahi.device, open only while there is
+             something to say. A write that has something to say fails with
+             ND_NoAudLib (-3) if ahi.device does not open, and with
+             ND_CantAlloc (-6) if it opens but cannot play.
+             Source: header (codes); our decision
+             Test:   tests/vamos/test_narrator.c
 
 ## 4. Request structure
 
@@ -294,7 +306,7 @@ What the fields do to the voice:
     NAR-076  sampfreq, centralize, centphon and the other V37 fields have no
              effect on the sound once accepted.
              Source: our decision (section 1)
-             Test:   to write with the device
+             Test:   tests/vamos/test_narrator.c
 
     NAR-077  mode 2 sounds as mode 0. In the original it only raises the weak
              accents a little.
@@ -306,13 +318,13 @@ What the fields do to the voice:
 | Code | Name | When | Rule |
 |---|---|---|---|
 | -2 | ND_NoMem | no memory; same number as IOERR_ABORTED | NAR-017 for aborted |
-| -3 | ND_NoAudLib | audio cannot be opened | to write with the device |
+| -3 | ND_NoAudLib | ahi.device cannot be opened | NAR-025 |
 | -4 | ND_MakeBad | never returned by us | |
 | -5 | ND_UnitErr | unit not 0 or 1 | NAR-002 |
-| -6 | ND_CantAlloc | no channel masks, or no channel | NAR-046 |
+| -6 | ND_CantAlloc | no channel masks, or AHI cannot play | NAR-046, NAR-025 |
 | -7 | ND_Unimpl | unknown command | NAR-013 |
 | -8 | ND_NoWrite | read with no write to follow | NAR-030 |
-| -9 | ND_Expunged | open while the device is leaving memory | to write with the device |
+| -9 | ND_Expunged | never returned by us: exec waits | |
 | -20 | ND_PhonErr | wrong phoneme | NAR-060 |
 | -21 | ND_RateErr | rate | NAR-040 |
 | -22 | ND_PitchErr | pitch | NAR-041 |

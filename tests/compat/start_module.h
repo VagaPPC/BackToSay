@@ -32,6 +32,15 @@ static BOOL start_module(const char *file)
     for (; code < end; code++) {
         struct Resident *res = (struct Resident *)code;
         if (*code == RTC_MATCHWORD && res->rt_MatchTag == res) {
+            if ((res->rt_Flags & RTF_AUTOINIT) && res->rt_Type == NT_DEVICE) {
+                /* vamos does this only for libraries */
+                APTR *t = (APTR *)res->rt_Init;
+                struct Library *dev = MakeLibrary(t[1], t[2], (ULONG (*)())t[3],
+                                                  (ULONG)t[0], seg);
+                if (dev)
+                    AddTail(&SysBase->DeviceList, &dev->lib_Node);
+                return dev != NULL;
+            }
             if (res->rt_Flags & RTF_AUTOINIT)
                 return InitResident(res, seg) != NULL;
             init = res->rt_Init;

@@ -101,6 +101,8 @@ process needs its own large stack. Measured in vamos with one English
 sentence: 47 KB used. The tests of `tests/host`, with random and very long
 texts, use at most 48.3 KB on 68k (`make test-vamos-unit` prints it), so 64 KB
 is enough for our own calls but leaves little room for SSML.
+The worker of backtosay.library has 96 KB and uses 46.7 KB
+(`tests/vamos/test_narrator.c` checks it).
 Our `limits.h` has a PATH_MAX of 256, so a path takes 256 bytes instead of 4 KB:
 longer paths of the voice data are refused. The deepest chain of calls has no
 paths, so the figures above did not change.

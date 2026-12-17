@@ -1,0 +1,285 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* The worker: the one process that calls espeak-ng. It prepares the writes in
+ * their order, up to a few seconds ahead of the sound, and answers each when
+ * its last sample was heard (NAR-010). */
+#include <exec/errors.h>
+#include <proto/exec.h>
+
+#include <stdlib.h>
+#include <string.h>
+
+#include <espeak-ng/espeak_ng.h>
+#include <espeak-ng/speak_lib.h>
+
+#include "bts_libc.h"
+#include "internal.h"
+#include "voice_params.h"
+
+#define DATA "LIBS:BackToSay"
+#define BUFFER_MS 50          /* how often on_audio() is called */
+#define AHEAD (3 * 22050L)    /* no new piece while there is so much sound */
+#define PIECE 800             /* the text of a piece, for espeak-ng */
+
+static struct job *making; /* during espeak_Synth() */
+
+static int on_audio(short *samples, int count, espeak_EVENT *events)
+{
+    (void)events;
+    while (samples != NULL && count > 0 && !making->aborted) {
+        const int n = play_add(making, (const unsigned char *)samples, count);
+
+        samples += n;
+        count -= n;
+        if (count == 0)
+            break;
+        /* No memory. Sound gives some back when it has been heard. */
+        play_pump(0);
+        if (!play_busy() && !bts->stopped) {
+            making->error = ND_NoMem;
+            return 1;
+        }
+        Wait(play_signal() | BTS_WAKE);
+    }
+    play_pump(1);
+    return making->aborted;
+}
+
+/* The fields of the request: an old one is shorter than the structure. */
+static LONG read_request(struct job *job)
+{
+    const struct narrator_rb *io = job->io;
+    struct bts_request r;
+    LONG error;
+
+    memset(&r, 0, sizeof(r));
+    r.rate = io->rate;
+    r.pitch = io->pitch;
+    r.mode = io->mode;
+    r.sex = io->sex;
+    r.volume = io->volume;
+    r.sampfreq = io->sampfreq;
+    r.nm_masks = io->nm_masks;
+    r.new_fields = (io->flags & NDF_NEWIORB) != 0;
+    if (r.new_fields) {
+        r.centralize = io->centralize;
+        r.centphon = io->centphon;
+    }
+    error = bts_check_request(&r);
+    if (error == 0)
+        bts_convert_request(&r, &job->voice);
+    return error;
+}
+
+/* Takes one more write, if there is one. */
+static struct job *next_job(void)
+{
+    struct job *job;
+    struct IOStdReq *io;
+    long length;
+
+    if (!IS_NODE(FIRST(&bts->writes)))
+        return NULL;
+    job = calloc(1, sizeof(*job));
+    if (job == NULL && IS_NODE(FIRST(&bts->jobs)))
+        return NULL; /* tried again when some sound has been heard */
+    Forbid();
+    io = (struct IOStdReq *)RemHead((struct List *)&bts->writes);
+    if (io != NULL && job == NULL) {
+        bts_reply(io, ND_NoMem);
+        bts_answer_reads(bts);
+        io = NULL;
+    }
+    if (io != NULL) {
+        job->io = (struct narrator_rb *)io;
+        AddTail((struct List *)&bts->jobs, (struct Node *)job);
+    }
+    Permit();
+    if (io == NULL) { /* or aborted in the meantime */
+        free(job);
+        return NULL;
+    }
+    length = (LONG)io->io_Length;
+    if (length < 0) /* NAR-012 */
+        length = io->io_Data ? (long)strlen(io->io_Data) : 0;
+    job->actual = (LONG)io->io_Length;
+    bts_phonemes_start(&job->phonemes, io->io_Data, length);
+    job->error = read_request(job);
+    if (job->error != 0) { /* NAR-052 */
+        job->actual = 0;
+        job->made = 1;
+    }
+    return job;
+}
+
+static int use_voice(const struct bts_voice *v)
+{
+    static int loaded; /* 1: male, 2: female */
+
+    if (loaded != 1 + v->female) {
+        loaded = 0;
+        if (!bts_load_voice(v->female ? BTS_VOICE_FEMALE : BTS_VOICE_MALE))
+            return 0;
+        loaded = 1 + v->female;
+    }
+    bts_apply_voice(v);
+    return 1;
+}
+
+/* Makes the sound of one sentence, or less if it is long. */
+static void make_piece(struct job *job)
+{
+    static char text[PIECE];
+    const int more = bts_phonemes_next(&job->phonemes, text, sizeof(text));
+
+    if (more != 1) {
+        job->made = 1;
+        if (more < 0) { /* what came before the error is spoken (NAR-062) */
+            job->error = more;
+            job->actual = -job->phonemes.pos;
+        }
+        return;
+    }
+    if (!play_open())
+        job->error = ND_NoAudLib;
+    else if (!use_voice(&job->voice))
+        job->error = ND_NoMem;
+    if (job->error == 0) {
+        making = job;
+        espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
+                     espeakCHARS_UTF8 | espeakPHONEMES, NULL, NULL);
+        making = NULL;
+        play_flush();
+    }
+    if (job->error != 0) {
+        job->actual = 0;
+        job->made = 1;
+    }
+}
+
+static void finish(struct job *job, LONG error, LONG actual)
+{
+    struct IOStdReq *io = &job->io->message;
+
+    Forbid();
+    if (job->aborted) {
+        error = IOERR_ABORTED;
+        actual = 0;
+    }
+    Remove((struct Node *)job);
+    io->io_Actual = (ULONG)actual;
+    bts_reply(io, error);
+    bts_answer_reads(bts);
+    Permit();
+    free(job);
+}
+
+/* Answers what is over: aborted, or first in the row and heard. */
+static void finish_jobs(void)
+{
+    struct job *job, *next;
+
+    for (job = FIRST(&bts->jobs); (next = NEXT(job)) != NULL; job = next)
+        if (job->aborted) {
+            play_drop(job);
+            finish(job, IOERR_ABORTED, 0);
+        }
+    while (!bts->stopped && IS_NODE(job = FIRST(&bts->jobs)) && job->made &&
+           job->chunks == 0)
+        finish(job, job->error, job->actual);
+}
+
+/* The write to work on, NULL if there is none or enough sound is ready. */
+static struct job *work(void)
+{
+    struct job *job;
+
+    if (play_ahead() >= AHEAD)
+        return NULL;
+    for (job = FIRST(&bts->jobs); IS_NODE(job); job = NEXT(job))
+        if (!job->made)
+            return job;
+    return next_job();
+}
+
+static LONG prepare(void)
+{
+    if (!bts_libc_open() || !play_start())
+        return ND_NoMem;
+    if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, BUFFER_MS, DATA,
+                          espeakINITIALIZE_DONT_EXIT) <= 0)
+        return IOERR_OPENFAIL;
+    espeak_SetSynthCallback(on_audio);
+    return 0;
+}
+
+/* Nobody has the library open and the system wants its memory back. Leaves
+ * with the semaphore, so nobody can start another worker before the end. */
+static int may_quit(void)
+{
+    if (!AttemptSemaphore(&bts->starting))
+        return 0;
+    if (bts->lib.lib_OpenCnt == 0)
+        return 1;
+    ReleaseSemaphore(&bts->starting);
+    return 0;
+}
+
+static void serve(void)
+{
+    const ULONG signals = BTS_WAKE | BTS_QUIT | play_signal();
+    ULONG got = 0;
+
+    for (;;) {
+        struct job *job;
+
+        got |= SetSignal(0, signals);
+        play_pump(0);
+        finish_jobs();
+        job = work();
+        if (job != NULL) {
+            if (!job->made)
+                make_piece(job);
+            continue;
+        }
+        if (!IS_NODE(FIRST(&bts->jobs)) && !IS_NODE(FIRST(&bts->writes)))
+            play_close();
+        if ((got & BTS_QUIT) && may_quit())
+            return;
+        got = Wait(signals);
+    }
+}
+
+void bts_worker(void)
+{
+    struct bts_base *base = bts;
+    const LONG error = prepare();
+
+    if (error == 0) {
+        Forbid();
+        base->state = BTS_READY;
+        Signal(base->starter, SIGF_SINGLE);
+        Permit();
+        serve();
+        espeak_Terminate();
+    }
+    play_end();
+    bts_libc_close();
+    Forbid(); /* until we are gone: then the library may be unloaded */
+    base->worker = NULL;
+    base->state = BTS_IDLE;
+    if (error != 0) {
+        base->start_error = error;
+        Signal(base->starter, SIGF_SINGLE);
+    } else {
+        ReleaseSemaphore(&base->starting);
+    }
+}

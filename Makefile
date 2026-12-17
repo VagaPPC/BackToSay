@@ -9,6 +9,7 @@
 #   make timing       drawer to measure the original narrator on an Amiga
 #   make test-vamos   68k build in vamos: same phonemes as on Linux
 #   make test-vamos-unit  the tests of tests/host, on 68k
+#   make test-vamos-device  our narrator.device, with a silent AHI
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
 #   make bench        prepare the measuring kit for Amiberry and real machines
@@ -101,7 +102,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit check-data oracle timing os3 os3-all bench data-host data-os3 clean source need-68k \
+        test-vamos test-vamos-unit test-vamos-device check-data oracle timing os3 os3-all bench data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -256,15 +257,38 @@ $(B)/os3/$1/ttsbench: $(B)/os3/$1/libc3_start.o $(call objects,$(B)/os3/$1) $(B)
 endef
 $(foreach v,$(VARIANTS),$(eval $(call os3variant,$v)))
 
+# The library with the engine, one for each variant, and the device, which has
+# nothing to gain from them. AHI's header is not in the NDK. The lists of exec
+# look at the same memory as different structures: no strict aliasing.
+$(B)/bts_build.h: FORCE
+	@mkdir -p $(@D)
+	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
+	@cmp -s $@.new $@ || cp $@.new $@
+MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
+LIBRARY := os3/library common/queue common/speak common/play
+define modules
+$(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
+	@mkdir -p $$(@D)
+	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) $$(MODFLAGS) -MD -MP -c -o $$@ $$<
+-include $(wildcard $(B)/os3/$1/lib_*/*.d)
+$(B)/os3/$1/backtosay.library: $(LIBRARY:%=$(B)/os3/$1/lib_%.o) $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(call libcobjects,$(B)/os3/$1)
+	$(call nofloatcalls,$1,$$^)
+	$(Q)$(M68K_CC) $(call cpu,$1) -nostdlib -s -o $$@ $$^ -lgcc
+endef
+$(foreach v,$(VARIANTS),$(eval $(call modules,$v)))
+$(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+MODULES := $(B)/os3/narrator.device $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
 
 platform-os3: os3-all
 platform-os4 platform-mos:
 	@echo "PLATFORM=$(PLATFORM) is not available yet (docs/plan.md, Phases 4 and 5)" >&2; exit 1
-os3: need-68k $(B)/os3/$(VARIANT)/ttsbench
-os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench)
-	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) | awk '{print $$5, $$NF}'
+os3: need-68k $(B)/os3/$(VARIANT)/ttsbench $(B)/os3/$(VARIANT)/backtosay.library $(B)/os3/narrator.device
+os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES)
+	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES) | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
 # $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
@@ -339,6 +363,10 @@ $(B)/vamos/$1-$2.ok: $(B)/vamos/ref/$2.wav $(B)/os3/$1/ttsbench $(B)/$(DATA_BE)/
 endef
 $(foreach v,$(VARIANTS),$(foreach a,$(AUDIO),$(eval $(call audio,$v,$a))))
 
+# vamos with the tasks and the pools that 68k devices need.
+VAMOS_TASKS = $(dir $(VAMOS))python tests/compat/vamos_tasks.py -q -C 68020 -m 8192 -s 64
+O := $(B)/oracle
+
 # The tests of tests/host once more, on 68k: they must print the same lines.
 UNITS := $(UNIT:tests/host/%.c=%)
 define unit68k
@@ -356,19 +384,43 @@ $(foreach v,$(VARIANTS),$(foreach u,$(UNITS),$(eval $(call unit68k,$v,$u))))
 test-vamos-unit: need-68k need-vamos $(foreach v,$(VARIANTS),$(UNITS:%=$(B)/vamos/unit-$v-%.ok))
 	@sed -n 's/^stack used: //p' $(B)/vamos/unit-*.log | sort -n | tail -n 1 | sed 's/^/test-vamos-unit: passed, stack used at most /'
 
-test-vamos: need-68k need-vamos test-vamos-unit $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
+# Our narrator.device, with the library where AmigaOS looks for it. While it
+# speaks: every variant. Its answers, to the questions of make oracle: the ones
+# of 37.7, except the lines in NOT_YET and the length of the speech (NAR-070,
+# in tests/host/test_voice_params.c).
+NOT_YET := ^(version|voice: rate|events|mouth|word sync|syllable sync|old mouths|two writes|units: read of the same)
+define device
+$(B)/os3/$1/Libs/backtosay.library: $(B)/os3/$1/backtosay.library
+	mkdir -p $$(@D)
+	ln -sfn $(BE) $$(@D)/BackToSay
+	cp $$< $$@
+ours-$1 = timeout 300 $(VAMOS_TASKS:68020=$(call vcpu,$1)) -V org:$(B)/os3 -a LIBS:org:$1/Libs --
+$(B)/vamos/device-$1.ok: $(O)/test_narrator $(B)/os3/narrator.device $(B)/os3/$1/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	$$(ours-$1) $$< org:narrator.device < /dev/null > $$(@:.ok=.out) 2> $$(@:.ok=.log) || { cat $$(@:.ok=.out); tail -n 5 $$(@:.ok=.log); exit 1; }
+	touch $$@
+endef
+$(foreach v,$(VARIANTS),$(eval $(call device,$v)))
+$(B)/vamos/answers.ok: $(O)/narrator_oracle $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready tests/compat/expected/narrator-37.7.txt | $(B)/vamos/ref need-vamos
+	$(ours-O2-soft) $< org:narrator.device < /dev/null > $(@:.ok=.out) 2> $(@:.ok=.log) || { tail -n 5 $(@:.ok=.log); exit 1; }
+	diff -u <(grep -vE '$(NOT_YET)' tests/compat/expected/narrator-37.7.txt) <(grep -vE '^#|$(NOT_YET)' $(@:.ok=.out))
+	touch $@
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok
+	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(NOT_YET)' $(B)/vamos/answers.out) answers as narrator 37.7)"
+
+test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
 
 # -------------------------------------------------------------- oracle ----
 # The same questions to the original Commodore files, read where they are and
 # never copied. ORACLE, in local.mk, lists them as KIND:VERSION:FILE. The
 # answers must be those in tests/compat/expected, which the contract cites.
-VAMOS_TASKS = $(dir $(VAMOS))python tests/compat/vamos_tasks.py -q -C 68020 -m 4096 -s 64
-O := $(B)/oracle
 $(O):
 	mkdir -p $@
-$(O)/%: tests/compat/%.c $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
-	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $< $(call libs,O2-soft)
+ASKERS := $(patsubst %.c,$(O)/%,$(notdir $(wildcard tests/compat/*.c)))
+$(ASKERS): $(O)/%: tests/compat/%.c
+$(O)/test_narrator: tests/vamos/test_narrator.c
+$(ASKERS) $(O)/test_narrator: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
 define original
 oracle: $(O)/$1-$2.ok
 .PHONY: $(O)/$1-$2.ok

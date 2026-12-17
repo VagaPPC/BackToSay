@@ -12,6 +12,7 @@
  * On a real Amiga the device is opened as every program does. vamos cannot
  * run 68k devices: there load() starts it from its file and its vectors are
  * called directly, with a silent audio.device that ends every sound at once.
+ * BackToSay also needs an ahi.device, fake_ahi.h, and its library in LIBS:.
  */
 #ifndef BACKTOSAY_DIRECT_DEVICE_H
 #define BACKTOSAY_DIRECT_DEVICE_H
@@ -26,6 +27,7 @@
 #include <proto/dos.h>
 #include <proto/exec.h>
 
+#include "fake_ahi.h"
 #include "start_module.h"
 
 #define NAME "narrator.device"
@@ -70,11 +72,24 @@ static void audio_begin(struct IOAudio *io __asm("a1"))
 static LONG audio_abort(void) { return 0; }
 static LONG audio_null(void) { return 0; }
 
-static LONG my_open(STRPTR name __asm("a0"), struct IORequest *io __asm("a1"))
+static APTR exec_open;
+
+static LONG my_open(STRPTR name __asm("a0"), struct IORequest *io __asm("a1"),
+                    ULONG unit __asm("d0"), ULONG flags __asm("d1"))
 {
+    if (strcmp((char *)name, AHINAME) == 0)
+        return ahi_open(io);
     if (strcmp((char *)name, AUDIONAME) != 0) {
-        io->io_Error = IOERR_OPENFAIL;
-        return IOERR_OPENFAIL;
+        register struct ExecBase *a6 __asm("a6") = SysBase;
+        register STRPTR a0 __asm("a0") = name;
+        register struct IORequest *a1 __asm("a1") = io;
+        register ULONG d0 __asm("d0") = unit;
+        register ULONG d1 __asm("d1") = flags;
+        register APTR a2 __asm("a2") = exec_open;
+
+        __asm volatile("jsr (%5)" : "+r"(d0), "+r"(d1), "+a"(a0), "+a"(a1)
+                       : "r"(a6), "a"(a2) : "cc", "memory");
+        return (BYTE)d0;
     }
     io->io_Device = (struct Device *)&audio.lib;
     io->io_Unit = NULL;
@@ -84,6 +99,8 @@ static LONG my_open(STRPTR name __asm("a0"), struct IORequest *io __asm("a1"))
 
 static void my_close(struct IORequest *io __asm("a1"))
 {
+    if (io->io_Device == (struct Device *)&ahi.lib)
+        ahi_opened--;
     io->io_Device = NULL;
 }
 
@@ -107,6 +124,35 @@ static void my_send(struct IORequest *io __asm("a1"))
 {
     io->io_Flags = 0;
     begin(io);
+}
+
+static LONG my_abort(struct IORequest *io __asm("a1"))
+{
+    register struct Device *a6 __asm("a6") = io->io_Device;
+    register struct IORequest *a1 __asm("a1") = io;
+    register LONG d0 __asm("d0");
+
+    __asm volatile("jsr -36(%2)" : "=r"(d0), "+a"(a1) : "a"(a6)
+                   : "d1", "a0", "cc", "memory");
+    return d0;
+}
+
+static struct IORequest *my_check(struct IORequest *io __asm("a1"))
+{
+    return (io->io_Flags & IOF_QUICK) ||
+           io->io_Message.mn_Node.ln_Type == NT_REPLYMSG ? io : NULL;
+}
+
+static LONG my_wait(struct IORequest *io __asm("a1"))
+{
+    if (io->io_Flags & IOF_QUICK)
+        return io->io_Error;
+    while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG)
+        Wait(1UL << io->io_Message.mn_ReplyPort->mp_SigBit);
+    Forbid();
+    Remove(&io->io_Message.mn_Node);
+    Permit();
+    return io->io_Error;
 }
 
 static void audio_setup(void)
@@ -140,9 +186,9 @@ static inline void pause_ticks(int ticks)
         Delay(ticks);
 }
 
-static LONG call_io(LONG lvo, struct IORequest *io)
+static LONG call_vector(struct Device *device, LONG lvo, struct IORequest *io)
 {
-    register struct Device *a6 __asm("a6") = direct ? direct : io->io_Device;
+    register struct Device *a6 __asm("a6") = device;
     register struct IORequest *a1 __asm("a1") = io;
     register APTR a0 __asm("a0") = (APTR)((char *)a6 + lvo);
     register LONG d0 __asm("d0") = 0;
@@ -150,6 +196,28 @@ static LONG call_io(LONG lvo, struct IORequest *io)
     __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0), "+a"(a1)
                    : "r"(a6) : "d1", "cc", "memory");
     return d0;
+}
+
+static LONG call_io(LONG lvo, struct IORequest *io)
+{
+    return call_vector(direct ? direct : io->io_Device, lvo, io);
+}
+
+/* BackToSay in vamos, when all is closed: what exec does when memory is short.
+ * Before the end of the program too, which takes away the functions above
+ * while the worker may still call them. 0: the worker did not end. */
+static inline int end_worker(void)
+{
+    struct Node *library = FindName(&SysBase->LibList,
+                                    (STRPTR) "backtosay.library");
+    int i;
+
+    if (library == NULL)
+        return 1;
+    call_vector((struct Device *)library, -18, NULL);
+    for (i = 0; i < 1000 && FindTask((STRPTR) "BackToSay"); i++)
+        pause_ticks(1);
+    return i < 1000;
 }
 
 /* exec also leaves the request in a2: when the unit is wrong, the original
@@ -218,13 +286,25 @@ static inline LONG dev_take(struct IORequest *io)
 static BOOL load(const char *file)
 {
     audio_setup();
-    SetFunction((struct Library *)SysBase, -444, (ULONG (*)())my_open);
+    ahi_setup();
+    exec_open = SetFunction((struct Library *)SysBase, -444,
+                            (ULONG (*)())my_open);
     SetFunction((struct Library *)SysBase, -450, (ULONG (*)())my_close);
     SetFunction((struct Library *)SysBase, -456, (ULONG (*)())my_do);
     SetFunction((struct Library *)SysBase, -462, (ULONG (*)())my_send);
     if (!start_module(file))
         return FALSE;
     direct = (struct Device *)FindName(&SysBase->DeviceList, (STRPTR)NAME);
+    if (direct && direct->dd_Library.lib_Version >= 45) {
+        /* BackToSay needs the real behaviour; the originals were asked with
+         * the functions of vamos, which never wait */
+        SetFunction((struct Library *)SysBase, -468,
+                    (ULONG (*)())my_check);
+        SetFunction((struct Library *)SysBase, -474,
+                    (ULONG (*)())my_wait);
+        SetFunction((struct Library *)SysBase, -480,
+                    (ULONG (*)())my_abort);
+    }
     Delay(2); /* vamos starts the task of the device only when we wait */
     return direct != NULL;
 }

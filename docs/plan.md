@@ -103,7 +103,9 @@ in ENV:BackToSay/ (ENVARC: copy).
    2. timing of the original narrator in Amiberry (contract, section 11);
    3. narrator.device: worker, queue, AHI, mouths and events. Each phrase is
       made in memory faster than it is spoken, so that Translate() never
-      waits for the speech to end;
+      waits for the speech to end. In two parts: first backtosay.library and
+      the device with queue, voice and interruptions, tested in vamos with a
+      silent AHI; then mouths, events and the test in Amiberry;
    4. translator.library, Translate() only;
    5. Say for the Shell: original options and pipe. It replaces the original
       in SYS:Utilities, whose windows come back with the GUI of Phase 3;

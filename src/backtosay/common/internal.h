@@ -1,0 +1,107 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* Shared by the parts of backtosay.library.
+ *
+ * Two sides. The callers' side (queue.c) runs in the programs that use the
+ * device, at any time: it only moves requests between the lists of the base,
+ * inside Forbid(). The worker's side (speak.c, play.c) is one process: only
+ * there espeak-ng, the small C library and global variables may be used. */
+#ifndef BACKTOSAY_INTERNAL_H
+#define BACKTOSAY_INTERNAL_H
+
+#include <devices/narrator.h>
+#include <dos/dos.h>
+#include <dos/dosextens.h>
+#include <exec/execbase.h>
+#include <exec/libraries.h>
+#include <exec/lists.h>
+#include <exec/semaphores.h>
+
+#include "narrator_params.h"
+#include "narrator_phonemes.h"
+
+enum { BTS_IDLE, BTS_STARTING, BTS_READY };
+
+struct bts_base {
+    struct Library lib;
+    UWORD pad;
+    BPTR segment;
+    UBYTE *data; /* the initialised data as it was on disk */
+
+    struct SignalSemaphore starting; /* starting or ending the worker */
+    struct Process *worker;
+    struct Task *starter;
+    LONG start_error;
+    volatile int state;
+
+    /* Protected by Forbid(). */
+    struct MinList writes; /* requests that the worker has not seen */
+    struct MinList jobs;   /* those it is working on; only it removes them */
+    struct MinList reads;
+    volatile int stopped;  /* CMD_STOP */
+};
+
+/* Signals of the worker. Fixed, so they are valid before it runs. */
+#define BTS_WAKE SIGBREAKF_CTRL_F /* the lists or stopped have changed */
+#define BTS_QUIT SIGBREAKF_CTRL_C /* free the memory, if nobody uses us */
+
+/* A write that the worker speaks, or prepares while another speaks. */
+struct job {
+    struct MinNode node;
+    struct narrator_rb *io;
+    volatile int aborted; /* set by the callers' side */
+    int made;             /* all its sound is in the chunks */
+    int chunks;           /* still to be heard */
+    LONG error, actual;   /* for the reply */
+    struct bts_phonemes phonemes;
+    struct bts_voice voice;
+};
+
+#define FIRST(list) ((void *)((struct List *)(list))->lh_Head)
+#define NEXT(node) ((void *)((struct Node *)(node))->ln_Succ)
+#define IS_NODE(node) (((struct Node *)(node))->ln_Succ != NULL)
+
+static inline void new_list(struct MinList *list)
+{
+    list->mlh_Head = (struct MinNode *)&list->mlh_Tail;
+    list->mlh_Tail = NULL;
+    list->mlh_TailPred = (struct MinNode *)&list->mlh_Head;
+}
+
+/* library.c: for the whole library; the worker sets nothing there */
+extern struct bts_base *bts;
+void bts_reset_data(struct bts_base *base);
+
+/* queue.c */
+LONG bts_attach(struct bts_base *base);
+void bts_begin(struct bts_base *base, struct IOStdReq *io);
+LONG bts_abort(struct bts_base *base, struct IOStdReq *io);
+void bts_reply(struct IOStdReq *io, LONG error);
+void bts_answer_reads(struct bts_base *base);
+
+/* speak.c */
+void bts_worker(void);
+
+/* play.c: sound, in chunks, from memory to ahi.device */
+int play_start(void);        /* once. 0: no timer or no memory */
+void play_end(void);
+int play_open(void);         /* 0: no ahi.device */
+void play_close(void);       /* nothing may be playing */
+ULONG play_signal(void);     /* when to call play_pump() */
+/* Returns how many samples it took: fewer when memory is short. */
+int play_add(struct job *job, const unsigned char *samples, int count);
+void play_flush(void);       /* what was added is a whole piece */
+void play_pump(int making);  /* 1: more sound is on its way */
+void play_drop(struct job *job);
+long play_ahead(void);       /* samples not heard yet */
+int play_busy(void);
+
+#endif

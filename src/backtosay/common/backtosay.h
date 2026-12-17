@@ -1,0 +1,42 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* The private interface of backtosay.library, for narrator.device and
+ * translator.library of the same release. Programs must not use it. */
+#ifndef BACKTOSAY_BACKTOSAY_H
+#define BACKTOSAY_BACKTOSAY_H
+
+#include <exec/io.h>
+#include <exec/libraries.h>
+
+#define BTS_LIBRARY "backtosay.library"
+
+/* Loads the engine and starts its process, if needed. 0, or the error for
+ * OpenDevice(). Once for every opening of the library, before the others. */
+#define BTS_LVO_ATTACH (-30)
+/* BeginIO() and AbortIO() of narrator.device. io_Unit only tells one opening
+ * from another. */
+#define BTS_LVO_BEGIN (-36)
+#define BTS_LVO_ABORT (-42)
+
+static inline LONG bts_call(struct Library *base, LONG lvo,
+                            struct IORequest *io)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register struct IORequest *a1 __asm("a1") = io;
+    register APTR a0 __asm("a0") = (APTR)((char *)base + lvo);
+    register LONG d0 __asm("d0");
+
+    __asm volatile("jsr (%1)" : "=r"(d0), "+a"(a0), "+a"(a1) : "a"(a6)
+                   : "d1", "cc", "memory");
+    return d0;
+}
+
+#endif

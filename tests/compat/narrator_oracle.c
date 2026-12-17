@@ -50,14 +50,15 @@ static struct narrator_rb *request(void)
 
 static void ask(const char *what, struct narrator_rb *io)
 {
-    unsigned long before = audio_writes;
+    unsigned long before = audio_writes + ahi_writes;
 
     io->message.io_Actual = 12345; /* shows whether the device sets it */
     dev_send((struct IORequest *)io);
     dev_wait((struct IORequest *)io);
     printf("%s: error %d actual %ld\n", what, io->message.io_Error,
            (long)io->message.io_Actual);
-    if (direct && !io->message.io_Error && audio_writes == before)
+    if (direct && !io->message.io_Error &&
+        audio_writes + ahi_writes == before)
         printf("# no sound\n");
     fflush(stdout);
 }
@@ -567,11 +568,13 @@ static void durations(void)
         io->message.io_Length = sizeof(text) - 1;
         io->rate = rates[i];
         audio_bytes = 0;
+        ahi_samples = 0;
         dev_send((struct IORequest *)io);
         dev_wait((struct IORequest *)io);
         /* PAL clock: 3546895 Hz; in steps that fit 32 bits */
         printf("voice: rate %u lasts %lu ms\n", rates[i],
-               audio_bytes / 2 * audio_period / 3547);
+               ahi_samples ? ahi_samples * 10 / 221
+                           : audio_bytes / 2 * audio_period / 3547);
     }
     fflush(stdout);
 }
@@ -797,9 +800,13 @@ int main(int argc, char **argv)
     queue();
     if (direct) {
         durations();
-        printf("# silent audio writes: %lu\n", audio_writes);
+        printf("# silent audio writes: %lu\n", audio_writes + ahi_writes);
+        if (ahi_errors)
+            printf("wrong requests to AHI: %d\n", ahi_errors);
     }
     dev_close((struct IORequest *)&first);
+    if (direct && !end_worker())
+        printf("the worker did not end\n");
     printf("end\n");
     return 0;
 }
