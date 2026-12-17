@@ -144,7 +144,7 @@ void bts_phonemes_start(struct bts_phonemes *p, const char *text, long length)
     p->sentence_end = 0;
 }
 
-/* espeak-ng keeps a word in a buffer of 200 phonemes that it does not check:
+/* espeak-ng keeps a word in a buffer of 200 phonemes and drops the rest:
  * longer words are cut here. The longest text of a phoneme is 6 characters,
  * stress and separator included. */
 #define WORD_MAX 48

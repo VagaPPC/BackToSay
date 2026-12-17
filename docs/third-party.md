@@ -41,6 +41,7 @@ Debian marks the five CVEs as fixed in 1.52.0 because it tracks only
 | Debian patch libsonic-bigendian (wavegen.c) | missing | merged, `992bf6ed` | only if we build with libsonic |
 | Debian patch klatt-garbage (out-of-bounds read, klatt.c) | missing | merged, `938fea0a` | needed if we use Klatt voices |
 | Part of the voice data is in host byte order: `phontab`, `phonindex` and the spectra in `phondata` (structures and shorts, compiledata.c). `intonations` and the dictionaries are byte sequences | yes | yes | made on Linux with `ESPEAK_DATA_BYTE_ORDER`, our change to compiledata.c (`7c98b2bd` in our fork, branch `backtosay`; to be offered upstream). `make check-data` compares them with those of the 68k compiler: identical on 2026-12-17, dictionaries included |
+| A word of more than 199 phonemes in `[[ ]]` is written past the end of `word_phonemes`, `EncodePhonemes` (dictionary.c) | *not checked* | yes | fixed in our fork, branch `backtosay`, `5ea8386a`: the function takes the size of the buffer; test `tests/encode_phonemes_bounds.c`. Not reported upstream |
 | Audio samples are written low byte first on every CPU (wavegen.c, klatt.c) | yes | yes | swap before AHI on 68k and PPC |
 | `endian.h` needs `__has_builtin`, missing in gcc 6.5 | *not checked* | yes | our `src/engine/os3/endian.h`; candidate for a fix upstream |
 | Language data, en it fr de es el pl | — | small changes to rules and lists, large new emoji lists | compare phonemes with 1.52.0; consider leaving emoji out to save RAM |

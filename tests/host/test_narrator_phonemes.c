@@ -63,7 +63,7 @@ static void check_output(int size)
             }
             memcpy(word, s, n);
             word[n] = 0;
-            EncodePhonemes(word, codes, &bad);
+            EncodePhonemes(word, codes, sizeof(codes), &bad);
             if (bad)
                 fail("espeak-ng does not know a phoneme of", word);
             if (strlen(codes) > 150)
@@ -98,6 +98,20 @@ static int read_all(const char *text, long length, long *actual, int size)
     }
     *actual = r < 0 ? -p.pos : length;
     return r < 0 ? r : 0;
+}
+
+/* A word longer than the buffer of espeak-ng: our fork checks the size. */
+static void long_word(void)
+{
+    char text[620] = "[[";
+    int i;
+
+    for (i = 0; i < 300; i++)
+        strcat(text, "s@");
+    strcat(text, "]]");
+    if (espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
+                     espeakCHARS_UTF8 | espeakPHONEMES, NULL, NULL) != EE_OK)
+        fail("cannot speak", text);
 }
 
 static void same(const char *text, long length, int error, long actual)
@@ -319,6 +333,7 @@ int main(void)
     gives("CHAA4RCH TSHIH4P", "[[tS|'A@|tS| t|S|'I|p|]].");
     gives("...", "");
     durations();
+    long_word();
     random_text();
     espeak_Terminate();
     printf("narrator phonemes: %d questions, %s\n", asked,
