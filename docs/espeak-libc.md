@@ -129,4 +129,6 @@ than speech, the threshold is 0.5. Latency is the worst short phrase.
 - A voice asked by name (`en`) makes espeak-ng open all the voice files: 128
   files instead of 6 with the path (`gmw/en`). On the Vampire, over the
   network, it took 97 seconds. Our code must always use the path.
+- The Vampire ran Kickstart 40.68 and Workbench 45.5 (AmigaOS 3.9 family);
+  core version not noted.
 - Not measured: 68060, 68040, PiStorm, a 68020 at 14 MHz.

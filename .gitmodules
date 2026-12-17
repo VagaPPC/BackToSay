@@ -1,0 +1,4 @@
+[submodule "third_party/espeak-ng"]
+	path = third_party/espeak-ng
+	url = ../espeak-ng.git
+	branch = backtosay
