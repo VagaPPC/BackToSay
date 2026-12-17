@@ -102,7 +102,8 @@ domain, with an original 90s pixel-art singer), optional Gitea Actions CI.
 
 ## Project
 
-GPL-3.0-or-later (MUI exception for GUIs). Code on the internal Gitea,
+GPL-3.0-or-later (MUI exception for GUIs, `COPYING.MUI`; GUIs have an
+"About MUI" menu item). Code on the internal Gitea,
 mirrored to GitHub; issues and releases on GitHub, in English; testers
 recruited on amigans.net. Documentation in Markdown (AmigaGuide generated),
 user part translated, technical appendices in English.

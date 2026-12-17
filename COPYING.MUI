@@ -1,0 +1,27 @@
+Additional permission for the BackToSay user interfaces
+=======================================================
+
+BackToSay is free software under the GNU General Public License, version 3 or
+(at your option) any later version. See the file COPYING.
+
+The user interfaces of BackToSay (Say, the BackToSay preferences program and
+the installer) use MUI, the Magic User Interface, which is not free software
+and, on some systems, is not a part of the system either. For them, and only
+for them, the copyright holders add this permission:
+
+  Additional permission under GNU GPL version 3 section 7
+
+  If you modify this Program, or any covered work, by linking or combining it
+  with MUI (muimaster.library and MUI custom classes, or compatible versions
+  of them such as Zune), containing parts covered by the terms of the licence
+  of MUI, the licensors of this Program grant you additional permission to
+  convey the resulting work.
+
+The permission applies only to the source files whose header says so, with
+this line:
+
+  Additional permission for MUI: see COPYING.MUI
+
+It does not apply to narrator.device, translator.library, speak-handler or
+espeak-ng. As section 7 of the licence allows, you may remove it from your own
+copies.

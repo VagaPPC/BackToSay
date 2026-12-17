@@ -4,7 +4,8 @@ Free speech stack for AmigaOS 3.x (68020+), AmigaOS 4.1 and MorphOS, built on
 espeak-ng: narrator.device, translator.library, speak-handler (SPEAK:), Say and
 the BackToSay preferences program. Goal: old programs (AMOS, Wordworth, SayToy,
 scripts using Say) keep working unchanged, with a modern voice.
-License: GPL-3.0-or-later (MUI exception for the GUIs only, see COPYING).
+License: GPL-3.0-or-later (see COPYING; MUI exception for the GUIs only,
+see COPYING.MUI).
 
 ## Commands
 

@@ -7,7 +7,7 @@ what matters: a bug that cannot reach our code is noted and closed.
 |---|---|---|---|---|
 | espeak-ng | upstream master pinned at `fe4ad0aa` (2026-12-15, 1.53.0 in development); decided 2026-12-17, move to 1.53.0 when released | `third_party/espeak-ng` (submodule, our fork, branch backtosay) | GPL-3.0-or-later | see below |
 | MUI classes (NList, TextEditor, BetterString…) | as used | system / SDK | LGPL-2.1 | only in GUIs |
-| MUI | 3.8+ on OS3 (minimum *to verify*), system on MorphOS, OS4 | system | not free | GUIs only, covered by our MUI exception |
+| MUI | 3.8+ on OS3 (minimum *to verify*), system on MorphOS, OS4 | system | not free | GUIs only, covered by our exception, `COPYING.MUI` |
 | AHI | user installed (OS3), system (OS4, MorphOS) | system | — | headers only at build time |
 | clib4 | SDK | OS4 SDK | BSD-3-Clause | Say and prefs on OS4 only, never in device or library |
 
