@@ -2,8 +2,8 @@
 
 What espeak-ng needs at run time, as input for `src/libc/` and for the
 Phase 0 measurements. Static reading of upstream `fe4ad0aa` on 2026-12-17,
-then checked with the 68020 builds in vamos. The costs are estimates: speed is
-not measured yet. Repeat at every espeak-update.
+then checked with the 68020 builds in vamos. Speed was
+measured the same day, see the end. Repeat at every espeak-update.
 
 ## Files we need
 
@@ -106,3 +106,27 @@ Set N_PATH_BUF to a small value in our build.
   samples of 106750, by 17 at most.
 - gcc 6.5.0b stops with an internal error on langopts.c at -O2; the Makefile
   turns off the peephole2 pass for that file.
+
+## Speed (2026-12-17, `make bench`)
+
+Real-time factor (RTF) of the medium sentences with -O2; below 1 is faster
+than speech, the threshold is 0.5. Latency is the worst short phrase.
+
+| Machine | Build | Normal voice, 7 languages | Breath (en+f5) | Klatt (en+klatt4) | Latency |
+|---|---|---|---|---|---|
+| Amiberry, 68030 + 68882, about 56 MHz | no FPU | 0.77-0.89 | 4.11 | 14.57 | 84 ms |
+| the same | FPU | 0.72-0.83 | 1.07 | 1.87 | 79 ms |
+| Vampire V4 | no FPU | 0.15-0.17 | 0.57 | 2.13 | 16 ms |
+| Vampire V4 | FPU | 0.14-0.17 | 0.19 | 0.30 | 16 ms |
+
+- The build without FPU still calls mathieeedoubbas.library, which may use an
+  FPU: without one, breath and Klatt can be slower than in the table.
+- -Os is 11% slower than -O2 on the 68030 and saves 51 KB.
+- 95% of the cycles of a normal voice are in WavegenFill, about three quarters
+  in the loop that adds the harmonics (46 for each sample in English).
+  Prototypes with identical audio, cycles counted in vamos: 1.21 times faster
+  in C, 1.31 in assembler. Not enough to bring that 68030 to 0.5.
+- A voice asked by name (`en`) makes espeak-ng open all the voice files: 128
+  files instead of 6 with the path (`gmw/en`). On the Vampire, over the
+  network, it took 97 seconds. Our code must always use the path.
+- Not measured: 68060, 68040, PiStorm, a 68020 at 14 MHz.

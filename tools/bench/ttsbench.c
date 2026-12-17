@@ -28,8 +28,10 @@
 #include <proto/exec.h>
 #include <proto/timer.h>
 
-/* espeak-ng needs about 50 KB in one call chain; read by the startup code. */
+/* espeak-ng needs about 50 KB in one call chain. Read by swapstack.o, which
+ * must be linked in: without it the 4 KB of the Shell overflow. */
 unsigned long __stack = 128 * 1024;
+#define STACK_MIN (100 * 1024)
 
 struct Device *TimerBase;
 static struct timerequest timer_req;
@@ -329,6 +331,12 @@ int main(int argc, char **argv)
     int rc;
 
 #ifdef AMIGA
+    struct Task *me = FindTask(NULL);
+
+    if ((ULONG)me->tc_SPUpper - (ULONG)me->tc_SPLower < STACK_MIN) {
+        fputs("ttsbench: the stack is too small\n", stderr);
+        return 20;
+    }
     if (OpenDevice((CONST_STRPTR)TIMERNAME, UNIT_MICROHZ,
                    (struct IORequest *)&timer_req, 0) != 0) {
         fputs("ttsbench: cannot open timer.device\n", stderr);

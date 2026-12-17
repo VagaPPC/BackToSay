@@ -1,33 +1,49 @@
 ; BackToSay Phase 0 benchmark, needs an FPU (68881, 68882, 68040, 68060, 68080)
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Run from this drawer with Execute. Results and audio go to RAM:.
+; Run from this drawer with Execute. Results go to benchfpu.csv in this drawer,
+; one line at a time, so they survive a crash.
+; Voices are given by path (gmw/en): by name, espeak-ng opens every voice file.
 ; Thresholds: latency_ms 500 on the short texts, rtf_permille 500 on the medium ones.
 FailAt 21
-Echo >RAM:benchfpu.csv "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
-Echo "O2-fpu"
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v en -f texts/en-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v en -f texts/en-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v it -f texts/it-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v it -f texts/it-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v fr -f texts/fr-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v fr -f texts/fr-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v de -f texts/de-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v de -f texts/de-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v es -f texts/es-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v es -f texts/es-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v el -f texts/el-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v el -f texts/el-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v pl -f texts/pl-short.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v pl -f texts/pl-medium.txt -n 3
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v en -f texts/en-long.txt -n 1
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v it -f texts/it-long.txt -n 1
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v en+f5 -f texts/en-medium.txt -n 1
-Echo "Os-fpu"
-ttsbench-Os-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l Os-fpu -v en -f texts/en-short.txt -n 3
-ttsbench-Os-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l Os-fpu -v en -f texts/en-medium.txt -n 3
-ttsbench-Os-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l Os-fpu -v en+f5 -f texts/en-medium.txt -n 1
-Echo "O2-fpu, Klatt voice: this may take minutes"
-ttsbench-O2-fpu >>RAM:benchfpu.csv -d espeak-ng-data -l O2-fpu -v en+klatt4 -f texts/en-medium.txt -n 1
-ttsbench-O2-fpu >NIL: -d espeak-ng-data -v en -f texts/en-medium.txt -w RAM:benchfpu-en.wav
-Type RAM:benchfpu.csv
-Echo "Results: RAM:benchfpu.csv  Audio: RAM:benchfpu-en.wav"
+Echo "CPU speed"
+cpuspeed >benchfpu.csv
+Type benchfpu.csv
+Echo >>benchfpu.csv "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
+Echo "1/18 O2-fpu en en-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/en -f texts/en-short.txt -n 1
+Echo "2/18 O2-fpu en en-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/en -f texts/en-medium.txt -n 1
+Echo "3/18 O2-fpu it it-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/it -f texts/it-short.txt -n 1
+Echo "4/18 O2-fpu it it-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/it -f texts/it-medium.txt -n 1
+Echo "5/18 O2-fpu fr fr-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/fr -f texts/fr-short.txt -n 1
+Echo "6/18 O2-fpu fr fr-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/fr -f texts/fr-medium.txt -n 1
+Echo "7/18 O2-fpu de de-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/de -f texts/de-short.txt -n 1
+Echo "8/18 O2-fpu de de-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/de -f texts/de-medium.txt -n 1
+Echo "9/18 O2-fpu es es-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/es -f texts/es-short.txt -n 1
+Echo "10/18 O2-fpu es es-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v roa/es -f texts/es-medium.txt -n 1
+Echo "11/18 O2-fpu el el-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v grk/el -f texts/el-short.txt -n 1
+Echo "12/18 O2-fpu el el-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v grk/el -f texts/el-medium.txt -n 1
+Echo "13/18 O2-fpu pl pl-short"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v zlw/pl -f texts/pl-short.txt -n 1
+Echo "14/18 O2-fpu pl pl-medium"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v zlw/pl -f texts/pl-medium.txt -n 1
+Echo "15/18 Os-fpu en en-medium"
+ttsbench-Os-fpu >>benchfpu.csv -d espeak-ng-data -l Os-fpu -v gmw/en -f texts/en-medium.txt -n 1
+Echo "16/18 O2-fpu en+f5 en-medium (breath, slower)"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/en+f5 -f texts/en-medium.txt -n 1
+Echo "17/18 O2-fpu en+klatt4 en-medium (Klatt, very slow: minutes on a real 68020)"
+ttsbench-O2-fpu >>benchfpu.csv -d espeak-ng-data -l O2-fpu -v gmw/en+klatt4 -f texts/en-medium.txt -n 1
+Echo "18/18 audio sample"
+ttsbench-O2-fpu >NIL: -d espeak-ng-data -v gmw/en -f texts/en-medium.txt -w benchfpu-en.wav
+Type benchfpu.csv
+Echo "Finished. Results: benchfpu.csv  Audio: benchfpu-en.wav"

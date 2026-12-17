@@ -200,10 +200,14 @@ LIBS_fpu   = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020/libm881 -L$(M68K_TC)/m
 cpu        = $(CPU_$(lastword $(subst -, ,$1)))
 libs       = $(LIBS_$(lastword $(subst -, ,$1))) $(M68K_LDFLAGS)
 
+# Replaces the 4 KB stack of the Shell with one of __stack bytes (ttsbench.c).
+# Not -lstack, which only checks the stack and never enlarges it.
+SWAPSTACK  = $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o
+
 define os3variant
 $(call rules,$(B)/os3/$1,$(M68K_CC),-$(firstword $(subst -, ,$1)) $(call cpu,$1) -noixemul -fomit-frame-pointer -Isrc/engine/os3)
 $(B)/os3/$1/ttsbench: $(call objects,$(B)/os3/$1) $(B)/os3/$1/stubs.o $(B)/os3/$1/ttsbench.o $(B)/os3/$1/os3_compat.o
-	$(Q)$(M68K_CC) $(call cpu,$1) -noixemul -s -o $$@ $$^ $(call libs,$1) -lm -lstack
+	$(Q)$(M68K_CC) $(call cpu,$1) -noixemul -s -o $$@ $$^ $(SWAPSTACK) $(call libs,$1) -lm
 endef
 $(foreach v,$(VARIANTS),$(eval $(call os3variant,$v)))
 
@@ -218,12 +222,14 @@ os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench)
 	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
-# $(call vrun,cpu,volume definitions): vamos has an FPU only with the 68040
-vrun = $(VAMOS) -q -C $1 -H disable -m 16384 -s 256 $2 --
+# $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
+# 68040. Our programs get the 4 KB of a real Shell, so a stack that is not
+# enlarged fails here and not on the Amiga; the upstream compiler needs 256.
+vrun = $(VAMOS) -q -C $1 -H disable -m 16384 -s $(or $3,4) $2 --
 vcpu = $(if $(findstring fpu,$1),68040,68020)
 
 $(B)/os3/O2-soft/espeak-ng: $(call objects,$(B)/os3/O2-soft) $(call compobjects,$(B)/os3/O2-soft) $(B)/os3/O2-soft/os3_compat.o
-	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -s -o $@ $^ $(call libs,O2-soft) -lm -lstack
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -s -o $@ $^ $(call libs,O2-soft) -lm
 
 # Big-endian voice data for 68k and PPC, made on Linux. Phoneme tables and
 # spectra have a byte order, set by ESPEAK_DATA_BYTE_ORDER in our fork.
@@ -259,8 +265,8 @@ check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/O2-soft/espeak-ng need-vamos
 	mkdir -p $(NATIVE)/espeak-ng-data
 	cp -r $(ESPEAK_SRC)/phsource $(NATIVE)/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(NATIVE)/espeak-ng-data/
-	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE)) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-intonations
-	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE)) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-phonemes=bts:phsource
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-intonations
+	cd $(NATIVE)/phsource && $(call vrun,68020,-V bts:$(NATIVE),256) $(abspath $(B)/os3/O2-soft/espeak-ng) --path=bts:espeak-ng-data --compile-phonemes=bts:phsource
 	for f in $(PHON); do cmp $(BE)/espeak-ng-data/$$f $(NATIVE)/espeak-ng-data/$$f; done
 	@echo "check-data: passed"
 
@@ -291,13 +297,15 @@ test-vamos: need-68k need-vamos $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,
 # Real measurements need an Amiga: this only fills the drawer to run there.
 # Times measured in vamos, or in Amiberry with cpu_speed=max, describe the PC.
 KIT := $(B)/bench
-bench: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_BE)/.ready
+$(B)/os3/cpuspeed: tools/bench/cpuspeed.c Makefile | $(B)/os3/O2-soft/ttsbench
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wextra -s -o $@ $< $(call libs,O2-soft)
+bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_BE)/.ready
 	mkdir -p $(KIT)/texts $(KIT)/espeak-ng-data
 	$(foreach v,$(VARIANTS),cp $(B)/os3/$v/ttsbench $(KIT)/ttsbench-$v;)
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(KIT)/espeak-ng-data/
 	cp $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(KIT)/espeak-ng-data/
 	cp $(TEXTS:%=tests/texts/%.txt) $(KIT)/texts/
-	cp tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
+	cp $(B)/os3/cpuspeed tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
 	@du -sh $(KIT); echo "On the Amiga: CD to this drawer, then Execute RunBench (or RunBenchFPU)"
 
 clean:

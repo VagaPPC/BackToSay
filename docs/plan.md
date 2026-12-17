@@ -58,13 +58,20 @@ in ENV:BackToSay/ (ENVARC: copy).
 
 ## Platforms and performance
 
-- One 68020 binary (OS 3.1, also 3.2, 3.9, ApolloOS checked by the owner);
-  native OS4 and MorphOS binaries keeping 68k entry points. AROS by a
+- Two 68k builds, both for 68020 instructions with -O2: one for systems with
+  an FPU, one without; the installer picks by FPU (decided 2026-12-17: on the
+  Vampire the FPU makes breath 3 times and Klatt 7 times faster). OS 3.1, also
+  3.2, 3.9, ApolloOS checked by the owner; native OS4 and MorphOS binaries keeping 68k entry points. AROS by a
   collaborator from our sources.
-- Minimum CPU decided by Phase 0 (plan B: 68060, Vampire, PiStorm). Speed is
-  measured, not deduced from the CPU type. Better systems may get more.
+- Minimum CPU (decided 2026-12-17, plan B): 68060, Vampire, PiStorm. Measured
+  on the Vampire V4 only; 68060 and PiStorm to be confirmed in the beta. Speed
+  is measured, not deduced from the CPU type. Better systems may get more.
+- Below the minimum, for example on a fast 68030, the programs start and the
+  installer and Prefs warn that speech may be slow. Figures in
+  `docs/espeak-libc.md`.
 - RAM: measured; all used languages stay loaded, freed on low memory.
-- Requirements below the minimum are not supported; no quality compromise.
+- Systems below the minimum get the warning but no support; no quality
+  compromise.
 
 ## Distribution
 

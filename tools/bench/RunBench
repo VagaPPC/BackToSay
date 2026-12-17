@@ -1,33 +1,49 @@
 ; BackToSay Phase 0 benchmark, 68020 without FPU
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Run from this drawer with Execute. Results and audio go to RAM:.
+; Run from this drawer with Execute. Results go to bench.csv in this drawer,
+; one line at a time, so they survive a crash.
+; Voices are given by path (gmw/en): by name, espeak-ng opens every voice file.
 ; Thresholds: latency_ms 500 on the short texts, rtf_permille 500 on the medium ones.
 FailAt 21
-Echo >RAM:bench.csv "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
-Echo "O2-soft"
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v en -f texts/en-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v en -f texts/en-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v it -f texts/it-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v it -f texts/it-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v fr -f texts/fr-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v fr -f texts/fr-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v de -f texts/de-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v de -f texts/de-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v es -f texts/es-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v es -f texts/es-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v el -f texts/el-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v el -f texts/el-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v pl -f texts/pl-short.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v pl -f texts/pl-medium.txt -n 3
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v en -f texts/en-long.txt -n 1
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v it -f texts/it-long.txt -n 1
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v en+f5 -f texts/en-medium.txt -n 1
-Echo "Os-soft"
-ttsbench-Os-soft >>RAM:bench.csv -d espeak-ng-data -l Os-soft -v en -f texts/en-short.txt -n 3
-ttsbench-Os-soft >>RAM:bench.csv -d espeak-ng-data -l Os-soft -v en -f texts/en-medium.txt -n 3
-ttsbench-Os-soft >>RAM:bench.csv -d espeak-ng-data -l Os-soft -v en+f5 -f texts/en-medium.txt -n 1
-Echo "O2-soft, Klatt voice: this may take minutes"
-ttsbench-O2-soft >>RAM:bench.csv -d espeak-ng-data -l O2-soft -v en+klatt4 -f texts/en-medium.txt -n 1
-ttsbench-O2-soft >NIL: -d espeak-ng-data -v en -f texts/en-medium.txt -w RAM:bench-en.wav
-Type RAM:bench.csv
-Echo "Results: RAM:bench.csv  Audio: RAM:bench-en.wav"
+Echo "CPU speed"
+cpuspeed >bench.csv
+Type bench.csv
+Echo >>bench.csv "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
+Echo "1/18 O2-soft en en-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/en -f texts/en-short.txt -n 1
+Echo "2/18 O2-soft en en-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/en -f texts/en-medium.txt -n 1
+Echo "3/18 O2-soft it it-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/it -f texts/it-short.txt -n 1
+Echo "4/18 O2-soft it it-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/it -f texts/it-medium.txt -n 1
+Echo "5/18 O2-soft fr fr-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/fr -f texts/fr-short.txt -n 1
+Echo "6/18 O2-soft fr fr-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/fr -f texts/fr-medium.txt -n 1
+Echo "7/18 O2-soft de de-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/de -f texts/de-short.txt -n 1
+Echo "8/18 O2-soft de de-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/de -f texts/de-medium.txt -n 1
+Echo "9/18 O2-soft es es-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/es -f texts/es-short.txt -n 1
+Echo "10/18 O2-soft es es-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v roa/es -f texts/es-medium.txt -n 1
+Echo "11/18 O2-soft el el-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v grk/el -f texts/el-short.txt -n 1
+Echo "12/18 O2-soft el el-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v grk/el -f texts/el-medium.txt -n 1
+Echo "13/18 O2-soft pl pl-short"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v zlw/pl -f texts/pl-short.txt -n 1
+Echo "14/18 O2-soft pl pl-medium"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v zlw/pl -f texts/pl-medium.txt -n 1
+Echo "15/18 Os-soft en en-medium"
+ttsbench-Os-soft >>bench.csv -d espeak-ng-data -l Os-soft -v gmw/en -f texts/en-medium.txt -n 1
+Echo "16/18 O2-soft en+f5 en-medium (breath, slower)"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/en+f5 -f texts/en-medium.txt -n 1
+Echo "17/18 O2-soft en+klatt4 en-medium (Klatt, very slow: minutes on a real 68020)"
+ttsbench-O2-soft >>bench.csv -d espeak-ng-data -l O2-soft -v gmw/en+klatt4 -f texts/en-medium.txt -n 1
+Echo "18/18 audio sample"
+ttsbench-O2-soft >NIL: -d espeak-ng-data -v gmw/en -f texts/en-medium.txt -w bench-en.wav
+Type bench.csv
+Echo "Finished. Results: bench.csv  Audio: bench-en.wav"
