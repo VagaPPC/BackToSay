@@ -57,6 +57,20 @@ static void read_text(const char *name)
     fclose(f);
 }
 
+/* How strong the high sounds are, at any volume. */
+static double sharpness(void)
+{
+    double steps = 0, all = 1;
+    int i;
+
+    for (i = 1; i < samples; i++) {
+        double step = store[i] - store[i - 1];
+        steps += step * step;
+        all += (double)store[i] * store[i];
+    }
+    return steps / all;
+}
+
 /* Milliseconds of speech. */
 static int speak(const struct bts_request *r)
 {
@@ -164,13 +178,13 @@ int main(void)
     static const struct { int pitch, hz; } tone[] = {
         { 65, 70 }, { 160, 172 }, { 220, 234 }, { 320, 333 } };
     struct bts_request r;
-    double hz, spread, full, own_pitch;
+    double hz, spread, full, own_pitch, plain;
     char what[40];
     int i, ms, length;
 
     rate_hz = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
                                 espeakINITIALIZE_DONT_EXIT);
-    if (rate_hz <= 0 || !bts_load_voice("gmw/en")) {
+    if (rate_hz <= 0 || !bts_load_voice("gmw/en")) { /* the plain voice */
         printf("cannot load the voice\n");
         return 1;
     }
@@ -179,6 +193,13 @@ int main(void)
 
     r = factory();
     speak(&r);
+    plain = sharpness();
+    /* espeak-ng does not complain when the file of a variant is missing */
+    if (!bts_load_voice(BTS_VOICE_MALE) || speak(&r) == 0 ||
+        sharpness() > plain * 0.8) {
+        printf("our male voice is not softer than the plain one FAILED\n");
+        failed = 1;
+    }
     full = loudness();
     own_pitch = pitch(&spread);
     length = samples;

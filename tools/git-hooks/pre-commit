@@ -7,7 +7,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 fail=0
-files=$(git diff --cached --name-only --diff-filter=ACM)
+files=$(git diff --cached --name-only --diff-filter=ACM --ignore-submodules)
 
 # 1. The private Gitea host must not appear in any staged file.
 host=$(git config --get backtosay.privatehost)

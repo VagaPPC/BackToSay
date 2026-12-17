@@ -189,7 +189,7 @@ int main(int argc, char **argv)
 {
     rate = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
                              espeakINITIALIZE_DONT_EXIT);
-    if (rate <= 0 || !bts_load_voice("gmw/en")) {
+    if (rate <= 0 || !bts_load_voice(BTS_VOICE_MALE)) {
         printf("cannot load the voice\n");
         return 1;
     }

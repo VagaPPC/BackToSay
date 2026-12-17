@@ -1,0 +1,25 @@
+language variant
+name bts-male
+gender male
+
+// BackToSay - free speech stack for Amiga systems
+// SPDX-License-Identifier: GPL-3.0-or-later
+//
+// The male voice of BackToSay, for every language: less metallic than the
+// plain voice of espeak-ng. Chosen by listening on 2026-12-17.
+
+// less sound above 1200 Hz
+tone 600 175 1200 120 2000 75 3000 55
+
+// weaker and wider resonances above the first
+formant 1 100 100 115
+formant 2 100 95 120
+formant 3 100 85 125
+formant 4 100 75 130
+formant 5 100 70 130
+formant 6 100 50 120
+formant 7 100 40 120
+formant 8 100 30 120
+
+roughness 0
+consonants 80 90

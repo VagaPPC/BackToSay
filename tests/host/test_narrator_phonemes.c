@@ -318,7 +318,7 @@ int main(void)
 {
     if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, ".",
                           espeakINITIALIZE_DONT_EXIT) <= 0 ||
-        !bts_load_voice("gmw/en")) {
+        !bts_load_voice(BTS_VOICE_MALE)) {
         printf("cannot load the voice\n");
         return 1;
     }

@@ -129,6 +129,8 @@ $(B)/host/ttsbench: $(call objects,$(B)/host) $(B)/host/stubs.o $(B)/host/ttsben
 # The sources are copied first: the compiler writes reports next to them and
 # third_party is read-only for us.
 PHON := intonations phontab phonindex phondata
+# Our own voices, for every language: used as LANGUAGE+NAME.
+VOICES := $(notdir $(wildcard data/voices/*))
 DATA_LE := data-le$(if $(filter 1,$(EMOJI)),,-noemoji)
 DATA_BE := data-be$(if $(filter 1,$(EMOJI)),,-noemoji)
 
@@ -158,7 +160,9 @@ $1/espeak-ng-data/%_dict: $1/.phonemes
 	  if [ -f $(abspath $(ESPEAK_SRC))/dictsource/$$$$f ]; then cp $(abspath $(ESPEAK_SRC))/dictsource/$$$$f .; fi; done
 	cd $1/dictsource && $2 $3 --path=.. --compile=$$*
 	test -s $$@
-$1/.ready: $(5:%=$1/espeak-ng-data/%_dict)
+$(VOICES:%=$1/espeak-ng-data/voices/!v/%): $1/espeak-ng-data/voices/!v/%: data/voices/% $1/.sources
+	cp $$< '$$@'
+$1/.ready: $(5:%=$1/espeak-ng-data/%_dict) $(VOICES:%=$1/espeak-ng-data/voices/!v/%)
 	touch $$@
 endef
 $(eval $(call data,$(B)/$(DATA_LE),,$(abspath $(B)/tool/espeak-ng),$(B)/tool/espeak-ng,$(TEST_LANGS)))
@@ -263,8 +267,9 @@ $(B)/$(DATA_BE)/.phonemes: $(B)/data-config $(COMP:%=$(LIB)/%.c) | $(B)/tool/esp
 	cd $(BE)/phsource && $(abspath $(B)/tool/espeak-ng-be) --path=.. --compile-phonemes
 	for f in $(PHON); do test -s $(BE)/espeak-ng-data/$$f; done
 	touch $@
-$(B)/$(DATA_BE)/.ready: $(B)/$(DATA_BE)/.phonemes $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict)
+$(B)/$(DATA_BE)/.ready: $(B)/$(DATA_BE)/.phonemes $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(VOICES:%=data/voices/%)
 	cp $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(BE)/espeak-ng-data/
+	cp $(VOICES:%=data/voices/%) '$(BE)/espeak-ng-data/voices/!v/'
 	touch $@
 data-os3: $(B)/$(DATA_BE)/.ready
 
@@ -281,9 +286,9 @@ check-data: $(B)/$(DATA_BE)/.ready $(B)/os3/O2-soft/espeak-ng need-vamos
 	for f in $(PHON); do cmp $(BE)/espeak-ng-data/$$f $(NATIVE)/espeak-ng-data/$$f; done
 	@echo "check-data: passed"
 
-# Phonemes: every text, 68020 without FPU. Audio: three kinds of voice
-# (normal, breath, Klatt) on the four variants, against Linux.
-AUDIO := en en+f5 en+klatt4
+# Phonemes: every text, 68020 without FPU. Audio: four kinds of voice
+# (plain, ours, breath, Klatt) on the four variants, against Linux.
+AUDIO := en en+bts-male en+f5 en+klatt4
 $(B)/vamos/ref:
 	mkdir -p $@
 $(B)/vamos/phonemes-%.ok: tests/texts/%.txt $(B)/host/phonemes/%.txt $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos

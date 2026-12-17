@@ -31,8 +31,9 @@ effect. Narrator phonemes are always English.
 - 1.0: English, Italian, French, German, Spanish, Greek, Polish (Russian
   later, 8 MB dictionary). English always installed; missing language data
   falls back to English (Say with LANG= warns, RC 5).
-- Default voice: the normal espeak-ng voice at 140 words per minute (decided
-  2026-12-17 after listening; the sound is synthetic by design).
+- Default voice: espeak-ng at 140 words per minute, with our softer male
+  variant `data/voices/bts-male` (decided 2026-12-17 after listening; the
+  sound is synthetic by design).
 - Prefs list: each language as male and female voice, plus "System
   language male/female" (default, follows the Locale).
 - Priority: in-text language, Say LANG=, cautious detection (only when sure,
