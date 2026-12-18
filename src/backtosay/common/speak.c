@@ -12,6 +12,7 @@
  * their order, up to a few seconds ahead of the sound, and answers each when
  * its last sample was heard (NAR-010). */
 #include <exec/errors.h>
+#include <exec/memory.h>
 #include <proto/exec.h>
 
 #include <stdlib.h>
@@ -21,6 +22,7 @@
 #include <espeak-ng/speak_lib.h>
 
 #include "bts_libc.h"
+#include "debug_log.h"
 #include "follow_events.h"
 #include "internal.h"
 #include "translate_text.h"
@@ -99,6 +101,26 @@ static void priority(int waiting)
 }
 
 static void finish_jobs(void);
+static ULONG jobs_taken;
+
+/* What the worker learnt of this computer, when it changes. */
+static void log_speed(void)
+{
+    static long logged_cost = UNKNOWN - 1;
+    static ULONG logged_holes;
+
+    if (!log_enabled || (cost == logged_cost && bts->holes == logged_holes))
+        return;
+    if (cost != UNKNOWN && logged_cost != UNKNOWN - 1 &&
+        bts->holes == logged_holes && cost > logged_cost - logged_cost / 10 &&
+        cost < logged_cost + logged_cost / 10)
+        return; /* about the same */
+    logged_cost = cost;
+    logged_holes = bts->holes;
+    LOG("speed: %ld ms to make 1024 ms of sound%s, longest wait %ld ms, "
+        "margin %ld ms, holes %lu", cost, cost == UNKNOWN ? " (unknown)" : "",
+        burst, sure, (unsigned long)bts->holes);
+}
 
 /* What cannot wait until the next piece is made. */
 static void attend(int more)
@@ -176,6 +198,17 @@ static LONG read_request(struct job *job)
     error = bts_check_request(&r);
     if (error == 0)
         bts_convert_request(&r, &job->voice);
+    if (log_enabled) {
+        char fields[300];
+
+        bts_log_request(fields, sizeof(fields), &r);
+        LOG("write %lu: %s mouths %d flags %02x%s", (unsigned long)job->number,
+            fields, io->mouths, io->flags,
+            io->message.io_Message.mn_Length < sizeof(*io) ? " old size" : "");
+        if (error != 0)
+            LOG("write %lu refused: %ld %s", (unsigned long)job->number,
+                (long)error, bts_log_error(error));
+    }
     return error;
 }
 
@@ -191,6 +224,8 @@ static struct job *next_job(void)
     job = calloc(1, sizeof(*job));
     if (job == NULL && IS_NODE(FIRST(&bts->jobs)))
         return NULL; /* tried again when some sound has been heard */
+    if (job == NULL)
+        LOG("no memory for a write: ND_NoMem");
     Forbid();
     io = (struct IOStdReq *)RemHead((struct List *)&bts->writes);
     if (io != NULL && job == NULL) {
@@ -213,6 +248,16 @@ static struct job *next_job(void)
         length = io->io_Data ? (long)strlen(io->io_Data) : 0;
     job->actual = (LONG)io->io_Length;
     job->heard = -1;
+    job->number = ++jobs_taken;
+    job->started = play_ticks();
+    if (log_enabled) {
+        char text[BTS_LOG_TEXT_SHOWN * 4 + 8];
+
+        bts_log_text(text, sizeof(text), io->io_Data, length, log_text);
+        LOG("write %lu from \"%s\" unit %08lx, %ld bytes: %s",
+            (unsigned long)job->number, log_task_of(io),
+            (unsigned long)io->io_Unit, length, text);
+    }
     bts_phonemes_start(&job->phonemes, io->io_Data, length);
     job->error = read_request(job);
     if (job->error != 0) { /* NAR-052 */
@@ -227,9 +272,16 @@ static int loaded; /* 1: male, 2: female */
 static int use_voice(const struct bts_voice *v)
 {
     if (loaded != 1 + v->female) {
+        const char *name = v->female ? BTS_VOICE_FEMALE : BTS_VOICE_MALE;
+
         loaded = 0;
-        if (!bts_load_voice(v->female ? BTS_VOICE_FEMALE : BTS_VOICE_MALE))
+        if (!bts_load_voice(name)) {
+            LOG("voice %s cannot be loaded: no memory or no data in %s",
+                name, DATA);
             return 0;
+        }
+        LOG("voice %s loaded, %lu bytes of memory free", name,
+            (unsigned long)AvailMem(MEMF_ANY));
         loaded = 1 + v->female;
     }
     bts_apply_voice(v);
@@ -257,6 +309,20 @@ static void translate_all(void)
             result = bts_translate(t->in, t->length, t->out, t->room);
         else if (t->room > 0) /* no memory for the voice: TRN-015 */
             t->out[0] = 0;
+        if (log_enabled) {
+            static char text[BTS_LOG_TEXT_SHOWN * 4 + 8];
+            static char out[BTS_LOG_TEXT_SHOWN * 4 + 8];
+
+            bts_log_text(text, sizeof(text), t->in, t->length, log_text);
+            bts_log_text(out, sizeof(out), t->out,
+                         t->room > 0 ? (long)strlen(t->out) : 0, log_text);
+            LOG("Translate from \"%s\", %ld characters, room %ld: %ld%s",
+                t->caller->tc_Node.ln_Name ? t->caller->tc_Node.ln_Name : "?",
+                (long)t->length, (long)t->room, (long)result,
+                loaded ? "" : ", no memory for the voice");
+            LOG("  in %s", text);
+            LOG("  out %s", out);
+        }
         Forbid(); /* the caller may go once done is set: its t goes too */
         caller = t->caller;
         t->result = result;
@@ -290,6 +356,8 @@ static void make_piece(struct job *job)
         if (more < 0) { /* what came before the error is spoken (NAR-062) */
             job->error = more;
             job->actual = -job->phonemes.pos;
+            LOG("write %lu: %ld %s at byte %ld", (unsigned long)job->number,
+                (long)more, bts_log_error(more), (long)job->phonemes.pos);
         }
         return;
     }
@@ -331,6 +399,11 @@ static void finish(struct job *job, LONG error, LONG actual)
     bts_reply(io, error);
     bts_answer_reads(bts);
     Permit();
+    LOG("write %lu done: %ld %s, actual %ld, %ld ms of sound in %ld ms",
+        (unsigned long)job->number, (long)error,
+        error == IOERR_ABORTED && job->aborted ? "IOERR_ABORTED"
+                                               : bts_log_error(error),
+        (long)actual, ms(job->samples), play_ms(play_ticks() - job->started));
     events_free(job);
     free(job);
 }
@@ -369,9 +442,12 @@ static LONG prepare(void)
 {
     if (!bts_libc_open() || !play_start())
         return ND_NoMem;
+    log_start();
     if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, BUFFER_MS, DATA,
-                          espeakINITIALIZE_DONT_EXIT) <= 0)
+                          espeakINITIALIZE_DONT_EXIT) <= 0) {
+        LOG("espeak-ng cannot start: no data in " DATA " or no memory");
         return IOERR_OPENFAIL;
+    }
     espeak_SetSynthCallback(on_audio);
     return 0;
 }
@@ -397,6 +473,7 @@ static void serve(void)
         struct job *job;
 
         got |= SetSignal(0, signals);
+        log_check();
         translate_all();
         attend(0);
         job = work();
@@ -409,6 +486,8 @@ static void serve(void)
             play_close();
         if ((got & BTS_QUIT) && may_quit())
             return;
+        log_speed();
+        log_flush(); /* enough sound is ready, or nothing to say */
         priority(1);
         got = Wait(signals);
     }
@@ -427,6 +506,7 @@ void bts_worker(void)
         serve();
         espeak_Terminate();
     }
+    log_end();
     play_end();
     bts_libc_close();
     Forbid(); /* until we are gone: then the library may be unloaded */

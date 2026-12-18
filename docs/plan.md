@@ -124,6 +124,17 @@ in ENV:BackToSay/ (ENVARC: copy).
       the speed measured. Kept in memory and written to disk in the pauses
       between sentences at low priority, so that it never changes the
       timing of the speech; limited in size;
+   7. BackToSay preferences in MUI (Zune too), ENV:/ENVARC:, Locale
+      catalogs, before the languages (decided 2026-12-18). First version:
+      voice (male, female), rate, pitch and volume, AHI unit, the factory
+      defaults trick switch, the debug log (on/off, file, TEXT; always in
+      ENV: only, so a restart turns it off even after Save). Language,
+      effect and whatever does not work yet are shown disabled until their
+      step. Settings: a text file of KEY=value lines in ENV:BackToSay/
+      (Use) and ENVARC:BackToSay/ (Save); the library reads it again at
+      most once a second, between sentences, so a change counts from the
+      next sentence without a restart. Without MUI the program says so and
+      the file can be changed by hand;
    1. language packs: Italian, French, German, Spanish, Greek, Polish, with
       big-endian data and the fallback to English; memory and speed of each
       language measured on the Vampire; a test text for each language
@@ -140,8 +151,6 @@ in ENV:BackToSay/ (ENVARC: copy).
    5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit;
    6. effects: Robot first, then the others, measured, with the warning on
       slow CPUs;
-   7. BackToSay preferences in MUI (Zune too), ENV:/ENVARC:, Locale
-      catalogs;
    8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO;
    9. installer: language packs, MUI check, SPEAK: mount, the debug icon.
    Then the owner's test on the Vampire, and the beta goes to the testers.

@@ -28,6 +28,9 @@
 /* Translate() of translator.library: the same registers. The worker does it,
  * so the caller waits for it. After BTS_LVO_ATTACH. */
 #define BTS_LVO_TRANSLATE (-48)
+/* A line for the debug log, from Say: A0 the line, D0 1 if it holds a text
+ * of the user, written only with TEXT. Nothing when the log is off. */
+#define BTS_LVO_LOG (-54)
 
 /* The start of the library base, for our tests: how many times the sound ran
  * out in the middle of a write since the library was loaded. */
@@ -62,6 +65,17 @@ static inline LONG bts_call_translate(struct Library *base, CONST_STRPTR in,
     __asm volatile("jsr -48(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1), "+r"(d1)
                    : "a"(a6) : "cc", "memory");
     return d0;
+}
+
+static inline void bts_call_log(struct Library *base, CONST_STRPTR line,
+                                LONG private)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register CONST_STRPTR a0 __asm("a0") = line;
+    register LONG d0 __asm("d0") = private;
+
+    __asm volatile("jsr -54(%%a6)" : "+r"(d0), "+a"(a0)
+                   : "a"(a6) : "d1", "a1", "cc", "memory");
 }
 
 #endif

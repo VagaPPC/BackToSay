@@ -35,6 +35,21 @@
 
 enum { BTS_IDLE, BTS_STARTING, BTS_READY };
 
+/* What the callers' side tells the debug log: it cannot write there itself,
+ * only the worker may use dos.library and the C library. */
+enum { NOTE_OPEN, NOTE_CLOSE, NOTE_COMMAND, NOTE_ABORT, NOTE_READ, NOTE_SAY,
+       NOTE_SAY_TEXT };
+#define BTS_NOTES 16
+struct bts_note {
+    UBYTE kind;
+    UBYTE pad;
+    UWORD command;
+    LONG error;
+    APTR unit;
+    char task[24]; /* who called */
+    char text[80]; /* NOTE_SAY: a line of Say */
+};
+
 struct bts_base {
     struct Library lib;
     UWORD pad;
@@ -54,6 +69,13 @@ struct bts_base {
     struct MinList reads;
     struct MinList translations;
     volatile int stopped;  /* CMD_STOP */
+
+    /* The debug log: log_on is set by the worker. The notes are protected
+     * by Forbid(); the worker takes them. */
+    volatile int log_on;
+    struct bts_note notes[BTS_NOTES];
+    UWORD note_in, note_out;
+    ULONG notes_lost;
 };
 
 /* Priorities of the worker: above the programs while it waits or has little
@@ -72,6 +94,8 @@ _Static_assert(offsetof(struct bts_base, holes) ==
 struct job {
     struct MinNode node;
     struct narrator_rb *io;
+    ULONG number;         /* for the debug log */
+    ULONG started;        /* play_ticks() when it was taken */
     volatile int aborted; /* set by the callers' side */
     int made;             /* all its sound is in the chunks */
     int chunks;           /* still to be heard */
@@ -119,6 +143,8 @@ extern struct bts_base *bts;
 void bts_reset_data(struct bts_base *base);
 
 /* queue.c */
+void bts_note(struct bts_base *base, int kind, UWORD command, LONG error,
+              APTR unit, const char *text); /* in Forbid() */
 LONG bts_attach(struct bts_base *base);
 void bts_begin(struct bts_base *base, struct IOStdReq *io);
 LONG bts_abort(struct bts_base *base, struct IOStdReq *io);
@@ -130,6 +156,16 @@ void bts_give_event(struct bts_base *base);
 
 /* speak.c */
 void bts_worker(void);
+
+/* log.c: the debug log, on the worker's side */
+extern int log_enabled, log_text;
+void log_start(void);
+void log_check(void);   /* the settings may have changed */
+void log_flush(void);   /* writes the file: only when it may take time */
+void log_end(void);
+void log_line(const char *format, ...) __attribute__((format(printf, 1, 2)));
+#define LOG(...) do { if (log_enabled) log_line(__VA_ARGS__); } while (0)
+const char *log_task_of(const struct IOStdReq *io);
 
 /* events.c */
 void events_start(struct job *job);

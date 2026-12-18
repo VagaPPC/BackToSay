@@ -268,7 +268,7 @@ $(B)/bts_build.h: FORCE
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
 MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
-LIBRARY := os3/library common/queue common/speak common/play common/events
+LIBRARY := os3/library common/queue common/speak common/play common/events common/log
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
 	@mkdir -p $$(@D)
@@ -289,7 +289,10 @@ $(B)/os3/Say: src/say/os3/start.c src/say/common/say.c $(wildcard src/say/common
 # BTSCheck: for the installer, what the processor has.
 $(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
-MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+# BackToSay-Debug: turns the debug log on and off (src/core/debug_log.h).
+$(B)/os3/BackToSay-Debug: src/debug/os3/debug.c src/core/debug_log.h src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/BackToSay-Debug $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
@@ -438,7 +441,32 @@ $(B)/vamos/say.ok: $(O)/say_oracle $(B)/os3/Say tests/compat/expected/say-37.4.t
 	diff -u <($(SAY_SAME) tests/compat/expected/say-37.4.txt) <($(SAY_NORM) $(@:.ok=.out) | $(SAY_SAME))
 	diff -u tests/compat/expected/say-ours.txt <($(SAY_NORM) $(@:.ok=.out) | $(SAY_OURS))
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok
+# The debug log (src/core/debug_log.h): BackToSay-Debug turns it on and off,
+# the tests of our narrator.device pass the same with it on, and the texts
+# are in it only with TEXT.
+LOGDIR = $(B)/vamos/log
+LOGRUN = timeout 300 $(VAMOS_TASKS) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -V envvol:$(LOGDIR)/env -a ENV:envvol: -V out:$(LOGDIR)/out --
+LOGSET = timeout 60 $(VAMOS_TASKS) -V envvol:$(LOGDIR)/env -a ENV:envvol: -- $(B)/os3/BackToSay-Debug
+$(B)/vamos/log.ok: $(O)/test_narrator $(B)/os3/BackToSay-Debug $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	rm -rf $(LOGDIR) && mkdir -p $(LOGDIR)/env $(LOGDIR)/out
+	$(LOGSET) ON FILE=out:text.log TEXT > $(LOGDIR)/set.out 2>&1
+	grep -qx 'FILE="out:text.log" SIZE=262144 TEXT' $(LOGDIR)/env/BackToSay/Debug
+	$(LOGRUN) $< org:narrator.device < /dev/null > $(LOGDIR)/text.out 2> $(LOGDIR)/text.vlog || { tail -n 5 $(LOGDIR)/text.out; exit 1; }
+	for line in 'debug log on' 'Kickstart' 'worker started' 'write 1 from "test_narrator"' 'rate 150 pitch 110' 'write 1 done: 0 ok' 'CMD_STOP' 'AbortIO of a CMD_WRITE' 'IOERR_ABORTED' 'Translate from' 'DHIHS IHZ' 'open by' 'close by' 'worker ends'; do \
+		grep -qF "$$line" $(LOGDIR)/out/text.log || { echo "log: no \"$$line\"" >&2; exit 1; }; done
+	$(LOGSET) ON FILE=out:plain.log > $(LOGDIR)/set.out 2>&1
+	$(LOGRUN) $< org:narrator.device < /dev/null > $(LOGDIR)/plain.out 2> $(LOGDIR)/plain.vlog || { tail -n 5 $(LOGDIR)/plain.out; exit 1; }
+	grep -qF 'TEXT is off' $(LOGDIR)/out/plain.log
+	! grep -F 'DHIHS' $(LOGDIR)/out/plain.log
+	$(LOGSET) ON FILE=out:small.log SIZE=16384 TEXT > $(LOGDIR)/set.out 2>&1
+	$(LOGRUN) $< org:narrator.device < /dev/null > $(LOGDIR)/small.out 2> $(LOGDIR)/small.vlog || { tail -n 5 $(LOGDIR)/small.out; exit 1; }
+	test -s $(LOGDIR)/out/small.log.old && test $$(stat -c %s $(LOGDIR)/out/small.log) -le 16384 && test $$(stat -c %s $(LOGDIR)/out/small.log.old) -le 16384
+	$(LOGSET) OFF > $(LOGDIR)/set.out 2>&1
+	test ! -e $(LOGDIR)/env/BackToSay/Debug
+	$(LOGRUN) $< org:narrator.device < /dev/null > $(LOGDIR)/off.out 2> $(LOGDIR)/off.vlog || { tail -n 5 $(LOGDIR)/off.out; exit 1; }
+	test "$$(ls $(LOGDIR)/out)" = "$$(printf 'plain.log\nsmall.log\nsmall.log.old\ntext.log')"
+	touch $@
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok
 	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
@@ -549,6 +577,8 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp $(B)/os3/O2-fpu/backtosay.library $(DIST)/BackToSay/Files/LibsFPU/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
+	mkdir -p $(DIST)/BackToSay/Files/Tools
+	cp $(B)/os3/BackToSay-Debug $(DIST)/BackToSay/Files/Tools/
 	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay

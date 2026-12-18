@@ -18,7 +18,7 @@ Install
 Double-click Install-BackToSay. It copies:
   DEVS:narrator.device, LIBS:translator.library, LIBS:backtosay.library
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
-  data) and SYS:Utilities/Say.
+  data), SYS:Utilities/Say and SYS:Tools/BackToSay-Debug.
 The first time, the original narrator.device, translator.library and Say
 are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
 installation.
@@ -37,6 +37,21 @@ The options of the original: -m male, -f female, -r robot, -n natural,
 (Say <file); from Workbench it opens a window where each line typed is
 spoken. Ctrl-C stops it.
 
+Debug log
+---------
+When something goes wrong, double-click SYS:Tools/BackToSay-Debug: the
+debug log goes on, and BackToSay writes what happens (versions, every
+request of the programs, errors, holes in the sound) to RAM:BackToSay.log.
+Do what went wrong once more, then send that file. Double-click again to
+turn it off; a restart turns it off too. Its icon has three tooltypes:
+  FILE=RAM:BackToSay.log  where it is written (RAM: is lost at a restart:
+                          to catch a freeze, write it to a disk)
+  SIZE=262144             then it becomes BackToSay.log.old and starts again
+  (TEXT)                  remove the brackets to log the spoken texts too;
+                          without it the log has their length only, as they
+                          may be private
+From the Shell: BackToSay-Debug [ON|OFF] [FILE=name] [SIZE=bytes] [TEXT].
+
 Known limits of this beta
 -------------------------
 - English only; phonemes are always the narrator's English phonemes.
@@ -51,4 +66,4 @@ BackToSay is free software under the GNU General Public License, version 3
 or later: see COPYING. Its sources, espeak-ng included, are available from
 the author on request.
 Problems and results: please send them with your Amiga, CPU, OS version,
-AHI version and what you did.
+AHI version, what you did and, if you can, the debug log.

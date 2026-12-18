@@ -14,6 +14,7 @@
  * so that programs which use the sound chip themselves find it free. */
 #include <devices/ahi.h>
 #include <devices/timer.h>
+#include <exec/memory.h>
 #include <proto/exec.h>
 #include <proto/timer.h>
 
@@ -119,12 +120,25 @@ void play_end(void)
 
 int play_open(void)
 {
+    LONG error;
+
     if (ahi_open)
         return 1;
     slot[0].io->ahir_Version = 4;
-    if (OpenDevice((CONST_STRPTR)AHINAME, AHI_DEFAULT_UNIT,
-                   (struct IORequest *)slot[0].io, 0) != 0)
+    error = OpenDevice((CONST_STRPTR)AHINAME, AHI_DEFAULT_UNIT,
+                       (struct IORequest *)slot[0].io, 0);
+    if (error != 0) {
+        LOG("ahi.device 4 unit %d cannot be opened: error %ld; is AHI "
+            "installed and its unit set in the AHI preferences?",
+            AHI_DEFAULT_UNIT, (long)error);
         return 0;
+    }
+    if (log_enabled) {
+        const struct Library *d = &slot[0].io->ahir_Std.io_Device->dd_Library;
+
+        LOG("ahi.device %d.%d opened, unit %d, %d Hz", d->lib_Version,
+            d->lib_Revision, AHI_DEFAULT_UNIT, RATE);
+    }
     slot[1].io->ahir_Std.io_Device = slot[0].io->ahir_Std.io_Device;
     slot[1].io->ahir_Std.io_Unit = slot[0].io->ahir_Std.io_Unit;
     slot[1].io->ahir_Version = 4;
@@ -186,9 +200,19 @@ int play_add(struct job *job, const unsigned char *samples, int count)
         WORD *to;
 
         if (filling == NULL) {
+            static int short_of_memory; /* logged once until it ends */
+
             filling = malloc(sizeof(*filling));
-            if (filling == NULL)
+            if (filling == NULL) {
+                if (!short_of_memory)
+                    LOG("write %lu: no memory for the sound, %ld bytes "
+                        "free; it waits for what is heard",
+                        (unsigned long)job->number,
+                        (long)AvailMem(MEMF_ANY));
+                short_of_memory = 1;
                 break;
+            }
+            short_of_memory = 0;
             filling->job = job;
             filling->from = filling->to = 0;
             filling->start = job->samples;
@@ -257,9 +281,15 @@ static void collect(void)
             /* for example, no free channel and no way to mix */
             job->error = ND_CantAlloc;
             job->actual = 0;
+            LOG("write %lu: ahi.device could not play: error %ld",
+                (unsigned long)job->number, (long)error);
         } else if (slot[!oldest].chunk == NULL && !job->made &&
                    !job->aborted) {
             bts->holes++; /* silence in the middle of the write */
+            LOG("write %lu: hole in the sound after %ld ms of it, "
+                "%ld ms ready", (unsigned long)job->number,
+                (slot[oldest].chunk->start + slot[oldest].chunk->to) * 20 /
+                    441, ahead * 20 / 441);
         }
         slot[oldest].chunk->job->heard = slot[oldest].chunk->start +
                                          slot[oldest].chunk->to;

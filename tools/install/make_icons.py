@@ -7,8 +7,9 @@
 # four colours of the Workbench palette: 0 grey, 1 black, 2 white, 3 blue.
 #
 # Usage: make_icons.py DIR   writes DIR/BackToSay.info (the drawer),
-#                            DIR/BackToSay/Install-BackToSay.info and
-#                            DIR/BackToSay/Files/Utilities/Say.info
+#                            DIR/BackToSay/Install-BackToSay.info,
+#                            DIR/BackToSay/Files/Utilities/Say.info and
+#                            DIR/BackToSay/Files/Tools/BackToSay-Debug.info
 #
 # The installer's icon is Install-template.info, the one of the owner's
 # ng-nfs-handler, with our tooltypes in place of its own.
@@ -151,6 +152,13 @@ def main():
     say = os.path.join(top, "BackToSay", "Files", "Utilities", "Say.info")
     with open(say, "wb") as f:
         f.write(icon(WBTOOL, stack=8192))
+    # the defaults of src/core/debug_log.h; TEXT off until the brackets go
+    debug = os.path.join(top, "BackToSay", "Files", "Tools",
+                         "BackToSay-Debug.info")
+    with open(debug, "wb") as f:
+        f.write(icon(WBTOOL, tooltypes=("FILE=RAM:BackToSay.log",
+                                        "SIZE=262144", "(TEXT)"),
+                     stack=8192))
 
 
 if __name__ == "__main__":

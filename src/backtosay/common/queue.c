@@ -21,6 +21,38 @@
 #define STACK (96 * 1024)
 #define OLD_REQUEST 70 /* size of struct narrator_rb before V37 */
 
+/* For the debug log, in Forbid(): the worker writes it later. When the notes
+ * are full the newest are lost, and counted. */
+void bts_note(struct bts_base *base, int kind, UWORD command, LONG error,
+              APTR unit, const char *text)
+{
+    const UWORD next = (base->note_in + 1) % BTS_NOTES;
+    struct bts_note *n;
+    const char *who = FindTask(NULL)->tc_Node.ln_Name;
+    int i;
+
+    if (!base->log_on)
+        return;
+    if (next == base->note_out) {
+        base->notes_lost++;
+        return;
+    }
+    n = &base->notes[base->note_in];
+    n->kind = (UBYTE)kind;
+    n->command = command;
+    n->error = error;
+    n->unit = unit;
+    for (i = 0; who && who[i] && i < (int)sizeof(n->task) - 1; i++)
+        n->task[i] = who[i];
+    n->task[i] = 0;
+    for (i = 0; text && text[i] && i < (int)sizeof(n->text) - 1; i++)
+        n->text[i] = text[i];
+    n->text[i] = 0;
+    base->note_in = next;
+    if (base->worker != NULL)
+        Signal(&base->worker->pr_Task, BTS_WAKE);
+}
+
 void bts_reply(struct IOStdReq *io, LONG error)
 {
     io->io_Error = error;
@@ -182,6 +214,8 @@ void bts_begin(struct bts_base *base, struct IOStdReq *io)
         error = ND_Unimpl;
         break;
     }
+    bts_note(base, io->io_Command == CMD_READ ? NOTE_READ : NOTE_COMMAND,
+             io->io_Command, error, io->io_Unit, NULL);
     Permit();
     bts_reply(io, error);
 }
@@ -235,6 +269,7 @@ LONG bts_abort(struct bts_base *base, struct IOStdReq *io)
     struct job *job;
 
     Forbid();
+    bts_note(base, NOTE_ABORT, io->io_Command, 0, io->io_Unit, NULL);
     if (remove_from(&base->writes, io)) {
         bts_answer_reads(base);
     } else if (!remove_from(&base->reads, io)) {
@@ -294,6 +329,9 @@ LONG bts_attach(struct bts_base *base)
     ObtainSemaphore(&base->starting);
     if (base->state == BTS_IDLE)
         error = start_worker(base);
+    Forbid();
+    bts_note(base, NOTE_OPEN, 0, error, NULL, NULL);
+    Permit();
     ReleaseSemaphore(&base->starting);
     return error;
 }

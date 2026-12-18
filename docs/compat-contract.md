@@ -405,6 +405,16 @@ What the fields do to the voice:
              Test:   tests/host/test_narrator_params.c,
                      tests/host/test_voice_params.c, tests/vamos/test_narrator.c
 
+    NAR-086  The debug log, ours, changes nothing that a program sees: with
+             it on (BackToSay-Debug, ENV:BackToSay/Debug) the answers of
+             narrator.device and Translate(), the sound and the times of
+             the replies are the same as with it off. Its lines wait in
+             memory and are written only when the worker would wait anyway;
+             the texts go in it only with TEXT.
+             Source: our decision, 2026-12-18
+             Test:   build/vamos/log.ok in the Makefile (tests/vamos/
+                     test_narrator.c with the log on, with and without TEXT)
+
 ## 5. Error codes
 
 | Code | Name | When | Rule |

@@ -143,6 +143,7 @@ static BPTR lib_expunge(register struct bts_base *base __asm("a6"))
 
 static BPTR lib_close(register struct bts_base *base __asm("a6"))
 {
+    bts_note(base, NOTE_CLOSE, 0, 0, NULL, NULL); /* exec is in Forbid() */
     if (--base->lib.lib_OpenCnt == 0 && (base->lib.lib_Flags & LIBF_DELEXP))
         return lib_expunge(base);
     return 0;
@@ -179,10 +180,20 @@ static LONG lib_translate(register struct bts_base *base __asm("a6"),
     return bts_translate_call(base, in, length, out, room);
 }
 
+/* A line of Say for the debug log; private: a text of the user. */
+static void lib_log(register struct bts_base *base __asm("a6"),
+                    register const char *line __asm("a0"),
+                    register LONG private __asm("d0"))
+{
+    Forbid();
+    bts_note(base, private ? NOTE_SAY_TEXT : NOTE_SAY, 0, 0, NULL, line);
+    Permit();
+}
+
 static const APTR functions[] = {
     (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
     (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
-    (APTR)-1
+    (APTR)lib_log, (APTR)-1
 };
 
 const APTR init_table[] = {

@@ -18,6 +18,7 @@
 #include <proto/exec.h>
 #include <proto/translator.h>
 
+#include "../../backtosay/common/backtosay.h"
 #include "say.h"
 
 #define ROOM 512    /* for the phonemes, as the original (SAY-008) */
@@ -27,6 +28,9 @@
 
 struct DosLibrary *DOSBase;
 struct Library *TranslatorBase;
+static struct Library *engine; /* ours, for the debug log; may be missing */
+static char log_line[80];
+static int log_used;
 
 static struct MsgPort *port;
 static struct narrator_rb io[2]; /* one speaks, one waits behind it */
@@ -37,10 +41,47 @@ static UBYTE masks[] = { 3, 5, 10, 12 };
 /* What the options set (SAY-003, SAY-004). */
 static UWORD rate, pitch, mode, sex;
 
+/* To the debug log of backtosay.library, if it is there: nothing happens
+ * when the log is off or the narrator is another one. */
+static void to_log(const char *line, LONG private)
+{
+    if (engine != NULL)
+        bts_call_log(engine, (CONST_STRPTR)line, private);
+}
+
+/* Our messages go to the log too, a line at a time. */
 static void say_text(const char *text)
 {
+    const char *c;
+
     if (Output() != 0) /* none from Workbench */
         PutStr((STRPTR)text);
+    for (c = text; *c; c++) {
+        if (*c != '\n' && log_used < (int)sizeof(log_line) - 1)
+            log_line[log_used++] = *c;
+        if (*c == '\n' || log_used == (int)sizeof(log_line) - 1) {
+            log_line[log_used] = 0;
+            to_log(log_line, 0);
+            log_used = 0;
+        }
+    }
+}
+
+static void number_text(char *to, LONG n)
+{
+    char digits[12];
+    int i = 0;
+
+    if (n < 0) {
+        *to++ = '-';
+        n = -n;
+    }
+    do
+        digits[i++] = (char)('0' + n % 10);
+    while ((n /= 10) > 0 && i < 11);
+    while (i > 0)
+        *to++ = digits[--i];
+    *to = 0;
 }
 
 static LONG length_of(const char *s)
@@ -322,6 +363,7 @@ static int open_all(void)
     io[0].ch_masks = masks;
     io[0].nm_masks = sizeof(masks);
     CopyMem(&io[0], &io[1], sizeof(io[0])); /* no memcpy() without a libc */
+    engine = OpenLibrary((STRPTR)BTS_LIBRARY, 45);
     TranslatorBase = OpenLibrary((STRPTR)"translator.library", 0);
     if (TranslatorBase == NULL) {
         say_text("Say: cannot open translator.library\n");
@@ -338,6 +380,9 @@ static void close_all(void)
         CloseDevice((struct IORequest *)&io[0]);
     if (TranslatorBase != NULL)
         CloseLibrary(TranslatorBase);
+    if (engine != NULL)
+        CloseLibrary(engine);
+    engine = NULL;
     if (port != NULL)
         DeleteMsgPort(port);
 }
@@ -355,6 +400,8 @@ LONG say_main(char *line, LONG length)
     sex = DEFSEX;
     port = NULL;
     TranslatorBase = NULL;
+    engine = NULL;
+    log_used = 0;
     io[0].message.io_Device = NULL;
     busy[0] = busy[1] = next = stopped = 0;
     DOSBase = (struct DosLibrary *)OpenLibrary((STRPTR)"dos.library", 37);
@@ -368,9 +415,19 @@ LONG say_main(char *line, LONG length)
         rc = FAIL;
     else if (!open_all())
         rc = FAIL;
-    else if (line == NULL)
+    else if (line == NULL) {
+        to_log("started from Workbench", 0);
         window();
-    else {
+    } else {
+        /* the line, as typed: it holds the text to speak */
+        LONG i;
+
+        for (i = 0; i < length && i < (LONG)sizeof(log_line) - 1 &&
+                    line[i] != '\n' && line[i] != 0; i++)
+            log_line[i] = line[i];
+        log_line[i] = 0;
+        to_log("started from the Shell, with:", 0);
+        to_log(log_line, 1);
         count = split(line, length, arg, length / 2 + 2);
         if (!run(arg, count, text)) {
             if (!IsInteractive(Input()))
@@ -380,9 +437,15 @@ LONG say_main(char *line, LONG length)
                          "[-p<pitch>] [-x <file>] [text]\n");
         }
     }
-    close_all();
     if (rc == 0 && stopped)
         rc = BREAK;
+    {
+        char end[24] = "ends, return code ";
+
+        number_text(end + 18, rc);
+        to_log(end, 0);
+    }
+    close_all();
     FreeVec(arg);
     FreeVec(text);
     CloseLibrary((struct Library *)DOSBase);
