@@ -284,7 +284,6 @@ static void fields_without_effect(void)
     say(&a, TWO);
     CHECK("defaults", hear(ROOM) == two_length && same(two, 0, two_length));
     CHECK("defaults", answer(&a, SPOKEN(TWO)));
-    fresh.sampfreq = 5000;
     fresh.articulate = 255;
     fresh.centralize = 50;
     fresh.centphon = (char *)"AH";
@@ -296,7 +295,7 @@ static void fields_without_effect(void)
     fresh = kept;
 }
 
-/* NAR-079 to NAR-083: each of these changes the sound, not its length, and
+/* NAR-079 to NAR-083 and NAR-085: each of these changes the sound, not its length, and
  * leaves nothing behind. The requests are robotic: these fields act there
  * too. A pitch that moves ends the sounds a few cycles earlier or later. */
 static void fields_with_effect(void)
@@ -305,7 +304,7 @@ static void fields_with_effect(void)
     long length, shorter;
     int i, near;
 
-    for (i = 0; i < 9; i++) {
+    for (i = 0; i < 10; i++) {
         v37_defaults();
         switch (i) {
         case 0: fresh.F0enthusiasm = 128; break;
@@ -317,6 +316,7 @@ static void fields_with_effect(void)
         case 6: fresh.A3adj = 6; break;
         case 7: fresh.AVbias = -6; break;
         case 8: fresh.AFbias = 6; break;
+        case 9: fresh.sampfreq = 16000; break;
         }
         ahi_samples = 0;
         say(&a, TWO);

@@ -275,7 +275,7 @@ int main(void)
     struct bts_request r;
     double hz, spread, full, own_pitch, plain;
     char what[40];
-    int i, ms, length;
+    int i, ms, length, own_f2 = 0;
 
     rate_hz = espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, DATA_DIR,
                                 espeakINITIALIZE_DONT_EXIT);
@@ -360,6 +360,8 @@ int main(void)
         failed = 1;
     plain = sharpness();
     r.sex = BTS_SEX_FEMALE;
+    if (bts_load_voice(BTS_VOICE_FEMALE))
+        own_f2 = voice->freq[2];
     if (!bts_load_voice(BTS_VOICE_FEMALE) || speak(&r) == 0 ||
         sharpness() > plain * 0.8) {
         printf("our female voice is not softer than f2 FAILED\n");
@@ -370,6 +372,27 @@ int main(void)
     r.pitch = 220;
     speak(&r);
     within("female 220, Hz", pitch(&spread), 234, 10);
+
+    /* NAR-084: a girl is the female voice half as high again, with formants
+     * 18% higher, as long as the woman. */
+    r = factory();
+    r.sex = BTS_SEX_GIRL;
+    speak(&r);
+    within("girl, samples", samples, length, 5);
+    within("girl, Hz", pitch(&spread), 181 * 3 / 2, 10);
+    within("girl, F2", voice->freq[2], own_f2 * 118 / 100, 1);
+    r.pitch = 200;
+    speak(&r);
+    within("girl 200, Hz", pitch(&spread), 321, 10);
+
+    /* NAR-085: at half the sampfreq of 37.7, an octave lower, as long. */
+    r = factory();
+    r.sex = BTS_SEX_FEMALE;
+    r.sampfreq = 11100;
+    speak(&r);
+    within("sampfreq 11100, samples", samples, length, 5);
+    within("sampfreq 11100, Hz", pitch(&spread), 181 / 2, 10);
+    within("sampfreq 11100, F2", voice->freq[2], own_f2 / 2, 1);
     espeak_Terminate();
     printf("voice params: %s\n", failed ? "FAILED" : "passed");
     return failed;

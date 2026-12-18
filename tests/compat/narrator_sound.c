@@ -30,7 +30,8 @@
 #define TEXT "DHAX SAH4N SHAY4NZ AAN FAY4V SIH4LVER FIH4SHIHZ " \
              "SWIH4MIHNX IHN DHAX SIY4."
 
-enum field { NONE, ENTHUS, PERTURB, F1, F2, F3, A1, A2, A3, ARTIC, AV, AF };
+enum field { NONE, ENTHUS, PERTURB, F1, F2, F3, A1, A2, A3, ARTIC, AV, AF,
+             SAMP };
 
 static const struct { const char *name; enum field field; int value; } cases[] = {
     { "base", NONE, 0 },
@@ -50,6 +51,8 @@ static const struct { const char *name; enum field field; int value; } cases[] =
     { "av-p5", AV, 5 }, { "av-p10", AV, 10 }, { "av-p20", AV, 20 },
     { "af-m20", AF, -20 }, { "af-m10", AF, -10 }, { "af-m5", AF, -5 },
     { "af-p5", AF, 5 }, { "af-p10", AF, 10 }, { "af-p20", AF, 20 },
+    { "samp-5000", SAMP, 5000 }, { "samp-11100", SAMP, 11100 },
+    { "samp-16000", SAMP, 16000 }, { "samp-28000", SAMP, 28000 },
 };
 
 static FILE *out;
@@ -83,6 +86,7 @@ static void set(struct narrator_rb *io, enum field field, int value)
     case ARTIC: io->articulate = (UBYTE)value; break;
     case AV: io->AVbias = (BYTE)value; break;
     case AF: io->AFbias = (BYTE)value; break;
+    case SAMP: io->sampfreq = (UWORD)value; break;
     }
 }
 

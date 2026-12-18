@@ -28,10 +28,12 @@ enum {
 };
 
 enum { BTS_MODE_NATURAL, BTS_MODE_ROBOTIC, BTS_MODE_MANUAL };
-enum { BTS_SEX_MALE, BTS_SEX_FEMALE };
+/* The two children are ours (NAR-084): 37.7 refuses them. */
+enum { BTS_SEX_MALE, BTS_SEX_FEMALE, BTS_SEX_BOY, BTS_SEX_GIRL };
 
 #define BTS_DEFAULT_RATE 150
 #define BTS_DEFAULT_PITCH 110
+#define BTS_DEFAULT_SAMPFREQ 22200
 
 /* The fields that matter, copied from the request by the device. */
 struct bts_request {
@@ -54,6 +56,9 @@ struct bts_voice {
     int wpm;             /* within the range of espeak-ng */
     int stretch_percent; /* above 100: slower than espeak-ng can go */
     int pitch_hz;        /* 0: the natural pitch of the voice */
+    int pitch_permille;  /* of the natural pitch, when pitch_hz is 0 */
+    int throat_permille; /* of every formant: a child (NAR-084), sampfreq
+                          * (NAR-085) */
     int flat;            /* 1: no intonation */
     int volume_percent;
     /* The V37 fields (NAR-079 to NAR-083); without NDF_NEWIORB all leave the

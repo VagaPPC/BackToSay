@@ -41,11 +41,12 @@ differ on purpose). tests/vamos/test_narrator.c checks rules 010, 017, 019-025,
   reply timing, phoneme alphabet, Say and SPEAK: options.
 - Not compatible in sound: the voice is espeak-ng's.
 - Intended differences:
-  - parameters with no espeak-ng equivalent (sampfreq, articulate,
-    centralize, priority) are accepted, validated as the original does, and
-    have no effect; the other V37 fields act on the nearest setting of the
-    espeak-ng voice, with steps measured on the sound of 37.7 (NAR-079 to
-    NAR-083), so the effect is alike, not the same sound;
+  - parameters with no espeak-ng equivalent (articulate, centralize,
+    priority) are accepted, validated as the original does, and have no
+    effect; the other V37 fields and sampfreq act on the nearest setting of
+    the espeak-ng voice, with steps measured on the sound of 37.7 (NAR-079
+    to NAR-083, NAR-085), so the effect is alike, not the same sound;
+  - sex 2 and 3 are a boy and a girl (NAR-084), refused by the original;
   - factory defaults trick: a request carrying exactly the factory rate,
     pitch and sex uses the voice chosen in the preferences for the current
     language (can be disabled);
@@ -207,7 +208,8 @@ Structure layout: `struct narrator_rb` and `struct mouth_rb` of the header.
              Source: header; oracle 37.7
              Test:   narrator_oracle.c, "mode ..." [local]
 
-    NAR-043  sex: 0 male, 1 female, otherwise ND_SexErr (-23).
+    NAR-043  sex: 0 male, 1 female, otherwise ND_SexErr (-23); ours also
+             accepts 2 and 3, the children of NAR-084.
              Source: header; oracle 37.7, 33.2
              Test:   narrator_oracle.c, "sex ..." [local];
                      tests/host/test_voice_params.c for the two voices
@@ -307,9 +309,9 @@ What the fields do to the voice:
              Test:   tests/host/test_narrator_params.c; the preferences come
                      with the device
 
-    NAR-076  sampfreq, articulate, centralize, centphon and priority have no
-             effect on the sound once accepted. With 37.7 articulate changes
-             neither the length nor the levels of the sound.
+    NAR-076  articulate, centralize, centphon and priority have no effect on
+             the sound once accepted. With 37.7 articulate changes neither the
+             length nor the levels of the sound.
              Source: our decision (section 1); measured on the sound of 37.7,
                      2026-12-18
              Test:   tests/vamos/test_narrator.c
@@ -375,6 +377,30 @@ What the fields do to the voice:
              consonants, by 1 dB for each step: measured on the sound of
              37.7, where the header gives no unit. Ours is kept between -40
              and +10 dB; above +10 37.7 clips.
+             Source: measured on the sound of 37.7, 2026-12-18
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-084  sex 2 is a boy and 3 a girl, an extension of ours: 33.2 and
+             37.7 refuse both with ND_SexErr. SayToy 1.12 sends them for
+             "Male Child" and "Female Child" and says the narrator does not
+             support them when it gets that error. Both speak from the female
+             voice, half as high again: the voice's own pitch with the
+             factory pitch, otherwise the pitch asked for times 1.5, at most
+             320 Hz. All the formants are 12% higher for the boy and 18% for
+             the girl, on top of F1adj to F3adj. Rate, length and the other
+             fields work as for the adults.
+             Source: SayToy 1.12; our decision, 2026-12-18
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c
+
+    NAR-085  sampfreq moves the pitch and every formant by sampfreq / 22200,
+             and keeps the length: 37.7 makes its samples at that rate with
+             the same steps, so at 11100 it speaks an octave lower, at 28000
+             26% higher, as long as at 22200 (and plays them at that rate).
+             Ours plays at its own rate and moves pitch and formants, together
+             with the child of NAR-084; the pitch stays between 20 and
+             320 Hz. 22200, the value of OpenDevice, changes nothing.
              Source: measured on the sound of 37.7, 2026-12-18
              Test:   tests/host/test_narrator_params.c,
                      tests/host/test_voice_params.c, tests/vamos/test_narrator.c

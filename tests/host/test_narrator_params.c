@@ -159,6 +159,9 @@ static void replay(void)
         } else if (answer != NULL) {
             int code = atoi(answer + 8);
             *answer = 0;
+            /* NAR-084: the children are ours, 37.7 refuses them */
+            if (strcmp(line, "sex 2") == 0 || strcmp(line, "sex 3") == 0)
+                code = 0;
             /* phonemes are checked elsewhere */
             if (code != BTS_ERR_PHONEME && question(line, &r))
                 check(line, &r, code);
@@ -293,6 +296,66 @@ static void convert(void)
     same("female", v.female, 1);
     same("female is not factory", v.factory, 0);
     same("female keeps her own pitch", v.pitch_hz, 0);
+    same("female: own formants", v.throat_permille, 1000);
+    same("female: own pitch", v.pitch_permille, 1000);
+    /* NAR-084: the children speak from the female voice, higher */
+    r.sex = BTS_SEX_GIRL;
+    check("girl", &r, 0);
+    bts_convert_request(&r, &v);
+    same("girl: female voice", v.female, 1);
+    same("girl is not factory", v.factory, 0);
+    same("girl: factory pitch, her own", v.pitch_hz, 0);
+    same("girl: half as high again", v.pitch_permille, 1500);
+    same("girl: formants", v.throat_permille, 1180);
+    r.pitch = 200;
+    bts_convert_request(&r, &v);
+    same("girl 200", v.pitch_hz, 300);
+    r.pitch = 320;
+    bts_convert_request(&r, &v);
+    same("girl 320, highest", v.pitch_hz, 320);
+    r = factory();
+    r.sex = BTS_SEX_BOY;
+    check("boy", &r, 0);
+    bts_convert_request(&r, &v);
+    same("boy: female voice", v.female, 1);
+    same("boy: formants", v.throat_permille, 1120);
+    r.pitch = 65;
+    bts_convert_request(&r, &v);
+    same("boy 65", v.pitch_hz, 97);
+    r.sex = 4;
+    check("sex 4", &r, BTS_ERR_SEX);
+    /* NAR-085: pitch and formants follow sampfreq, as in 37.7 */
+    r = factory();
+    bts_convert_request(&r, &v);
+    same("factory sampfreq: pitch", v.pitch_permille, 1000);
+    same("factory sampfreq: formants", v.throat_permille, 1000);
+    r.sampfreq = 11100;
+    bts_convert_request(&r, &v);
+    same("sampfreq 11100: pitch", v.pitch_permille, 500);
+    same("sampfreq 11100: formants", v.throat_permille, 500);
+    same("sampfreq 11100: own pitch", v.pitch_hz, 0);
+    same("sampfreq 11100: same rate", v.wpm, 150);
+    r.pitch = 200;
+    bts_convert_request(&r, &v);
+    same("sampfreq 11100, pitch 200", v.pitch_hz, 100);
+    r.sampfreq = 28000;
+    r.pitch = 300;
+    bts_convert_request(&r, &v);
+    same("sampfreq 28000: formants", v.throat_permille, 1261);
+    same("sampfreq 28000, pitch 300: highest", v.pitch_hz, 320);
+    r.sampfreq = 5000;
+    r.pitch = 65;
+    bts_convert_request(&r, &v);
+    same("sampfreq 5000, pitch 65: lowest", v.pitch_hz, 20);
+    r = factory();
+    r.sex = BTS_SEX_GIRL;
+    r.sampfreq = 11100;
+    bts_convert_request(&r, &v);
+    same("girl at 11100: pitch", v.pitch_permille, 750);
+    same("girl at 11100: formants", v.throat_permille, 590);
+    r = factory();
+    r.sex = 1;
+    bts_convert_request(&r, &v);
     r.pitch = 200;
     r.mode = 1;
     bts_convert_request(&r, &v);

@@ -400,7 +400,7 @@ test-vamos-unit: need-68k need-vamos $(foreach v,$(VARIANTS),$(UNITS:%=$(B)/vamo
 # of 37.7, except the lines in OURS: the shapes (tests/host checks them), the
 # lengths of a request that no program should have (NAR-053) and the length of
 # the speech, which must be within 10% (NAR-070).
-OURS := ^(version|voice: rate|mouth \[|old mouths: write (7[2-9]|8[0-6]|9|100))
+OURS := ^(version|voice: rate|mouth \[|old mouths: write (7[2-9]|8[0-6]|9|100)|sex [23]:)
 LENGTHS := ^voice: rate
 define device
 $(B)/os3/$1/Libs/backtosay.library: $(B)/os3/$1/backtosay.library

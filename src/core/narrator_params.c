@@ -128,7 +128,7 @@ int bts_check_request(const struct bts_request *req)
         return BTS_ERR_PITCH;
     if (req->mode < BTS_MODE_NATURAL || req->mode > BTS_MODE_MANUAL)
         return BTS_ERR_MODE;
-    if (req->sex < BTS_SEX_MALE || req->sex > BTS_SEX_FEMALE)
+    if (req->sex < BTS_SEX_MALE || req->sex > BTS_SEX_GIRL) /* NAR-084 */
         return BTS_ERR_SEX;
     if (req->sampfreq < 5000 || req->sampfreq > 28000)
         return BTS_ERR_FREQ;
@@ -149,13 +149,29 @@ void bts_convert_request(const struct bts_request *req,
     voice->factory = req->rate == BTS_DEFAULT_RATE &&
                      req->pitch == BTS_DEFAULT_PITCH &&
                      req->sex == BTS_SEX_MALE;
-    voice->female = req->sex == BTS_SEX_FEMALE;
+    /* NAR-084: before the voice breaks, boys and girls speak alike, both
+     * from the female voice; the boy's formants are a little lower. */
+    const int child = req->sex == BTS_SEX_BOY || req->sex == BTS_SEX_GIRL;
+
+    /* NAR-085: 37.7 makes its samples at sampfreq, played at that rate:
+     * the same length, but pitch and formants move with it. */
+    const long freq = (long)req->sampfreq * 1000 / BTS_DEFAULT_SAMPFREQ;
+    long hz;
+
+    voice->female = req->sex == BTS_SEX_FEMALE || child;
+    voice->throat_permille = (int)((req->sex == BTS_SEX_GIRL ? 1180 :
+                                    req->sex == BTS_SEX_BOY ? 1120 : 1000) *
+                                   freq / 1000);
 
     convert_rate(req->rate, voice);
 
     /* Most programs never touch the pitch, not even for a female voice: the
      * factory value means the voice's own pitch, or it would sound male. */
-    voice->pitch_hz = req->pitch == BTS_DEFAULT_PITCH ? 0 : req->pitch;
+    /* NAR-084: a child always half as high again; never above 320 Hz. */
+    voice->pitch_permille = (int)((child ? 1500 : 1000) * freq / 1000);
+    hz = req->pitch == BTS_DEFAULT_PITCH ? 0 :
+         req->pitch * (long)voice->pitch_permille / 1000;
+    voice->pitch_hz = (int)(hz > 320 ? 320 : hz == 0 ? 0 : hz < 20 ? 20 : hz);
     voice->flat = req->mode == BTS_MODE_ROBOTIC;
     voice->volume_percent = (req->volume * 100 + FULL_VOLUME / 2) /
                             FULL_VOLUME;
