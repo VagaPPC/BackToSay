@@ -73,6 +73,7 @@ struct bts_base {
     /* The debug log: log_on is set by the worker. The notes are protected
      * by Forbid(); the worker takes them. */
     volatile int log_on;
+    volatile int reload; /* BackToSay or BackToSay-Debug wrote new settings */
     struct bts_note notes[BTS_NOTES];
     UWORD note_in, note_out;
     ULONG notes_lost;
@@ -157,10 +158,16 @@ void bts_give_event(struct bts_base *base);
 /* speak.c */
 void bts_worker(void);
 
+/* settings.c: the preferences, read again when they may have changed */
+#include "prefs.h"
+extern struct bts_prefs prefs;
+void settings_start(void);
+void settings_check(void); /* also the debug log's */
+
 /* log.c: the debug log, on the worker's side */
 extern int log_enabled, log_text;
 void log_start(void);
-void log_check(void);   /* the settings may have changed */
+void log_check(int now); /* now: read its settings again at once */
 void log_flush(void);   /* writes the file: only when it may take time */
 void log_end(void);
 void log_line(const char *format, ...) __attribute__((format(printf, 1, 2)));
@@ -175,7 +182,7 @@ long events_heard(struct job *job, long heard);
 /* play.c: sound, in chunks, from memory to ahi.device */
 int play_start(void);        /* once. 0: no timer or no memory */
 void play_end(void);
-int play_open(void);         /* 0: no ahi.device */
+int play_open(int unit);     /* 0: no ahi.device; the unit of the prefs */
 void play_close(void);       /* nothing may be playing */
 ULONG play_signal(void);     /* when to call play_pump() and play_tell() */
 /* Returns how many samples it took: fewer when memory is short. */

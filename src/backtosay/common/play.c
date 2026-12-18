@@ -118,26 +118,26 @@ void play_end(void)
         CloseDevice((struct IORequest *)&timer);
 }
 
-int play_open(void)
+int play_open(int unit)
 {
     LONG error;
 
     if (ahi_open)
         return 1;
     slot[0].io->ahir_Version = 4;
-    error = OpenDevice((CONST_STRPTR)AHINAME, AHI_DEFAULT_UNIT,
+    error = OpenDevice((CONST_STRPTR)AHINAME, (ULONG)unit,
                        (struct IORequest *)slot[0].io, 0);
     if (error != 0) {
         LOG("ahi.device 4 unit %d cannot be opened: error %ld; is AHI "
             "installed and its unit set in the AHI preferences?",
-            AHI_DEFAULT_UNIT, (long)error);
+            unit, (long)error);
         return 0;
     }
     if (log_enabled) {
         const struct Library *d = &slot[0].io->ahir_Std.io_Device->dd_Library;
 
         LOG("ahi.device %d.%d opened, unit %d, %d Hz", d->lib_Version,
-            d->lib_Revision, AHI_DEFAULT_UNIT, RATE);
+            d->lib_Revision, unit, RATE);
     }
     slot[1].io->ahir_Std.io_Device = slot[0].io->ahir_Std.io_Device;
     slot[1].io->ahir_Std.io_Unit = slot[0].io->ahir_Std.io_Unit;

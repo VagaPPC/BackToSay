@@ -134,8 +134,13 @@ in ENV:BackToSay/ (ENVARC: copy).
       (Use) and ENVARC:BackToSay/ (Save); the library reads it again at
       most once a second, between sentences, so a change counts from the
       next sentence without a restart. Without MUI the program says so and
-      the file can be changed by hand;
+      the file can be changed by hand. Done 2026-12-18 and tried on the
+      Vampire: one rate and pitch for now; rate and pitch for each voice
+      come with the list of languages and voices (step 1), the full About
+      window with the Say GUI (step 8), shared by both;
    1. language packs: Italian, French, German, Spanish, Greek, Polish, with
+      the prefs list of each language as male and female voice, each with
+      its own rate and pitch,
       big-endian data and the fallback to English; memory and speed of each
       language measured on the Vampire; a test text for each language
       (numbers, dates, accents) for the owner to hear;

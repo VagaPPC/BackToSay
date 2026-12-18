@@ -180,7 +180,7 @@ static const char *read_settings(void)
 
 static void take_notes(void);
 
-void log_check(void)
+void log_check(int at_once)
 {
     const ULONG now = play_ticks();
     const char *s;
@@ -188,7 +188,7 @@ void log_check(void)
 
     if (log_enabled)
         take_notes(); /* soon, so that the lines keep their order */
-    if (ever_checked && play_ms(now - checked) < CHECK_MS)
+    if (!at_once && ever_checked && play_ms(now - checked) < CHECK_MS)
         return;
     ever_checked = 1;
     checked = now;
@@ -215,7 +215,7 @@ void log_start(void)
     bts_log_clear(&pending);
     ever_checked = 0;
     log_enabled = log_text = 0;
-    log_check();
+    log_check(1);
     LOG("worker started");
 }
 

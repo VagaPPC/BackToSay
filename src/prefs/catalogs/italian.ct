@@ -1,0 +1,162 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+## version $VER: BackToSay.catalog 45.0 (18.12.2026)
+## codeset 4
+## language italian
+; Draft translation, to be reviewed by a native speaker.
+; Based on the English of BackToSay.cd of 18.12.2026.
+;
+MSG_DESCRIPTION
+La voce di BackToSay
+;
+MSG_WINDOW_TITLE
+Preferenze di BackToSay
+;
+MSG_VOICE_GROUP
+Voce
+;
+MSG_LANGUAGE
+_Lingua
+;
+MSG_LANGUAGE_ENGLISH
+Inglese
+;
+MSG_VOICE
+_Voce
+;
+MSG_MALE
+Maschile
+;
+MSG_FEMALE
+Femminile
+;
+MSG_RATE
+Velo_cità
+;
+MSG_PITCH
+Al_tezza
+;
+MSG_NATURAL
+_Naturale
+;
+MSG_VOLUME
+Volu_me
+;
+MSG_EFFECT
+E_ffetto
+;
+MSG_EFFECT_NONE
+Nessuno
+;
+MSG_SOUND_GROUP
+Suono
+;
+MSG_AHI_UNIT
+Unità A_HI
+;
+MSG_FACTORY
+I programmi con la voce di fa_bbrica usano questa
+;
+MSG_TEST_GROUP
+Prova
+;
+MSG_TEST
+Pr_ova
+;
+MSG_STOP
+Fe_rma
+;
+MSG_LOG_GROUP
+Log di debug
+;
+MSG_LOG_ON
+Scrivi il lo_g di debug
+;
+MSG_LOG_FILE
+F_ile
+;
+MSG_LOG_TEXT
+Anche i testi _detti
+;
+MSG_SAVE
+_Salva
+;
+MSG_USE
+_Usa
+;
+MSG_CANCEL
+_Annulla
+;
+MSG_MENU_PROJECT
+Progetto
+;
+MSG_MENU_ABOUT
+Informazioni...
+;
+MSG_MENU_ABOUT_MUI
+Informazioni su MUI...
+;
+MSG_MENU_QUIT
+Esci
+;
+MSG_MENU_EDIT
+Modifica
+;
+MSG_MENU_DEFAULTS
+Valori predefiniti
+;
+MSG_MENU_LAST_SAVED
+Ultimi salvati
+;
+MSG_MENU_RESTORE
+Ripristina
+;
+MSG_ABOUT
+BackToSay %s\n\nSintesi vocale libera per Amiga, basata su espeak-ng.\nGPL-3.0-or-later: vedi la documentazione.
+;
+MSG_OK
+_OK
+;
+MSG_NO_MUI
+Le preferenze di BackToSay richiedono MUI (o Zune).\n\nSenza MUI, modifica a mano il file di testo\nENV:BackToSay/BackToSay.prefs,\ne ENVARC:BackToSay/BackToSay.prefs\nper conservare la modifica dopo un riavvio.
+;
+MSG_NO_NARRATOR
+Impossibile aprire narrator.device (errore %ld).
+;
+MSG_NO_TRANSLATOR
+Impossibile aprire translator.library.
+;
+MSG_CANT_SAY
+Questo testo non si può pronunciare (errore %ld).
+;
+MSG_CANT_WRITE
+Impossibile scrivere le preferenze in\n%s
+;
+MSG_HELP_LANGUAGE
+Le altre lingue arrivano con i pacchetti delle lingue.
+;
+MSG_HELP_EFFECT
+Gli effetti arrivano in una versione successiva.
+;
+MSG_HELP_NATURAL
+L'altezza propria della voce, diversa per maschile e femminile.
+;
+MSG_HELP_VOLUME
+Una parte del volume che chiede ciascun programma.
+;
+MSG_HELP_AHI
+L'unità AHI a cui va la voce: le preferenze di AHI dicono\nquale scheda audio e quale modo usa ogni unità.
+;
+MSG_HELP_FACTORY
+La maggior parte dei programmi non sceglie una voce: tiene\nvelocità, altezza e sesso di fabbrica di narrator.device. Con\nquesta opzione, parlano con la voce, la velocità e l'altezza\nscelte sopra. I programmi che scelgono una voce la tengono.
+;
+MSG_HELP_LOG
+Per le segnalazioni di errori. Il log si spegne sempre al\nriavvio, anche dopo Salva. I testi detti sono privati: aggiungili\nsolo quando il problema li richiede.
+;
+MSG_HELP_TEST
+Pronuncia il testo con queste impostazioni, prima di Usa o Salva.
+;
+MSG_TEST_TEXT
+T_esto
+;

@@ -31,6 +31,9 @@
 /* A line for the debug log, from Say: A0 the line, D0 1 if it holds a text
  * of the user, written only with TEXT. Nothing when the log is off. */
 #define BTS_LVO_LOG (-54)
+/* The preferences program or BackToSay-Debug has written new settings: the
+ * worker reads them before the next sentence, not a second later. */
+#define BTS_LVO_RELOAD (-60)
 
 /* The start of the library base, for our tests: how many times the sound ran
  * out in the middle of a write since the library was loaded. */
@@ -76,6 +79,14 @@ static inline void bts_call_log(struct Library *base, CONST_STRPTR line,
 
     __asm volatile("jsr -54(%%a6)" : "+r"(d0), "+a"(a0)
                    : "a"(a6) : "d1", "a1", "cc", "memory");
+}
+
+static inline void bts_call_reload(struct Library *base)
+{
+    register struct Library *a6 __asm("a6") = base;
+
+    __asm volatile("jsr -60(%%a6)" : : "a"(a6)
+                   : "d0", "d1", "a0", "a1", "cc", "memory");
 }
 
 #endif

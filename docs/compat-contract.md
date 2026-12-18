@@ -304,10 +304,13 @@ What the fields do to the voice:
 
     NAR-075  A request with the factory rate, pitch and sex uses the voice,
              speed and pitch of the preferences, whatever its mode and
-             volume.
+             volume, when their switch "factory requests" is on (the
+             default). The other fields still count (NAR-079 to NAR-085).
+             With no preferences file the voice is male, 150 words per
+             minute, at its own pitch: the same as without this rule.
              Source: our decision (section 1)
-             Test:   tests/host/test_narrator_params.c; the preferences come
-                     with the device
+             Test:   tests/host/test_prefs.c, build/vamos/prefs.ok in the
+                     Makefile
 
     NAR-076  articulate, centralize, centphon and priority have no effect on
              the sound once accepted. With 37.7 articulate changes neither the
@@ -404,6 +407,16 @@ What the fields do to the voice:
              Source: measured on the sound of 37.7, 2026-12-18
              Test:   tests/host/test_narrator_params.c,
                      tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-087  The preferences (ENV:BackToSay/BackToSay.prefs) also set the
+             volume, a percentage over the volume of every request, and the
+             AHI unit the sound goes to. They count from the next write the
+             worker takes, at most a second after they were written, at once
+             when the preferences program says so; a restart is never
+             needed. A wrong line is ignored.
+             Source: our decision, 2026-12-18
+             Test:   tests/host/test_prefs.c, build/vamos/prefs.ok in the
+                     Makefile
 
     NAR-086  The debug log, ours, changes nothing that a program sees: with
              it on (BackToSay-Debug, ENV:BackToSay/Debug) the answers of

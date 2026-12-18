@@ -1,0 +1,162 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+## version $VER: BackToSay.catalog 45.0 (18.12.2026)
+## codeset 4
+## language french
+; Draft translation, to be reviewed by a native speaker.
+; Based on the English of BackToSay.cd of 18.12.2026.
+;
+MSG_DESCRIPTION
+La voix de BackToSay
+;
+MSG_WINDOW_TITLE
+Préférences de BackToSay
+;
+MSG_VOICE_GROUP
+Voix
+;
+MSG_LANGUAGE
+_Langue
+;
+MSG_LANGUAGE_ENGLISH
+Anglais
+;
+MSG_VOICE
+_Voix
+;
+MSG_MALE
+Masculine
+;
+MSG_FEMALE
+Féminine
+;
+MSG_RATE
+_Débit
+;
+MSG_PITCH
+_Hauteur
+;
+MSG_NATURAL
+_Naturelle
+;
+MSG_VOLUME
+V_olume
+;
+MSG_EFFECT
+_Effet
+;
+MSG_EFFECT_NONE
+Aucun
+;
+MSG_SOUND_GROUP
+Son
+;
+MSG_AHI_UNIT
+Unité AH_I
+;
+MSG_FACTORY
+Les _programmes avec la voix d'usine utilisent celle-ci
+;
+MSG_TEST_GROUP
+Essai
+;
+MSG_TEST
+Essa_yer
+;
+MSG_STOP
+A_rrêter
+;
+MSG_LOG_GROUP
+Journal de débogage
+;
+MSG_LOG_ON
+Écrire le _journal de débogage
+;
+MSG_LOG_FILE
+_Fichier
+;
+MSG_LOG_TEXT
+Aussi les te_xtes prononcés
+;
+MSG_SAVE
+_Sauver
+;
+MSG_USE
+_Utiliser
+;
+MSG_CANCEL
+_Annuler
+;
+MSG_MENU_PROJECT
+Projet
+;
+MSG_MENU_ABOUT
+À propos...
+;
+MSG_MENU_ABOUT_MUI
+À propos de MUI...
+;
+MSG_MENU_QUIT
+Quitter
+;
+MSG_MENU_EDIT
+Édition
+;
+MSG_MENU_DEFAULTS
+Valeurs par défaut
+;
+MSG_MENU_LAST_SAVED
+Dernières sauvées
+;
+MSG_MENU_RESTORE
+Restaurer
+;
+MSG_ABOUT
+BackToSay %s\n\nSynthèse vocale libre pour l'Amiga, basée sur espeak-ng.\nGPL-3.0-or-later : voir la documentation.
+;
+MSG_OK
+_OK
+;
+MSG_NO_MUI
+Les préférences de BackToSay ont besoin de MUI (ou Zune).\n\nSans MUI, modifiez à la main le fichier texte\nENV:BackToSay/BackToSay.prefs,\net ENVARC:BackToSay/BackToSay.prefs\npour garder la modification après un redémarrage.
+;
+MSG_NO_NARRATOR
+Impossible d'ouvrir narrator.device (erreur %ld).
+;
+MSG_NO_TRANSLATOR
+Impossible d'ouvrir translator.library.
+;
+MSG_CANT_SAY
+Ce texte ne peut pas être prononcé (erreur %ld).
+;
+MSG_CANT_WRITE
+Impossible d'écrire les préférences dans\n%s
+;
+MSG_HELP_LANGUAGE
+Les autres langues viennent avec les paquets de langues.
+;
+MSG_HELP_EFFECT
+Les effets viendront dans une version suivante.
+;
+MSG_HELP_NATURAL
+La hauteur propre de la voix, différente pour masculine et féminine.
+;
+MSG_HELP_VOLUME
+Une part du volume demandé par chaque programme.
+;
+MSG_HELP_AHI
+L'unité AHI où va la voix : les préférences d'AHI disent\nquelle carte son et quel mode chaque unité utilise.
+;
+MSG_HELP_FACTORY
+La plupart des programmes ne choisissent pas de voix : ils gardent\nle débit, la hauteur et le sexe d'usine de narrator.device. Avec\ncette option, ils parlent avec la voix, le débit et la hauteur\nci-dessus. Les programmes qui choisissent leur voix la gardent.
+;
+MSG_HELP_LOG
+Pour les rapports de bogues. Le journal s'arrête toujours au\nredémarrage, même après Sauver. Les textes prononcés sont privés :\najoutez-les seulement si le problème en a besoin.
+;
+MSG_HELP_TEST
+Prononce le texte avec ces réglages, avant Utiliser ou Sauver.
+;
+MSG_TEST_TEXT
+_Texte
+;

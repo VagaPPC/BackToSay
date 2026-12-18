@@ -1,0 +1,162 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+## version $VER: BackToSay.catalog 45.0 (18.12.2026)
+## codeset 5
+## language polish
+; Draft translation, to be reviewed by a native speaker.
+; Based on the English of BackToSay.cd of 18.12.2026.
+;
+MSG_DESCRIPTION
+Głos BackToSay
+;
+MSG_WINDOW_TITLE
+Ustawienia BackToSay
+;
+MSG_VOICE_GROUP
+Głos
+;
+MSG_LANGUAGE
+_Język
+;
+MSG_LANGUAGE_ENGLISH
+Angielski
+;
+MSG_VOICE
+_Głos
+;
+MSG_MALE
+Męski
+;
+MSG_FEMALE
+Żeński
+;
+MSG_RATE
+_Tempo
+;
+MSG_PITCH
+_Wysokość
+;
+MSG_NATURAL
+Natu_ralna
+;
+MSG_VOLUME
+Głoś_ność
+;
+MSG_EFFECT
+_Efekt
+;
+MSG_EFFECT_NONE
+Brak
+;
+MSG_SOUND_GROUP
+Dźwięk
+;
+MSG_AHI_UNIT
+Jednostka _AHI
+;
+MSG_FACTORY
+_Programy z głosem fabrycznym używają tego
+;
+MSG_TEST_GROUP
+Próba
+;
+MSG_TEST
+_Odsłuchaj
+;
+MSG_STOP
+_Stop
+;
+MSG_LOG_GROUP
+Dziennik debugowania
+;
+MSG_LOG_ON
+Zapisuj _dziennik debugowania
+;
+MSG_LOG_FILE
+P_lik
+;
+MSG_LOG_TEXT
+Także w_ypowiadane teksty
+;
+MSG_SAVE
+Zap_isz
+;
+MSG_USE
+_Użyj
+;
+MSG_CANCEL
+Anuluj
+;
+MSG_MENU_PROJECT
+Projekt
+;
+MSG_MENU_ABOUT
+O programie...
+;
+MSG_MENU_ABOUT_MUI
+O MUI...
+;
+MSG_MENU_QUIT
+Zakończ
+;
+MSG_MENU_EDIT
+Edycja
+;
+MSG_MENU_DEFAULTS
+Ustawienia domyślne
+;
+MSG_MENU_LAST_SAVED
+Ostatnio zapisane
+;
+MSG_MENU_RESTORE
+Przywróć
+;
+MSG_ABOUT
+BackToSay %s\n\nWolna synteza mowy dla Amigi, oparta na espeak-ng.\nGPL-3.0-or-later: zobacz dokumentację.
+;
+MSG_OK
+_OK
+;
+MSG_NO_MUI
+Ustawienia BackToSay wymagają MUI (lub Zune).\n\nBez MUI zmień ręcznie plik tekstowy\nENV:BackToSay/BackToSay.prefs,\noraz ENVARC:BackToSay/BackToSay.prefs,\naby zmiana przetrwała ponowne uruchomienie.
+;
+MSG_NO_NARRATOR
+Nie można otworzyć narrator.device (błąd %ld).
+;
+MSG_NO_TRANSLATOR
+Nie można otworzyć translator.library.
+;
+MSG_CANT_SAY
+Tego tekstu nie można wypowiedzieć (błąd %ld).
+;
+MSG_CANT_WRITE
+Nie można zapisać ustawień do\n%s
+;
+MSG_HELP_LANGUAGE
+Inne języki przyjdą z pakietami językowymi.
+;
+MSG_HELP_EFFECT
+Efekty przyjdą w późniejszej wersji.
+;
+MSG_HELP_NATURAL
+Własna wysokość głosu, inna dla męskiego i żeńskiego.
+;
+MSG_HELP_VOLUME
+Część głośności, o którą prosi każdy program.
+;
+MSG_HELP_AHI
+Jednostka AHI, do której idzie głos: ustawienia AHI mówią,\njakiej karty dźwiękowej i trybu używa każda jednostka.
+;
+MSG_HELP_FACTORY
+Większość programów nie wybiera głosu: zostawia fabryczne tempo,\nwysokość i płeć narrator.device. Gdy to jest włączone, mówią\ngłosem, tempem i wysokością wybranymi powyżej. Programy, które\nwybierają własny głos, go zachowują.
+;
+MSG_HELP_LOG
+Do zgłaszania błędów. Dziennik zawsze wyłącza się po ponownym\nuruchomieniu, także po Zapisz. Wypowiadane teksty są prywatne:\ndodawaj je tylko, gdy problem ich wymaga.
+;
+MSG_HELP_TEST
+Wypowiada tekst z tymi ustawieniami, przed Użyj lub Zapisz.
+;
+MSG_TEST_TEXT
+Te_kst
+;

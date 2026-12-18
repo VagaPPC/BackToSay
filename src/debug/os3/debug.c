@@ -25,6 +25,7 @@
 #include <proto/intuition.h>
 #include <workbench/startup.h>
 
+#include "../../backtosay/common/backtosay.h"
 #include "../../core/debug_log.h"
 #include "../../version.h"
 
@@ -131,6 +132,22 @@ static int turn_off(void)
     return DeleteFile((CONST_STRPTR)BTS_LOG_VAR) || !is_on();
 }
 
+/* So that the log goes on or off before the next sentence. Only if the
+ * library is in memory: loading it for this would be silly. */
+static void reload(void)
+{
+    struct Library *engine = NULL;
+
+    Forbid();
+    if (FindName(&SysBase->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
+        engine = OpenLibrary((CONST_STRPTR)BTS_LIBRARY, 45);
+    Permit();
+    if (engine != NULL) {
+        bts_call_reload(engine);
+        CloseLibrary(engine);
+    }
+}
+
 static void tell(struct WBStartup *wb, const char *message)
 {
     if (wb == NULL) {
@@ -222,6 +239,7 @@ static LONG run(struct WBStartup *wb)
                      "ENV:BackToSay/Debug cannot be deleted.");
             return RETURN_ERROR;
         }
+        reload();
         tell(wb, "The debug log of BackToSay is off.");
         return RETURN_OK;
     }
@@ -231,6 +249,7 @@ static LONG run(struct WBStartup *wb)
                  "ENV:BackToSay/Debug cannot be written.");
         return RETURN_ERROR;
     }
+    reload();
     to = put(to, end, "The debug log of BackToSay is on.\nIt is written to ");
     to = put(to, end, file);
     to = put(to, end, text ? ",\nwith the texts that are spoken."

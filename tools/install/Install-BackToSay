@@ -72,6 +72,12 @@
     (delete "SYS:Tools/BackToSay-Debug" (optional "force"))
     (delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
     (delete "ENV:BackToSay/Debug" (optional "force"))
+    (delete "SYS:Prefs/BackToSay" (optional "force"))
+    (delete "SYS:Prefs/BackToSay.info" (optional "force"))
+    (run "Delete ENV:BackToSay ENVARC:BackToSay ALL QUIET FORCE >NIL:")
+    (foreach "LOCALE:Catalogs" "#?"
+      (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
+              (optional "force")))
     ; the icon only if it was ours: there was no Say before
     (if (= (exists (tackon #backup "Utilities/Say")) 0)
       (delete "SYS:Utilities/Say.info" (optional "force"))
@@ -176,6 +182,21 @@
   (help @copyfiles-help)
   (source (tackon #files "Tools"))
   (dest "SYS:Tools")
+  (all)
+  (nogauge))
+(copyfiles
+  (prompt "Installing the BackToSay preferences")
+  (help @copyfiles-help)
+  (source (tackon #files "Prefs"))
+  (dest "SYS:Prefs")
+  (all)
+  (nogauge))
+; the translations of the preferences; English is built in
+(copyfiles
+  (prompt "Installing the translations of the preferences")
+  (help @copyfiles-help)
+  (source (tackon #files "Catalogs"))
+  (dest "LOCALE:Catalogs")
   (all)
   (nogauge))
 (complete 100)

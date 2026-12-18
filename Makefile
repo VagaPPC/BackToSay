@@ -268,7 +268,7 @@ $(B)/bts_build.h: FORCE
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
 MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
-LIBRARY := os3/library common/queue common/speak common/play common/events common/log
+LIBRARY := os3/library common/queue common/speak common/play common/events common/log common/settings
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
 	@mkdir -p $$(@D)
@@ -292,7 +292,23 @@ $(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Make
 # BackToSay-Debug: turns the debug log on and off (src/core/debug_log.h).
 $(B)/os3/BackToSay-Debug: src/debug/os3/debug.c src/core/debug_log.h src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
-MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/BackToSay-Debug $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+# The BackToSay preferences: MUI, with the C library of the compiler, since
+# it is a program like any other (src/prefs/common/prefs.c). Its strings come
+# from src/prefs/catalogs; -Wno-int-conversion because the MUI macros put
+# pointers in tag lists, -Wno-pointer-sign because its names are STRPTR.
+CATCOMP := python3 tools/catalogs/catcomp.py
+PREFS_CD := src/prefs/catalogs/BackToSay.cd
+PREFS_LANGUAGES := $(basename $(notdir $(wildcard src/prefs/catalogs/*.ct)))
+$(B)/prefs/prefs_strings.h: $(PREFS_CD) tools/catalogs/catcomp.py
+	@mkdir -p $(@D)
+	$(Q)$(CATCOMP) header $< $@
+$(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) tools/catalogs/catcomp.py
+	@mkdir -p $(@D)
+	$(Q)$(CATCOMP) catalog $(PREFS_CD) $< $@
+PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
+$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/narrator_params.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
+MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/BackToSay-Debug $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
@@ -466,7 +482,20 @@ $(B)/vamos/log.ok: $(O)/test_narrator $(B)/os3/BackToSay-Debug $(B)/os3/narrator
 	$(LOGRUN) $< org:narrator.device < /dev/null > $(LOGDIR)/off.out 2> $(LOGDIR)/off.vlog || { tail -n 5 $(LOGDIR)/off.out; exit 1; }
 	test "$$(ls $(LOGDIR)/out)" = "$$(printf 'plain.log\nsmall.log\nsmall.log.old\ntext.log')"
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok
+# The preferences (src/core/prefs.h, NAR-075, NAR-087): read by the worker,
+# with the AHI unit they name. Their effect on the voice is checked by
+# tests/host/test_prefs.c; here what keeps the sound passes the tests.
+PREFDIR = $(B)/vamos/prefs
+$(B)/vamos/prefs.ok: $(O)/test_narrator $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	rm -rf $(PREFDIR) && mkdir -p $(PREFDIR)/env/BackToSay $(PREFDIR)/out
+	printf 'FILE="out:prefs.log"\n' > $(PREFDIR)/env/BackToSay/Debug
+	printf '# test\nVOICE=MALE\nRATE=150\nPITCH=NATURAL\nVOLUME=100\nAHIUNIT=2\nFACTORY=OFF\n' > $(PREFDIR)/env/BackToSay/BackToSay.prefs
+	timeout 300 $(VAMOS_TASKS) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -V envvol:$(PREFDIR)/env -a ENV:envvol: -V out:$(PREFDIR)/out -- $< org:narrator.device < /dev/null > $(PREFDIR)/test.out 2> $(PREFDIR)/test.vlog || { tail -n 5 $(PREFDIR)/test.out; exit 1; }
+	grep -qF 'preferences: voice male, rate 150, pitch 0 (natural), volume 100%, AHI unit 2, factory requests keep their own values' $(PREFDIR)/out/prefs.log
+	grep -qF 'opened, unit 2,' $(PREFDIR)/out/prefs.log
+	! grep -F 'unit 0,' $(PREFDIR)/out/prefs.log
+	touch $@
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok
 	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
@@ -579,6 +608,9 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
 	mkdir -p $(DIST)/BackToSay/Files/Tools
 	cp $(B)/os3/BackToSay-Debug $(DIST)/BackToSay/Files/Tools/
+	mkdir -p $(DIST)/BackToSay/Files/Prefs
+	cp $(B)/os3/BackToSay $(DIST)/BackToSay/Files/Prefs/
+	cp -r $(B)/prefs/Catalogs $(DIST)/BackToSay/Files/
 	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay

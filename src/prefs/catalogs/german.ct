@@ -1,0 +1,162 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+## version $VER: BackToSay.catalog 45.0 (18.12.2026)
+## codeset 4
+## language german
+; Draft translation, to be reviewed by a native speaker.
+; Based on the English of BackToSay.cd of 18.12.2026.
+;
+MSG_DESCRIPTION
+Die Stimme von BackToSay
+;
+MSG_WINDOW_TITLE
+BackToSay-Einstellungen
+;
+MSG_VOICE_GROUP
+Stimme
+;
+MSG_LANGUAGE
+_Sprache
+;
+MSG_LANGUAGE_ENGLISH
+Englisch
+;
+MSG_VOICE
+Sti_mme
+;
+MSG_MALE
+Männlich
+;
+MSG_FEMALE
+Weiblich
+;
+MSG_RATE
+_Tempo
+;
+MSG_PITCH
+_Höhe
+;
+MSG_NATURAL
+_Natürlich
+;
+MSG_VOLUME
+_Lautstärke
+;
+MSG_EFFECT
+_Effekt
+;
+MSG_EFFECT_NONE
+Keiner
+;
+MSG_SOUND_GROUP
+Klang
+;
+MSG_AHI_UNIT
+_AHI-Einheit
+;
+MSG_FACTORY
+Programme mit der _Werksstimme nutzen diese
+;
+MSG_TEST_GROUP
+Test
+;
+MSG_TEST
+Pr_obehören
+;
+MSG_STOP
+Sto_pp
+;
+MSG_LOG_GROUP
+Debug-Protokoll
+;
+MSG_LOG_ON
+De_bug-Protokoll schreiben
+;
+MSG_LOG_FILE
+_Datei
+;
+MSG_LOG_TEXT
+Auch die _gesprochenen Texte
+;
+MSG_SAVE
+Spe_ichern
+;
+MSG_USE
+Ben_utzen
+;
+MSG_CANCEL
+Abb_rechen
+;
+MSG_MENU_PROJECT
+Projekt
+;
+MSG_MENU_ABOUT
+Über...
+;
+MSG_MENU_ABOUT_MUI
+Über MUI...
+;
+MSG_MENU_QUIT
+Beenden
+;
+MSG_MENU_EDIT
+Bearbeiten
+;
+MSG_MENU_DEFAULTS
+Voreinstellungen
+;
+MSG_MENU_LAST_SAVED
+Zuletzt gespeichert
+;
+MSG_MENU_RESTORE
+Wiederherstellen
+;
+MSG_ABOUT
+BackToSay %s\n\nFreie Sprachausgabe für den Amiga, auf Basis von espeak-ng.\nGPL-3.0-or-later: siehe die Dokumentation.
+;
+MSG_OK
+_OK
+;
+MSG_NO_MUI
+Die BackToSay-Einstellungen brauchen MUI (oder Zune).\n\nOhne MUI ändern Sie die Textdatei\nENV:BackToSay/BackToSay.prefs von Hand,\nund ENVARC:BackToSay/BackToSay.prefs,\ndamit die Änderung einen Neustart überdauert.
+;
+MSG_NO_NARRATOR
+narrator.device lässt sich nicht öffnen (Fehler %ld).
+;
+MSG_NO_TRANSLATOR
+translator.library lässt sich nicht öffnen.
+;
+MSG_CANT_SAY
+Dieser Text kann nicht gesprochen werden (Fehler %ld).
+;
+MSG_CANT_WRITE
+Die Einstellungen können nicht geschrieben werden nach\n%s
+;
+MSG_HELP_LANGUAGE
+Weitere Sprachen kommen mit den Sprachpaketen.
+;
+MSG_HELP_EFFECT
+Die Effekte kommen in einer späteren Version.
+;
+MSG_HELP_NATURAL
+Die eigene Tonhöhe der Stimme, anders für männlich und weiblich.
+;
+MSG_HELP_VOLUME
+Ein Anteil der Lautstärke, die jedes Programm verlangt.
+;
+MSG_HELP_AHI
+Die AHI-Einheit, zu der die Stimme geht: die AHI-Einstellungen\nsagen, welche Soundkarte und welchen Modus jede Einheit nutzt.
+;
+MSG_HELP_FACTORY
+Die meisten Programme wählen keine Stimme: sie behalten Tempo,\nHöhe und Geschlecht ab Werk von narrator.device. Ist dies an,\nsprechen sie mit Stimme, Tempo und Höhe von oben. Programme,\ndie ihre eigene Stimme wählen, behalten sie.
+;
+MSG_HELP_LOG
+Für Fehlerberichte. Das Protokoll ist nach einem Neustart immer\naus, auch nach Speichern. Die gesprochenen Texte sind privat:\nnur hinzufügen, wenn das Problem sie braucht.
+;
+MSG_HELP_TEST
+Spricht den Text mit diesen Einstellungen, vor Benutzen oder Speichern.
+;
+MSG_TEST_TEXT
+Te_xt
+;

@@ -1,0 +1,163 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+## version $VER: BackToSay.catalog 45.0 (18.12.2026)
+## codeset 10
+## language greek
+; Draft translation, to be reviewed by a native speaker.
+; Based on the English of BackToSay.cd of 18.12.2026.
+; No "_" keys on Greek words: MUI keys are the Latin letters of the keyboard.
+;
+MSG_DESCRIPTION
+Η φωνή του BackToSay
+;
+MSG_WINDOW_TITLE
+Προτιμήσεις BackToSay
+;
+MSG_VOICE_GROUP
+Φωνή
+;
+MSG_LANGUAGE
+Γλώσσα
+;
+MSG_LANGUAGE_ENGLISH
+Αγγλικά
+;
+MSG_VOICE
+Φωνή
+;
+MSG_MALE
+Ανδρική
+;
+MSG_FEMALE
+Γυναικεία
+;
+MSG_RATE
+Ταχύτητα
+;
+MSG_PITCH
+Τονικό ύψος
+;
+MSG_NATURAL
+Φυσικό
+;
+MSG_VOLUME
+Ένταση
+;
+MSG_EFFECT
+Εφέ
+;
+MSG_EFFECT_NONE
+Κανένα
+;
+MSG_SOUND_GROUP
+Ήχος
+;
+MSG_AHI_UNIT
+Μονάδα _AHI
+;
+MSG_FACTORY
+Τα προγράμματα με την εργοστασιακή φωνή χρησιμοποιούν αυτήν
+;
+MSG_TEST_GROUP
+Δοκιμή
+;
+MSG_TEST
+Δοκιμή
+;
+MSG_STOP
+Διακοπή
+;
+MSG_LOG_GROUP
+Αρχείο αποσφαλμάτωσης
+;
+MSG_LOG_ON
+Εγγραφή αρχείου αποσφαλμάτωσης
+;
+MSG_LOG_FILE
+Αρχείο
+;
+MSG_LOG_TEXT
+Και τα κείμενα που ειπώθηκαν
+;
+MSG_SAVE
+Αποθήκευση
+;
+MSG_USE
+Χρήση
+;
+MSG_CANCEL
+Άκυρο
+;
+MSG_MENU_PROJECT
+Έργο
+;
+MSG_MENU_ABOUT
+Σχετικά...
+;
+MSG_MENU_ABOUT_MUI
+Σχετικά με το MUI...
+;
+MSG_MENU_QUIT
+Έξοδος
+;
+MSG_MENU_EDIT
+Επεξεργασία
+;
+MSG_MENU_DEFAULTS
+Προεπιλογές
+;
+MSG_MENU_LAST_SAVED
+Τελευταίες αποθηκευμένες
+;
+MSG_MENU_RESTORE
+Επαναφορά
+;
+MSG_ABOUT
+BackToSay %s\n\nΕλεύθερη σύνθεση φωνής για το Amiga, βασισμένη στο espeak-ng.\nGPL-3.0-or-later: δείτε την τεκμηρίωση.
+;
+MSG_OK
+_OK
+;
+MSG_NO_MUI
+Οι προτιμήσεις του BackToSay χρειάζονται το MUI (ή το Zune).\n\nΧωρίς MUI, αλλάξτε με το χέρι το αρχείο κειμένου\nENV:BackToSay/BackToSay.prefs,\nκαι το ENVARC:BackToSay/BackToSay.prefs\nγια να μείνει η αλλαγή μετά από επανεκκίνηση.
+;
+MSG_NO_NARRATOR
+Δεν ανοίγει το narrator.device (σφάλμα %ld).
+;
+MSG_NO_TRANSLATOR
+Δεν ανοίγει το translator.library.
+;
+MSG_CANT_SAY
+Αυτό το κείμενο δεν μπορεί να ειπωθεί (σφάλμα %ld).
+;
+MSG_CANT_WRITE
+Οι προτιμήσεις δεν γράφονται στο\n%s
+;
+MSG_HELP_LANGUAGE
+Οι άλλες γλώσσες έρχονται με τα πακέτα γλωσσών.
+;
+MSG_HELP_EFFECT
+Τα εφέ έρχονται σε επόμενη έκδοση.
+;
+MSG_HELP_NATURAL
+Το δικό της ύψος της φωνής, άλλο για ανδρική και γυναικεία.
+;
+MSG_HELP_VOLUME
+Ένα μέρος της έντασης που ζητά κάθε πρόγραμμα.
+;
+MSG_HELP_AHI
+Η μονάδα AHI όπου πηγαίνει η φωνή: οι προτιμήσεις του AHI λένε\nποια κάρτα ήχου και ποιον τρόπο χρησιμοποιεί κάθε μονάδα.
+;
+MSG_HELP_FACTORY
+Τα περισσότερα προγράμματα δεν διαλέγουν φωνή: κρατούν την\nεργοστασιακή ταχύτητα, ύψος και φύλο του narrator.device. Με αυτό\nενεργό, μιλούν με τη φωνή, την ταχύτητα και το ύψος από πάνω. Τα\nπρογράμματα που διαλέγουν δική τους φωνή την κρατούν.
+;
+MSG_HELP_LOG
+Για αναφορές σφαλμάτων. Το αρχείο σβήνει πάντα μετά από\nεπανεκκίνηση, ακόμη και μετά την Αποθήκευση. Τα κείμενα είναι\nιδιωτικά: προσθέστε τα μόνο όταν το πρόβλημα τα χρειάζεται.
+;
+MSG_HELP_TEST
+Λέει το κείμενο με αυτές τις ρυθμίσεις, πριν από Χρήση ή Αποθήκευση.
+;
+MSG_TEST_TEXT
+Κείμενο
+;

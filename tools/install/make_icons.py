@@ -10,6 +10,7 @@
 #                            DIR/BackToSay/Install-BackToSay.info,
 #                            DIR/BackToSay/Files/Utilities/Say.info and
 #                            DIR/BackToSay/Files/Tools/BackToSay-Debug.info
+#                            DIR/BackToSay/Files/Prefs/BackToSay.info
 #
 # The installer's icon is Install-template.info, the one of the owner's
 # ng-nfs-handler, with our tooltypes in place of its own.
@@ -159,6 +160,10 @@ def main():
         f.write(icon(WBTOOL, tooltypes=("FILE=RAM:BackToSay.log",
                                         "SIZE=262144", "(TEXT)"),
                      stack=8192))
+    # MUI wants a larger stack than a command
+    prefs = os.path.join(top, "BackToSay", "Files", "Prefs", "BackToSay.info")
+    with open(prefs, "wb") as f:
+        f.write(icon(WBTOOL, stack=16384))
 
 
 if __name__ == "__main__":

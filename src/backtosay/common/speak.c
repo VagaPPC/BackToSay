@@ -196,8 +196,8 @@ static LONG read_request(struct job *job)
         r.frication = io->AFbias;
     }
     error = bts_check_request(&r);
-    if (error == 0)
-        bts_convert_request(&r, &job->voice);
+    if (error == 0) /* NAR-075, NAR-087 */
+        bts_prefs_convert(&prefs, &r, &job->voice);
     if (log_enabled) {
         char fields[300];
 
@@ -361,7 +361,7 @@ static void make_piece(struct job *job)
         }
         return;
     }
-    if (!play_open())
+    if (!play_open(prefs.ahi_unit))
         job->error = ND_NoAudLib;
     else if (!use_voice(&job->voice))
         job->error = ND_NoMem;
@@ -443,6 +443,7 @@ static LONG prepare(void)
     if (!bts_libc_open() || !play_start())
         return ND_NoMem;
     log_start();
+    settings_start();
     if (espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, BUFFER_MS, DATA,
                           espeakINITIALIZE_DONT_EXIT) <= 0) {
         LOG("espeak-ng cannot start: no data in " DATA " or no memory");
@@ -473,7 +474,7 @@ static void serve(void)
         struct job *job;
 
         got |= SetSignal(0, signals);
-        log_check();
+        settings_check();
         translate_all();
         attend(0);
         job = work();

@@ -1,0 +1,161 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; The strings of the BackToSay preferences program, in English. A new
+; string goes at the end with a new id: never renumber. The translations
+; are in <language>.ct next to this file; built by tools/catalogs/catcomp.py.
+; '_' marks the key of a control.
+;
+MSG_DESCRIPTION (1//)
+The voice of BackToSay
+;
+MSG_WINDOW_TITLE (2//)
+BackToSay preferences
+;
+MSG_VOICE_GROUP (3//)
+Voice
+;
+MSG_LANGUAGE (4//)
+_Language
+;
+MSG_LANGUAGE_ENGLISH (5//)
+English
+;
+MSG_VOICE (6//)
+_Voice
+;
+MSG_MALE (7//)
+Male
+;
+MSG_FEMALE (8//)
+Female
+;
+MSG_RATE (9//)
+_Rate
+;
+MSG_PITCH (10//)
+_Pitch
+;
+MSG_NATURAL (11//)
+Its o_wn
+;
+MSG_VOLUME (12//)
+Volu_me
+;
+MSG_EFFECT (13//)
+_Effect
+;
+MSG_EFFECT_NONE (14//)
+None
+;
+MSG_SOUND_GROUP (15//)
+Sound
+;
+MSG_AHI_UNIT (16//)
+_AHI unit
+;
+MSG_FACTORY (17//)
+Programs with the _factory voice use this one
+;
+MSG_TEST_GROUP (18//)
+Test
+;
+MSG_TEST (19//)
+_Test
+;
+MSG_STOP (20//)
+St_op
+;
+MSG_LOG_GROUP (21//)
+Debug log
+;
+MSG_LOG_ON (22//)
+Write the de_bug log
+;
+MSG_LOG_FILE (23//)
+F_ile
+;
+MSG_LOG_TEXT (24//)
+Also the spo_ken texts
+;
+MSG_SAVE (25//)
+_Save
+;
+MSG_USE (26//)
+_Use
+;
+MSG_CANCEL (27//)
+_Cancel
+;
+MSG_MENU_PROJECT (28//)
+Project
+;
+MSG_MENU_ABOUT (29//)
+About...
+;
+MSG_MENU_ABOUT_MUI (30//)
+About MUI...
+;
+MSG_MENU_QUIT (31//)
+Quit
+;
+MSG_MENU_EDIT (32//)
+Edit
+;
+MSG_MENU_DEFAULTS (33//)
+Reset to defaults
+;
+MSG_MENU_LAST_SAVED (34//)
+Last saved
+;
+MSG_MENU_RESTORE (35//)
+Restore
+;
+MSG_ABOUT (36//)
+BackToSay %s\n\nFree speech for the Amiga, built on espeak-ng.\nGPL-3.0-or-later: see the documentation.
+;
+MSG_OK (37//)
+_OK
+;
+MSG_NO_MUI (38//)
+The BackToSay preferences need MUI (or Zune).\n\nWithout MUI, change the text file\nENV:BackToSay/BackToSay.prefs by hand,\nand ENVARC:BackToSay/BackToSay.prefs\nto keep the change after a restart.
+;
+MSG_NO_NARRATOR (39//)
+narrator.device cannot be opened (error %ld).
+;
+MSG_NO_TRANSLATOR (40//)
+translator.library cannot be opened.
+;
+MSG_CANT_SAY (41//)
+This text cannot be spoken (error %ld).
+;
+MSG_CANT_WRITE (42//)
+The preferences cannot be written to\n%s
+;
+MSG_HELP_LANGUAGE (43//)
+Other languages come with the language packs.
+;
+MSG_HELP_EFFECT (44//)
+The effects come in a later version.
+;
+MSG_HELP_NATURAL (45//)
+The voice's own pitch, not the same for male and female.
+;
+MSG_HELP_VOLUME (46//)
+A share of the volume each program asks for.
+;
+MSG_HELP_AHI (47//)
+The AHI unit the voice goes to: the AHI preferences say\nwhich sound card and mode each unit uses.
+;
+MSG_HELP_FACTORY (48//)
+Most programs never choose a voice: they keep the factory\nrate, pitch and sex of narrator.device. With this on, they\nspeak with the voice, rate and pitch above. Programs that\nchoose their own voice keep it.
+;
+MSG_HELP_LOG (49//)
+For bug reports. The log is always off again after a restart,\neven after Save. The spoken texts are private: only add them\nwhen the problem needs them.
+;
+MSG_HELP_TEST (50//)
+Speaks the text with these settings, before Use or Save.
+;
+MSG_TEST_TEXT (51//)
+Te_xt
+;

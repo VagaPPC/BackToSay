@@ -190,10 +190,19 @@ static void lib_log(register struct bts_base *base __asm("a6"),
     Permit();
 }
 
+static void lib_reload(register struct bts_base *base __asm("a6"))
+{
+    Forbid();
+    base->reload = 1;
+    if (base->worker != NULL)
+        Signal(&base->worker->pr_Task, BTS_WAKE);
+    Permit();
+}
+
 static const APTR functions[] = {
     (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
     (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
-    (APTR)lib_log, (APTR)-1
+    (APTR)lib_log, (APTR)lib_reload, (APTR)-1
 };
 
 const APTR init_table[] = {
