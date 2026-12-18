@@ -1,0 +1,174 @@
+; BackToSay - free speech stack for Amiga systems
+; SPDX-License-Identifier: GPL-3.0-or-later
+;
+; Install-BackToSay: the minimal installer of the beta, for the Commodore
+; Installer 43. It puts our narrator.device, translator.library and Say in
+; the places of the originals, keeps the originals the first time, and can
+; put them back. Made into the archive by "make dist", which writes the
+; version below.
+
+(set @app-name "BackToSay")
+(set #version "@VERSION@")
+(set #backup "SYS:Storage/BackToSay-originals")
+(set #files "Files")
+
+(set #intro
+  (cat "BackToSay " #version " (beta)\n\n"
+       "A free narrator.device, translator.library and Say, built on espeak-ng, "
+       "for programs that speak with the Amiga narrator.\n\n"
+       "Needs a 68020 or better, AmigaOS 3.x and AHI with unit 0 set up."))
+
+(welcome #intro)
+
+; ------------------------------------------------------------- the machine
+
+(set #cpu (run (tackon #files "C/BTSCheck")))
+(if (= #cpu 20)
+  (abort "BackToSay needs a 68020 or better: this Amiga has a 68000 or 68010.")
+)
+(if (< (/ (getversion) 65536) 39)
+  (abort "BackToSay needs AmigaOS 3.0 or newer.")
+)
+(set #fpu (= #cpu 5))
+(if (= (exists "DEVS:ahi.device") 0)
+  (message "AHI is not installed: there is no DEVS:ahi.device.\n\n"
+           "BackToSay speaks through AHI. Install AHI and set up its unit 0 "
+           "with the AHI preferences, then speech will work.")
+)
+
+; --------------------------------------------------------------- the choice
+
+(set #installed (>= (/ (getversion "LIBS:backtosay.library") 65536) 45))
+(set #what
+  (if #installed
+    (askchoice
+      (prompt "BackToSay is already installed. What do you want to do?")
+      (help "Install: replace BackToSay with this version.\n\n"
+            "Uninstall: remove BackToSay and put back the original files "
+            "that the first installation kept in " #backup ".")
+      (choices "Install this version" "Uninstall BackToSay")
+      (default 0))
+    0))
+
+; ---------------------------------------------------------------- uninstall
+
+(procedure P_restore #dir #name
+  (if (exists (tackon (tackon #backup #dir) #name))
+    (copyfiles
+      (source (tackon #backup #dir))
+      (dest #dest)
+      (choices #name)
+      (nogauge))
+  )
+)
+
+(if (= #what 1)
+  (
+    (working "Removing BackToSay")
+    (delete "DEVS:narrator.device" (optional "force"))
+    (delete "LIBS:translator.library" (optional "force"))
+    (delete "LIBS:backtosay.library" (optional "force"))
+    (delete "SYS:Utilities/Say" (optional "force"))
+    ; the icon only if it was ours: there was no Say before
+    (if (= (exists (tackon #backup "Utilities/Say")) 0)
+      (delete "SYS:Utilities/Say.info" (optional "force"))
+    )
+    (run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
+    (set #dest "DEVS:") (P_restore "Devs" "narrator.device")
+    (set #dest "LIBS:") (P_restore "Libs" "translator.library")
+    (set #dest "SYS:Utilities") (P_restore "Utilities" "Say")
+    (if (exists #backup)
+      (run (cat "Delete \"" #backup "\" ALL QUIET FORCE >NIL:"))
+    )
+    (exit "BackToSay is removed, and the original files are back where they "
+          "were. Restart the Amiga, so that no BackToSay is left in memory."
+          (quiet))
+  )
+)
+
+; ------------------------------------------------------------------ install
+
+; The originals only the first time: later the files in place are ours.
+(procedure P_keep #dir #from #name
+  (if (AND (exists (tackon #from #name))
+           (AND (< (/ (getversion (tackon #from #name)) 65536) 45)
+                (= (exists (tackon (tackon #backup #dir) #name)) 0)))
+    (
+      (makedir (tackon #backup #dir) (infos))
+      (copyfiles
+        (source #from)
+        (dest (tackon #backup #dir))
+        (choices #name)
+        (nogauge))
+    )
+  )
+)
+
+(working "Keeping the original files")
+(if (= (exists "SYS:Storage") 0) (makedir "SYS:Storage"))
+(if (= (exists #backup) 0) (makedir #backup))
+(P_keep "Devs" "DEVS:" "narrator.device")
+(P_keep "Libs" "LIBS:" "translator.library")
+(P_keep "Utilities" "SYS:Utilities" "Say")
+(complete 20)
+
+(copylib
+  (prompt "Installing narrator.device")
+  (help @copylib-help)
+  (source (tackon #files "Devs/narrator.device"))
+  (dest "DEVS:")
+  (confirm "expert"))
+(copylib
+  (prompt "Installing translator.library")
+  (help @copylib-help)
+  (source (tackon #files "Libs/translator.library"))
+  (dest "LIBS:")
+  (confirm "expert"))
+(complete 40)
+(copylib
+  (prompt (if #fpu
+            "Installing backtosay.library, the engine, for an FPU"
+            "Installing backtosay.library, the engine, without an FPU"))
+  (help @copylib-help)
+  (source (tackon #files (if #fpu "LibsFPU/backtosay.library"
+                                  "Libs/backtosay.library")))
+  (dest "LIBS:")
+  (confirm "expert"))
+(complete 50)
+(working "Installing the English voice data")
+(run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
+(copyfiles
+  (source (tackon #files "Libs/BackToSay"))
+  (dest "LIBS:BackToSay")
+  (all))
+(complete 90)
+(copyfiles
+  (prompt "Installing Say")
+  (help @copyfiles-help)
+  (source (tackon #files "Utilities"))
+  (dest "SYS:Utilities")
+  (choices "Say")
+  (nogauge))
+; an icon, to start it from Workbench, unless there is one
+(if (= (exists "SYS:Utilities/Say.info") 0)
+  (copyfiles
+    (source (tackon #files "Utilities"))
+    (dest "SYS:Utilities")
+    (choices "Say.info")
+    (nogauge))
+)
+(complete 100)
+
+; The old narrator.device may still be in memory: then the greeting comes
+; from it, and a restart is needed anyway.
+(run "Avail >NIL: FLUSH")
+(if (exists "DEVS:ahi.device")
+  (run "SYS:Utilities/Say BackToSay is installed.")
+)
+
+(exit (cat "BackToSay " #version " is installed.\n\n"
+           "Restart the Amiga before you use it, so that no old narrator.device "
+           "or translator.library is left in memory.\n\n"
+           "To remove it, start this installer again and choose Uninstall: "
+           "the original files are kept in " #backup ".")
+      (quiet))

@@ -15,6 +15,7 @@
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
 #   make bench        prepare the measuring kit for Amiberry and real machines
+#   make dist         archive for testers (Linux only); make dist-src: sources
 #   make clean
 #
 # Settings for this computer (paths, number of jobs) go in local.mk, which
@@ -104,7 +105,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit test-vamos-device check-data oracle timing os3 os3-all bench data-host data-os3 clean source need-68k \
+        test-vamos test-vamos-unit test-vamos-device check-data oracle timing os3 os3-all bench dist dist-src data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -284,6 +285,9 @@ $(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
 $(B)/os3/Say: src/say/os3/start.c src/say/common/say.c $(wildcard src/say/common/*.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+# BTSCheck: for the installer, what the processor has.
+$(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
 MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
@@ -527,6 +531,40 @@ bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_
 	cp $(TEXTS:%=tests/texts/%.txt) $(KIT)/texts/
 	cp $(B)/os3/cpuspeed tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
 	@du -sh $(KIT); echo "On the Amiga: CD to this drawer, then Execute RunBench (or RunBenchFPU)"
+
+# ---------------------------------------------------------------- dist ----
+# The archive for testers. Only from a tree with nothing left to commit, except
+# logs/; DIRTY=1 builds it anyway, as a trial. dist-src: the sources of the
+# same commit with espeak-ng (GPL), apart, for whoever asks until they are on
+# GitHub.
+VERSION := $(shell sed -n 's/^\#define BTS_VERSION \([0-9]*\)$$/\1/p' src/version.h).$(shell sed -n 's/^\#define BTS_REVISION \([0-9]*\)$$/\1/p' src/version.h)
+DIST := $(B)/dist
+dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
+	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
+	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
+	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
+	rm -rf $(DIST) && mkdir -p $(DIST)/BackToSay/Files/Devs $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data $(DIST)/BackToSay/Files/LibsFPU $(DIST)/BackToSay/Files/Utilities $(DIST)/BackToSay/Files/C
+	cp $(B)/os3/narrator.device $(DIST)/BackToSay/Files/Devs/
+	cp $(B)/os3/translator.library $(B)/os3/O2-soft/backtosay.library $(DIST)/BackToSay/Files/Libs/
+	cp $(B)/os3/O2-fpu/backtosay.library $(DIST)/BackToSay/Files/LibsFPU/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
+	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
+	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/
+	cp COPYING $(DIST)/BackToSay/
+	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay
+	sed 's|@VERSION@|$(VERSION) build $(lastword $(subst build, ,$(NAME)))|g' tools/install/ReadMe.txt > $(DIST)/BackToSay/ReadMe.txt
+	python3 tools/install/make_icons.py $(DIST)
+	! grep -rn '@[A-Z]*@' $(DIST)/BackToSay/Install-BackToSay $(DIST)/BackToSay/ReadMe.txt
+	cd $(DIST) && lha aq BackToSay_$(NAME).lha BackToSay.info BackToSay
+	@ls -l $(DIST)/*.lha | awk '{print $$5, $$NF}'
+dist-src:
+	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist-src: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
+	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
+	mkdir -p $(DIST)
+	git archive --format=tar --prefix=BackToSay-$(NAME)/ HEAD > $(DIST)/src.tar
+	git -C third_party/espeak-ng archive --format=tar --prefix=BackToSay-$(NAME)/third_party/espeak-ng/ HEAD > $(DIST)/espeak.tar
+	tar --concatenate -f $(DIST)/src.tar $(DIST)/espeak.tar && xz -9 -c $(DIST)/src.tar > $(DIST)/BackToSay_$(NAME)-src.tar.xz && rm $(DIST)/src.tar $(DIST)/espeak.tar
+	@ls -l $(DIST)/*-src.tar.xz | awk '{print $$5, $$NF}'
 
 clean:
 	rm -rf $(B)
