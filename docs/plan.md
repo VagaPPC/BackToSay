@@ -110,7 +110,41 @@ in ENV:BackToSay/ (ENVARC: copy).
    5. Say for the Shell: original options and pipe. It replaces the original
       in SYS:Utilities, whose windows come back with the GUI of Phase 3;
    6. minimal installer (backup, uninstall), tests on real machines.
-3. translator Devitt/new functions, SPEAK:, languages, MUI GUIs.
+3. translator Devitt/new functions, SPEAK:, languages, MUI GUIs. Steps
+   (approved 2026-12-18), one beta for the testers at the end:
+   0. debug log, first, so that the owner uses it in every step: the
+      BackToSay-Debug icon in the drawer turns it on and off with a double
+      click (ENV:BackToSay/ only: off again after a restart; off by
+      default); its tooltypes say the file (default RAM:BackToSay.log) and whether
+      the spoken texts go in it (TEXT, off by default, they are private).
+      narrator.device, translator.library, backtosay.library and Say follow
+      it. In the log: versions, CPU, FPU, OS, AHI, free memory; every open,
+      close and request with its fields and answer; every error with its
+      reason; AHI, voice data and memory failures; holes in the sound and
+      the speed measured. Kept in memory and written to disk in the pauses
+      between sentences at low priority, so that it never changes the
+      timing of the speech; limited in size;
+   1. language packs: Italian, French, German, Spanish, Greek, Polish, with
+      big-endian data and the fallback to English; memory and speed of each
+      language measured on the Vampire; a test text for each language
+      (numbers, dates, accents) for the owner to hear;
+   2. narrator.device unit 1: text and language (contract, section 10);
+   3. translator.library: the interface of Devitt's 42.4/43.1 (Translate,
+      TranslateAs, LoadAccent, SetAccent, accent names, ENV:Sys/Translator.prefs,
+      the in-text accent commands), from its documentation only (Aminet
+      util/libs/translator42.lha and Tran43pch.lha), and our new functions
+      after the last slot; the character tables (Latin-1, Latin-2, Greek,
+      Cyrillic, UTF-8);
+   4. Say: LANG=, VOICE=, CHARSET=, the order in which the language is
+      chosen, cautious detection, Ctrl-C;
+   5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit;
+   6. effects: Robot first, then the others, measured, with the warning on
+      slow CPUs;
+   7. BackToSay preferences in MUI (Zune too), ENV:/ENVARC:, Locale
+      catalogs;
+   8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO;
+   9. installer: language packs, MUI check, SPEAK: mount, the debug icon.
+   Then the owner's test on the Vampire, and the beta goes to the testers.
 4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
 
 After 1.0: Piper/Wyoming plugin, Russian, AMMX on 68080, singing mode
