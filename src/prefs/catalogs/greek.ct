@@ -161,3 +161,36 @@ MSG_HELP_TEST
 MSG_TEST_TEXT
 Κείμενο
 ;
+MSG_SYSTEM_LANGUAGE
+Γλώσσα συστήματος
+;
+MSG_ENTRY_MALE
+%s, ανδρική
+;
+MSG_ENTRY_FEMALE
+%s, γυναικεία
+;
+MSG_LANG_EN
+Αγγλικά
+;
+MSG_LANG_IT
+Ιταλικά
+;
+MSG_LANG_FR
+Γαλλικά
+;
+MSG_LANG_DE
+Γερμανικά
+;
+MSG_LANG_ES
+Ισπανικά
+;
+MSG_LANG_EL
+Ελληνικά
+;
+MSG_LANG_PL
+Πολωνικά
+;
+MSG_HELP_VOICE
+Κάθε φωνή κρατά τη δική της ταχύτητα και ύψος. Η γλώσσα συστήματος\nείναι η πρώτη γλώσσα των προτιμήσεων Locale που μιλά το BackToSay,\nτα αγγλικά αν δεν υπάρχει καμία. Οι άλλες γλώσσες έρχονται\nμε τα πακέτα τους.
+;

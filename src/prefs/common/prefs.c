@@ -18,6 +18,7 @@
  * Test writes ENV: as Use does and Cancel puts back what was there. Without
  * MUI the program says where the file is. */
 #include <devices/narrator.h>
+#include <devices/narrator_bts.h>
 #include <dos/dos.h>
 #include <exec/execbase.h>
 #include <intuition/intuition.h>
@@ -40,13 +41,13 @@
 #else
 #include <proto/muimaster_lib.h>
 #endif
-#include <proto/translator.h>
 
 #include <stdio.h>
 #include <string.h>
 
 #include "backtosay.h"
 #include "debug_log.h"
+#include "languages.h"
 #include "prefs.h"
 #include "prefs_strings.h"
 #include "version.h"
@@ -64,15 +65,15 @@ unsigned long __stack = 16384;
 
 struct IntuitionBase *IntuitionBase;
 struct LocaleBase *LocaleBase;
-struct Library *MUIMasterBase, *TranslatorBase;
+struct Library *MUIMasterBase;
 
 #define PREFS_DIR "ENV:BackToSay"
 #define SAVED_DIR "ENVARC:BackToSay"
-#define TEST_ROOM 200
-#define PHONEMES_ROOM 2000
+#define TEST_ROOM 400
 
 enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_ABOUT,
-       ID_ABOUT_MUI, ID_DEFAULTS, ID_LAST_SAVED, ID_RESTORE, ID_QUIT };
+       ID_ABOUT_MUI, ID_DEFAULTS, ID_LAST_SAVED, ID_RESTORE, ID_QUIT,
+       ID_VOICE };
 
 static struct Catalog *catalog;
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
@@ -83,9 +84,19 @@ static char before[BTS_PREFS_ROOM];
 static int had_file, tested;
 
 static struct MsgPort *port;
-static struct narrator_rb *speech;
+static struct bts_narrator_rb *speech;
 static int speaking, narrator_open;
-static char phonemes[PHONEMES_ROOM];
+
+/* Every voice, as the window shows them: the sliders show one of them,
+ * current; the cycle lists the system voices and those of the languages
+ * with a pack. */
+static struct bts_prefs edit;
+static int current;
+static int listed[BTS_VOICES], entries;
+static char entry_text[BTS_VOICES][48];
+static const char *entry[BTS_VOICES + 1];
+static int system_language = -1;
+static char sample[TEST_ROOM];
 
 static const char *S(long id)
 {
@@ -164,13 +175,130 @@ static void reload(void)
     }
 }
 
-static void show(const struct bts_prefs *p)
+static int installed(int language)
 {
-    set(voice, MUIA_Cycle_Active, p->voice == BTS_PREFS_FEMALE);
+    char name[48];
+    BPTR lock;
+
+    if (language == BTS_ENGLISH)
+        return 1;
+    snprintf(name, sizeof(name), BTS_PACKS "%s",
+             bts_languages[language].code);
+    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    if (lock != 0)
+        UnLock(lock);
+    return lock != 0;
+}
+
+/* As the worker does (settings.c): the first Locale language of ours. */
+static void read_locale(void)
+{
+    struct Locale *locale;
+    int i;
+
+    if (LocaleBase == NULL)
+        return;
+    locale = OpenLocale(NULL);
+    for (i = 0; locale != NULL && i < 10 && system_language < 0; i++)
+        if (locale->loc_PrefLanguages[i] != NULL)
+            system_language = bts_language_of_locale(
+                (const char *)locale->loc_PrefLanguages[i]);
+    if (locale != NULL)
+        CloseLocale(locale);
+}
+
+static void make_list(void)
+{
+    int language, female;
+
+    entries = 0;
+    for (language = BTS_SYSTEM; language < BTS_LANGUAGES; language++) {
+        if (language != BTS_SYSTEM && !installed(language))
+            continue;
+        for (female = 0; female < 2; female++) {
+            const char *name = language == BTS_SYSTEM
+                                   ? S(MSG_SYSTEM_LANGUAGE)
+                                   : S(MSG_LANG_EN + language);
+
+            snprintf(entry_text[entries], sizeof(entry_text[0]),
+                     S(female ? MSG_ENTRY_FEMALE : MSG_ENTRY_MALE), name);
+            entry[entries] = entry_text[entries];
+            listed[entries++] = bts_voice_index(language, female);
+        }
+    }
+    entry[entries] = NULL;
+}
+
+/* The SAMPLE of the pack of the voice's language, in its character set. */
+static void sample_of(int v)
+{
+    const int language = bts_prefs_language(v, system_language);
+    char name[48], text[600];
+    const char *s;
+
+    strcpy(sample, "Hello, I am BackToSay, the new voice of your Amiga.");
+    snprintf(name, sizeof(name), BTS_PACKS "%s",
+             bts_languages[language].code);
+    if (!read_file(name, text, sizeof(text)))
+        return;
+    for (s = text; *s; s++)
+        if ((s == text || s[-1] == '\n') && strncmp(s, "SAMPLE=", 7) == 0) {
+            size_t n = strcspn(s + 7, "\n");
+
+            if (n >= sizeof(sample))
+                n = sizeof(sample) - 1;
+            memcpy(sample, s + 7, n);
+            sample[n] = 0;
+            return;
+        }
+}
+
+static void sliders_from(int v)
+{
+    const struct bts_voice_prefs *p = &edit.voices[v];
+
     set(rate, MUIA_Numeric_Value, p->rate);
     set(natural, MUIA_Selected, p->pitch == BTS_PREFS_NATURAL);
     set(pitch, MUIA_Numeric_Value,
         p->pitch == BTS_PREFS_NATURAL ? BTS_DEFAULT_PITCH : p->pitch);
+    sample_of(v);
+    set(test_text, MUIA_String_Contents, (IPTR)sample);
+}
+
+static void sliders_to(int v)
+{
+    struct bts_voice_prefs *p = &edit.voices[v];
+
+    p->rate = (int)get_value(rate, MUIA_Numeric_Value);
+    p->pitch = get_value(natural, MUIA_Selected)
+                   ? BTS_PREFS_NATURAL
+                   : (int)get_value(pitch, MUIA_Numeric_Value);
+}
+
+/* Another voice in the cycle: the sliders keep each voice's values. */
+static void voice_changed(void)
+{
+    const int v = listed[get_value(voice, MUIA_Cycle_Active)];
+
+    if (v == current)
+        return;
+    sliders_to(current);
+    current = v;
+    sliders_from(v);
+}
+
+static void show(const struct bts_prefs *p)
+{
+    /* a voice with no pack: the system one of the same sex */
+    int i, at = bts_voice_female(p->voice);
+
+    edit = *p;
+    for (i = 0; i < entries; i++)
+        if (listed[i] == p->voice)
+            at = i;
+    current = listed[at];
+    set(voice, MUIA_Cycle_Active, at);
+    sliders_from(current);
     set(volume, MUIA_Numeric_Value, p->volume);
     set(unit, MUIA_Cycle_Active, p->ahi_unit);
     set(factory, MUIA_Selected, p->factory);
@@ -178,13 +306,9 @@ static void show(const struct bts_prefs *p)
 
 static void shown(struct bts_prefs *p)
 {
-    bts_prefs_defaults(p);
-    p->voice = get_value(voice, MUIA_Cycle_Active) ? BTS_PREFS_FEMALE
-                                                   : BTS_PREFS_MALE;
-    p->rate = (int)get_value(rate, MUIA_Numeric_Value);
-    p->pitch = get_value(natural, MUIA_Selected)
-                   ? BTS_PREFS_NATURAL
-                   : (int)get_value(pitch, MUIA_Numeric_Value);
+    sliders_to(current);
+    *p = edit;
+    p->voice = current;
     p->volume = (int)get_value(volume, MUIA_Numeric_Value);
     p->ahi_unit = (int)get_value(unit, MUIA_Cycle_Active);
     p->factory = get_value(factory, MUIA_Selected) != 0;
@@ -266,7 +390,9 @@ static void stop(void)
 static void test(void)
 {
     const char *text = (const char *)get_value(test_text, MUIA_String_Contents);
+    const int language = bts_voice_language(current);
     struct bts_prefs p;
+    const struct bts_voice_prefs *v;
     LONG error;
     static UBYTE channels[] = { 3, 5, 10, 12 };
 
@@ -275,14 +401,10 @@ static void test(void)
         return;
     tested = 1;
     reload();
-    if (TranslatorBase == NULL)
-        TranslatorBase = OpenLibrary((CONST_STRPTR)"translator.library", 0);
-    if (TranslatorBase == NULL) {
-        tell(MSG_NO_TRANSLATOR, 0);
-        return;
-    }
     if (!narrator_open) {
-        error = OpenDevice((CONST_STRPTR)"narrator.device", 0,
+        speech->nr.flags = NDF_BTSIORB;
+        error = OpenDevice((CONST_STRPTR)"narrator.device",
+                           BTS_NARRATOR_TEXT_UNIT,
                            (struct IORequest *)speech, 0);
         if (error != 0) {
             tell(MSG_NO_NARRATOR, (IPTR)error);
@@ -292,29 +414,28 @@ static void test(void)
     }
     if (text == NULL || text[0] == 0)
         return;
-    error = Translate((STRPTR)text, (LONG)strlen(text), (STRPTR)phonemes,
-                      sizeof(phonemes));
-    if (error != 0) {
-        tell(MSG_CANT_SAY, (IPTR)error);
-        return;
-    }
     shown(&p);
+    v = &p.voices[current];
     /* The factory request, as most programs send it: what Test should let
      * you hear. With the switch off those programs keep the factory voice,
-     * so Test asks for the chosen one itself. */
-    speech->rate = p.factory ? BTS_DEFAULT_RATE : (UWORD)p.rate;
-    speech->pitch = p.factory || p.pitch == BTS_PREFS_NATURAL
-                        ? BTS_DEFAULT_PITCH : (UWORD)p.pitch;
-    speech->sex = p.factory || p.voice == BTS_PREFS_MALE ? MALE : FEMALE;
-    speech->mode = NATURALF0;
-    speech->volume = 64;
-    speech->sampfreq = 22200;
-    speech->ch_masks = channels;
-    speech->nm_masks = sizeof(channels);
-    speech->mouths = 0;
-    speech->message.io_Command = CMD_WRITE;
-    speech->message.io_Data = phonemes;
-    speech->message.io_Length = strlen(phonemes);
+     * so Test asks for the chosen one itself. Unit 1 speaks the text in
+     * the language of the voice; the system one is the worker's to find. */
+    speech->nr.rate = p.factory ? BTS_DEFAULT_RATE : (UWORD)v->rate;
+    speech->nr.pitch = p.factory || v->pitch == BTS_PREFS_NATURAL
+                           ? BTS_DEFAULT_PITCH : (UWORD)v->pitch;
+    speech->nr.sex = p.factory || !bts_voice_female(current) ? MALE : FEMALE;
+    speech->nr.mode = NATURALF0;
+    speech->nr.volume = 64;
+    speech->nr.sampfreq = 22200;
+    speech->nr.ch_masks = channels;
+    speech->nr.nm_masks = sizeof(channels);
+    speech->nr.mouths = 0;
+    memset(speech->language, 0, sizeof(speech->language));
+    if (language != BTS_SYSTEM)
+        strcpy(speech->language, bts_languages[language].code);
+    speech->nr.message.io_Command = CMD_WRITE;
+    speech->nr.message.io_Data = (APTR)text;
+    speech->nr.message.io_Length = strlen(text);
     SendIO((struct IORequest *)speech);
     speaking = 1;
 }
@@ -370,7 +491,7 @@ static Object *ghost(Object *o, long help)
     return o;
 }
 
-static const char *voices[3], *languages[2], *effects[2];
+static const char *effects[2];
 static const char *const units[] = { "0", "1", "2", "3", NULL };
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
@@ -391,22 +512,20 @@ static Object *make_app(void)
         MSG_MENU_PROJECT, MSG_MENU_ABOUT, MSG_MENU_ABOUT_MUI, 0,
         MSG_MENU_QUIT, MSG_MENU_EDIT, MSG_MENU_DEFAULTS, MSG_MENU_LAST_SAVED,
         MSG_MENU_RESTORE };
-    Object *test_button, *stop_button, *save, *use, *quit, *language, *effect;
+    Object *test_button, *stop_button, *save, *use, *quit, *effect;
     size_t i;
 
     for (i = 0; i < sizeof(menu_text) / sizeof(menu_text[0]); i++)
         if (menu_text[i] != 0)
             menu[i].nm_Label = (STRPTR)S(menu_text[i]);
-    voices[0] = S(MSG_MALE);
-    voices[1] = S(MSG_FEMALE);
-    languages[0] = S(MSG_LANGUAGE_ENGLISH);
+    make_list();
     effects[0] = S(MSG_EFFECT_NONE);
 
-    language = ghost(MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_LANGUAGE),
-                                    (IPTR)languages), MSG_HELP_LANGUAGE);
     effect = ghost(MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_EFFECT),
                                   (IPTR)effects), MSG_HELP_EFFECT);
-    voice = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_VOICE), (IPTR)voices);
+    voice = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_VOICE), (IPTR)entry);
+    if (voice != NULL)
+        set(voice, MUIA_ShortHelp, (IPTR)S(MSG_HELP_VOICE));
     rate = slider(MSG_RATE, 40, 400);
     natural = check(MSG_NATURAL, MSG_HELP_NATURAL);
     pitch = slider(MSG_PITCH, 65, 320);
@@ -430,10 +549,6 @@ static Object *make_app(void)
         set(volume, MUIA_ShortHelp, (IPTR)S(MSG_HELP_VOLUME));
     if (test_button != NULL)
         set(test_button, MUIA_ShortHelp, (IPTR)S(MSG_HELP_TEST));
-    if (test_text != NULL)
-        set(test_text, MUIA_String_Contents,
-            /* the voice speaks English for now: not translated */
-            (IPTR)"This is BackToSay, the voice of your Amiga.");
 
     app = ApplicationObject,
         MUIA_Application_Title, (IPTR)"BackToSay",
@@ -448,7 +563,6 @@ static Object *make_app(void)
             MUIA_Window_ID, MAKE_ID('B', 'T', 'S', 'P'),
             WindowContents, (IPTR)VGroup,
                 Child, (IPTR)ColGroup(2), GroupFrameT((IPTR)S(MSG_VOICE_GROUP)),
-                    Child, (IPTR)label(MSG_LANGUAGE), Child, (IPTR)language,
                     Child, (IPTR)label(MSG_VOICE), Child, (IPTR)voice,
                     Child, (IPTR)label(MSG_RATE), Child, (IPTR)rate,
                     Child, (IPTR)label(MSG_PITCH),
@@ -507,6 +621,8 @@ static Object *make_app(void)
              MUIM_Application_ReturnID, ID_USE);
     DoMethod(quit, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_CANCEL);
+    DoMethod(voice, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
+             (IPTR)app, 2, MUIM_Application_ReturnID, ID_VOICE);
     DoMethod(test_button, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_TEST);
     DoMethod(stop_button, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
@@ -549,6 +665,9 @@ static void run(void)
             break;
         case ID_STOP:
             stop();
+            break;
+        case ID_VOICE:
+            voice_changed();
             break;
         case ID_ABOUT:
             tell(MSG_ABOUT, (IPTR)BTS_VERSION_TEXT);
@@ -617,11 +736,11 @@ int main(void)
                               OC_BuiltInLanguage, (IPTR)"english", TAG_DONE);
     MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, 19);
     port = CreateMsgPort();
-    speech = port ? (struct narrator_rb *)CreateIORequest(
-                        port, sizeof(struct narrator_rb)) : NULL;
+    speech = port ? (struct bts_narrator_rb *)CreateIORequest(
+                        port, sizeof(struct bts_narrator_rb)) : NULL;
     if (MUIMasterBase == NULL) {
         no_mui();
-    } else if (speech != NULL && make_app() != NULL) {
+    } else if (speech != NULL && (read_locale(), make_app() != NULL)) {
         had_file = read_file(BTS_PREFS_FILE, before, sizeof(before));
         load(had_file ? BTS_PREFS_FILE : NULL);
         show_log();
@@ -643,8 +762,6 @@ int main(void)
         DeleteIORequest((struct IORequest *)speech);
     if (port != NULL)
         DeleteMsgPort(port);
-    if (TranslatorBase != NULL)
-        CloseLibrary(TranslatorBase);
     if (MUIMasterBase != NULL)
         CloseLibrary(MUIMasterBase);
     if (catalog != NULL)

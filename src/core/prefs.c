@@ -10,19 +10,23 @@
 
 #include "prefs.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
 void bts_prefs_defaults(struct bts_prefs *p)
 {
+    int i;
+
     memset(p, 0, sizeof(*p)); /* so that two of them compare */
-    p->voice = BTS_PREFS_MALE;
-    p->rate = BTS_DEFAULT_RATE;
-    p->pitch = BTS_PREFS_NATURAL;
+    p->voice = bts_voice_index(BTS_SYSTEM, 0);
+    for (i = 0; i < BTS_VOICES; i++) {
+        p->voices[i].rate = BTS_PREFS_RATE;
+        p->voices[i].pitch = BTS_PREFS_NATURAL;
+    }
     p->volume = 100;
     p->ahi_unit = 0;
     p->factory = 1;
-    strcpy(p->language, "en");
     strcpy(p->effect, "none");
 }
 
@@ -74,23 +78,65 @@ static int word(const char *s, int length, char *to, int room)
     return 1;
 }
 
-static int take(struct bts_prefs *p, const char *key, int key_length,
+/* RATE or PITCH, for one voice or (voice -1) for all. */
+static int take_voice(struct bts_prefs *p, int pitch, int voice,
+                      const char *value, int length)
+{
+    const int n = number(value, length);
+    int i;
+
+    if (pitch) {
+        if (!same(value, length, "NATURAL") && (n < 65 || n > 320))
+            return 0;
+    } else if (n < 40 || n > 400) {
+        return 0;
+    }
+    for (i = 0; i < BTS_VOICES; i++) {
+        if (voice >= 0 && i != voice)
+            continue;
+        if (pitch)
+            p->voices[i].pitch = n < 0 ? BTS_PREFS_NATURAL : n;
+        else
+            p->voices[i].rate = n;
+    }
+    return 1;
+}
+
+/* pass 0: the keys for every voice; pass 1: those for one. */
+static int take(struct bts_prefs *p, int pass, const char *key, int key_length,
                 const char *value, int length)
 {
     const int n = number(value, length);
+    const char *dot = memchr(key, '.', (size_t)key_length);
 
-    if (same(key, key_length, "VOICE")) {
-        if (same(value, length, "MALE"))
-            p->voice = BTS_PREFS_MALE;
-        else if (same(value, length, "FEMALE"))
-            p->voice = BTS_PREFS_FEMALE;
-        else
+    if (dot != NULL) {
+        const int head = (int)(dot - key);
+        const int voice = bts_voice_find(dot + 1, key_length - head - 1);
+
+        if (pass == 0 || voice < 0)
             return 0;
-    } else if (same(key, key_length, "RATE") && n >= 40 && n <= 400) {
-        p->rate = n;
-    } else if (same(key, key_length, "PITCH") &&
-               (same(value, length, "NATURAL") || (n >= 65 && n <= 320))) {
-        p->pitch = n < 0 ? BTS_PREFS_NATURAL : n;
+        if (same(key, head, "RATE"))
+            return take_voice(p, 0, voice, value, length);
+        if (same(key, head, "PITCH"))
+            return take_voice(p, 1, voice, value, length);
+        return 0;
+    }
+    if (pass == 1)
+        return 0;
+    if (same(key, key_length, "VOICE")) {
+        int voice = bts_voice_find(value, length);
+
+        if (same(value, length, "MALE")) /* the files of build 27 */
+            voice = bts_voice_index(BTS_SYSTEM, 0);
+        else if (same(value, length, "FEMALE"))
+            voice = bts_voice_index(BTS_SYSTEM, 1);
+        if (voice < 0)
+            return 0;
+        p->voice = voice;
+    } else if (same(key, key_length, "RATE")) {
+        return take_voice(p, 0, -1, value, length);
+    } else if (same(key, key_length, "PITCH")) {
+        return take_voice(p, 1, -1, value, length);
     } else if (same(key, key_length, "VOLUME") && n >= 0 && n <= 100) {
         p->volume = n;
     } else if (same(key, key_length, "AHIUNIT") && n >= 0 &&
@@ -99,8 +145,6 @@ static int take(struct bts_prefs *p, const char *key, int key_length,
     } else if (same(key, key_length, "FACTORY") &&
                (same(value, length, "ON") || same(value, length, "OFF"))) {
         p->factory = same(value, length, "ON");
-    } else if (same(key, key_length, "LANGUAGE")) {
-        return word(value, length, p->language, sizeof(p->language));
     } else if (same(key, key_length, "EFFECT")) {
         return word(value, length, p->effect, sizeof(p->effect));
     } else {
@@ -109,7 +153,7 @@ static int take(struct bts_prefs *p, const char *key, int key_length,
     return 1;
 }
 
-int bts_prefs_parse(const char *s, struct bts_prefs *p)
+static int parse(const char *s, struct bts_prefs *p, int pass)
 {
     int taken = 0;
 
@@ -141,49 +185,89 @@ int bts_prefs_parse(const char *s, struct bts_prefs *p)
         while (end > value && (end[-1] == ' ' || end[-1] == '\t' ||
                                end[-1] == '\r'))
             end--;
-        taken += take(p, key, key_length, value, (int)(end - value));
+        taken += take(p, pass, key, key_length, value, (int)(end - value));
     }
     return taken;
 }
 
-int bts_prefs_format(const struct bts_prefs *p, char *to, int room)
+int bts_prefs_parse(const char *text, struct bts_prefs *p)
 {
-    char pitch[8];
+    const int all = parse(text, p, 0);
+
+    return all + parse(text, p, 1);
+}
+
+static int put(char *to, int room, int used, const char *format, ...)
+{
+    va_list args;
     int n;
 
-    if (p->pitch == BTS_PREFS_NATURAL)
-        strcpy(pitch, "NATURAL");
-    else
-        snprintf(pitch, sizeof(pitch), "%d", p->pitch);
-    n = snprintf(to, (size_t)room,
-                 "# BackToSay preferences, written by SYS:Prefs/BackToSay\n"
-                 "LANGUAGE=%s\nVOICE=%s\nRATE=%d\nPITCH=%s\nVOLUME=%d\n"
-                 "EFFECT=%s\nAHIUNIT=%d\nFACTORY=%s\n",
-                 p->language, p->voice == BTS_PREFS_FEMALE ? "FEMALE" : "MALE",
-                 p->rate, pitch, p->volume, p->effect, p->ahi_unit,
-                 p->factory ? "ON" : "OFF");
-    return n < room ? n : room - 1;
+    if (used >= room - 1)
+        return used;
+    va_start(args, format);
+    n = vsnprintf(to + used, (size_t)(room - used), format, args);
+    va_end(args);
+    return n < 0 ? used : used + n < room ? used + n : room - 1;
+}
+
+int bts_prefs_format(const struct bts_prefs *p, char *to, int room)
+{
+    char name[BTS_VOICE_NAME_ROOM];
+    int used = 0, i;
+
+    to[0] = 0;
+    bts_voice_name(p->voice, name);
+    used = put(to, room, used,
+               "# BackToSay preferences, written by SYS:Prefs/BackToSay\n"
+               "VOICE=%s\nVOLUME=%d\nEFFECT=%s\nAHIUNIT=%d\nFACTORY=%s\n",
+               name, p->volume, p->effect, p->ahi_unit,
+               p->factory ? "ON" : "OFF");
+    for (i = 0; i < BTS_VOICES; i++) {
+        bts_voice_name(i, name);
+        used = put(to, room, used, "RATE.%s=%d\n", name, p->voices[i].rate);
+        if (p->voices[i].pitch == BTS_PREFS_NATURAL)
+            used = put(to, room, used, "PITCH.%s=NATURAL\n", name);
+        else
+            used = put(to, room, used, "PITCH.%s=%d\n", name,
+                       p->voices[i].pitch);
+    }
+    return used;
+}
+
+int bts_prefs_language(int voice, int system_language)
+{
+    const int language = bts_voice_language(voice);
+
+    if (language != BTS_SYSTEM)
+        return language;
+    return system_language >= 0 ? system_language : BTS_ENGLISH;
 }
 
 void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
+                       int language, int system_language,
                        struct bts_voice *voice)
 {
     struct bts_request mine = *r;
     const int factory = p->factory && r->rate == BTS_DEFAULT_RATE &&
                         r->pitch == BTS_DEFAULT_PITCH &&
                         r->sex == BTS_SEX_MALE;
+    int entry = p->voice;
+    const struct bts_voice_prefs *v;
 
+    if (bts_prefs_language(entry, system_language) != language)
+        entry = bts_voice_index(language, bts_voice_female(entry));
+    v = &p->voices[entry];
     if (factory) {
-        mine.rate = p->rate;
-        mine.pitch = p->pitch == BTS_PREFS_NATURAL ? BTS_DEFAULT_PITCH
-                                                   : p->pitch;
-        mine.sex = p->voice == BTS_PREFS_FEMALE ? BTS_SEX_FEMALE
-                                                : BTS_SEX_MALE;
+        mine.rate = v->rate;
+        mine.pitch = v->pitch == BTS_PREFS_NATURAL ? BTS_DEFAULT_PITCH
+                                                   : v->pitch;
+        mine.sex = bts_voice_female(entry) ? BTS_SEX_FEMALE : BTS_SEX_MALE;
     }
     bts_convert_request(&mine, voice);
+    voice->language = language;
     /* 110 Hz chosen in the preferences, not the factory pitch of NAR-072,
      * which bts_convert_request() took for the voice's own */
-    if (factory && p->pitch == BTS_DEFAULT_PITCH) {
+    if (factory && v->pitch == BTS_DEFAULT_PITCH) {
         const long hz = (long)BTS_DEFAULT_PITCH * voice->pitch_permille / 1000;
         voice->pitch_hz = (int)(hz < 20 ? 20 : hz > 320 ? 320 : hz);
     }

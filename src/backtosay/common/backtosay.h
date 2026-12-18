@@ -35,6 +35,13 @@
  * worker reads them before the next sentence, not a second later. */
 #define BTS_LVO_RELOAD (-60)
 
+/* io_Unit of narrator.device: one for every opening (NAR-001); number is
+ * the unit opened, 0 for phonemes or 1 for text (U1-001). */
+struct bts_unit {
+    struct Unit unit;
+    UWORD number;
+};
+
 /* The start of the library base, for our tests: how many times the sound ran
  * out in the middle of a write since the library was loaded. */
 struct bts_counters {

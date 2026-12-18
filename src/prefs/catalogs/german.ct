@@ -160,3 +160,36 @@ Spricht den Text mit diesen Einstellungen, vor Benutzen oder Speichern.
 MSG_TEST_TEXT
 Te_xt
 ;
+MSG_SYSTEM_LANGUAGE
+Systemsprache
+;
+MSG_ENTRY_MALE
+%s, männlich
+;
+MSG_ENTRY_FEMALE
+%s, weiblich
+;
+MSG_LANG_EN
+Englisch
+;
+MSG_LANG_IT
+Italienisch
+;
+MSG_LANG_FR
+Französisch
+;
+MSG_LANG_DE
+Deutsch
+;
+MSG_LANG_ES
+Spanisch
+;
+MSG_LANG_EL
+Griechisch
+;
+MSG_LANG_PL
+Polnisch
+;
+MSG_HELP_VOICE
+Jede Stimme behält ihr eigenes Tempo und ihre Höhe. Die Systemsprache\nist die erste Sprache der Locale-Einstellungen, die BackToSay\nspricht, sonst Englisch. Weitere Sprachen kommen mit ihren\nSprachpaketen.
+;

@@ -15,18 +15,22 @@ BackToSay preferences
 MSG_VOICE_GROUP (3//)
 Voice
 ;
+; not used since build 28: kept, ids are never reused
 MSG_LANGUAGE (4//)
 _Language
 ;
+; not used since build 28: kept, ids are never reused
 MSG_LANGUAGE_ENGLISH (5//)
 English
 ;
 MSG_VOICE (6//)
 _Voice
 ;
+; not used since build 28: kept, ids are never reused
 MSG_MALE (7//)
 Male
 ;
+; not used since build 28: kept, ids are never reused
 MSG_FEMALE (8//)
 Female
 ;
@@ -123,6 +127,7 @@ The BackToSay preferences need MUI (or Zune).\n\nWithout MUI, change the text fi
 MSG_NO_NARRATOR (39//)
 narrator.device cannot be opened (error %ld).
 ;
+; not used since build 28: kept, ids are never reused
 MSG_NO_TRANSLATOR (40//)
 translator.library cannot be opened.
 ;
@@ -132,6 +137,7 @@ This text cannot be spoken (error %ld).
 MSG_CANT_WRITE (42//)
 The preferences cannot be written to\n%s
 ;
+; not used since build 28: kept, ids are never reused
 MSG_HELP_LANGUAGE (43//)
 Other languages come with the language packs.
 ;
@@ -158,4 +164,37 @@ Speaks the text with these settings, before Use or Save.
 ;
 MSG_TEST_TEXT (51//)
 Te_xt
+;
+MSG_SYSTEM_LANGUAGE (52//)
+System language
+;
+MSG_ENTRY_MALE (53//)
+%s, male
+;
+MSG_ENTRY_FEMALE (54//)
+%s, female
+;
+MSG_LANG_EN (55//)
+English
+;
+MSG_LANG_IT (56//)
+Italian
+;
+MSG_LANG_FR (57//)
+French
+;
+MSG_LANG_DE (58//)
+German
+;
+MSG_LANG_ES (59//)
+Spanish
+;
+MSG_LANG_EL (60//)
+Greek
+;
+MSG_LANG_PL (61//)
+Polish
+;
+MSG_HELP_VOICE (62//)
+Each voice keeps its own rate and pitch. The system language\nis the first language of the Locale preferences that BackToSay\nspeaks, English if there is none. Other languages come with\ntheir language packs.
 ;

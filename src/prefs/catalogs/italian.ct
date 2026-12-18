@@ -160,3 +160,36 @@ Pronuncia il testo con queste impostazioni, prima di Usa o Salva.
 MSG_TEST_TEXT
 T_esto
 ;
+MSG_SYSTEM_LANGUAGE
+Lingua di sistema
+;
+MSG_ENTRY_MALE
+%s, maschile
+;
+MSG_ENTRY_FEMALE
+%s, femminile
+;
+MSG_LANG_EN
+Inglese
+;
+MSG_LANG_IT
+Italiano
+;
+MSG_LANG_FR
+Francese
+;
+MSG_LANG_DE
+Tedesco
+;
+MSG_LANG_ES
+Spagnolo
+;
+MSG_LANG_EL
+Greco
+;
+MSG_LANG_PL
+Polacco
+;
+MSG_HELP_VOICE
+Ogni voce ha la sua velocità e la sua altezza. La lingua di sistema\nè la prima lingua delle preferenze Locale che BackToSay parla,\nl'inglese se non ce n'è nessuna. Le altre lingue arrivano con\ni loro pacchetti.
+;

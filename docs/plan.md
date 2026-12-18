@@ -144,7 +144,13 @@ in ENV:BackToSay/ (ENVARC: copy).
       big-endian data and the fallback to English; memory and speed of each
       language measured on the Vampire; a test text for each language
       (numbers, dates, accents) for the owner to hear;
-   2. narrator.device unit 1: text and language (contract, section 10);
+   2. narrator.device unit 1: text and language (contract, section 10).
+      Done together with step 1, so that the owner hears every language
+      (decided 2026-12-18): the language is in an extended request
+      (NDF_BTSIORB, include/devices/narrator_bts.h), the text in the usual
+      8-bit set of its language until the tables of step 3; the language
+      of the preferences for old programs (Translate(), unit 0) is decided
+      in step 3, with Devitt's accents;
    3. translator.library: the interface of Devitt's 42.4/43.1 (Translate,
       TranslateAs, LoadAccent, SetAccent, accent names, ENV:Sys/Translator.prefs,
       the in-text accent commands), from its documentation only (Aminet

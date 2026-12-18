@@ -4,7 +4,8 @@ BackToSay @VERSION@ - beta for testers
 A free narrator.device, translator.library and Say for AmigaOS 3, built on
 espeak-ng. Old programs that speak with the Amiga narrator (AMOS, Wordworth,
 SayToy, scripts that use Say) keep working unchanged, with a new voice.
-This beta speaks English only.
+Old programs speak English, as they always did; new programs can speak
+English, Italian, French, German, Spanish, Greek and Polish.
 
 Needs
 -----
@@ -12,7 +13,8 @@ Needs
 - AHI, with its unit 0 set up in the AHI preferences (another unit can be
   chosen in the BackToSay preferences).
 - MUI 3.8 or newer for the preferences program (or edit its file by hand).
-- About 2 MB of free memory while it speaks.
+- About 2 MB of free memory while it speaks (a little more for a language
+  with a large dictionary).
 - The Commodore Installer 43, in C: (it is on the Install disk of 3.1).
 
 Install
@@ -44,15 +46,27 @@ Preferences
 -----------
 SYS:Prefs/BackToSay sets the voice of the programs that never choose one
 (most of them: they keep the factory rate, pitch and sex of the narrator,
-and Say without options is one of them): male or female, rate, pitch (or
-the voice's own), and, for every program, the volume and the AHI unit.
+and Say without options is one of them): a language and male or female,
+each voice with its own rate and pitch (or the voice's own), and, for every
+program, the volume and the AHI unit. "System language" is the language of
+the Locale preferences. Old programs speak English phonemes: for them the
+voice keeps its sex and takes the rate and pitch of the English voice.
 Test speaks with the settings shown, before Use or Save; Cancel puts back
 what was there. A change counts from the next sentence, no restart needed.
 The debug log can be turned on there too.
 The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
-Save), with lines such as VOICE=FEMALE, RATE=170, PITCH=NATURAL, VOLUME=80,
-AHIUNIT=0, FACTORY=ON: without MUI it can be changed with any editor.
-Language and effect are shown, but not yet in use in this beta.
+Save), with lines such as VOICE=it-female, RATE.it-female=170,
+PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON: without MUI it
+can be changed with any editor. The effect is shown, but not yet in use.
+
+Languages
+---------
+Each language is a pack in LIBS:BackToSay/Languages/ with its dictionary in
+LIBS:BackToSay/espeak-ng-data/; this beta installs all of them. Test in the
+preferences says a sentence of the chosen language, with numbers, a date
+and accents. Programs written for BackToSay choose the language of each
+text with unit 1 of narrator.device (Developer/include/devices/narrator_bts.h
+in this archive); a language that is not installed is spoken in English.
 
 Debug log
 ---------
@@ -71,7 +85,8 @@ From the Shell: BackToSay-Debug [ON|OFF] [FILE=name] [SIZE=bytes] [TEXT].
 
 Known limits of this beta
 -------------------------
-- English only; phonemes are always the narrator's English phonemes.
+- Old programs, Say and Translate() are English only; Say gets LANG= and
+  translator.library its languages in a later beta.
 - The translations of the preferences are drafts.
 - The first sentence after a restart starts about half a second after the
   request, while BackToSay measures the speed of the Amiga.

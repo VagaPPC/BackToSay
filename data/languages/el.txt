@@ -1,0 +1,9 @@
+# BackToSay - free speech stack for Amiga systems
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The pack of one language: tools/languages/make_pack.py writes it, in its
+# character set, to LIBS:BackToSay/Languages/. SAMPLE is what the Test
+# button of the preferences says: numbers, a date, the time, accents.
+LANGUAGE=el
+CHARSET=ISO-8859-7
+SAMPLE=Γεια σου, είμαι το BackToSay, η νέα φωνή του Amiga σου. Σήμερα είναι 18 Δεκεμβρίου 2026 και η ώρα είναι 10:30. Καλή σου μέρα!

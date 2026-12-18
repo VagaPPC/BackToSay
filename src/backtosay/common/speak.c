@@ -13,18 +13,22 @@
  * its last sample was heard (NAR-010). */
 #include <exec/errors.h>
 #include <exec/memory.h>
+#include <proto/dos.h>
 #include <proto/exec.h>
 
 #include <stdlib.h>
 #include <string.h>
 
+#include <devices/narrator_bts.h>
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
+#include <stdio.h>
 
 #include "bts_libc.h"
 #include "debug_log.h"
 #include "follow_events.h"
 #include "internal.h"
+#include "languages.h"
 #include "translate_text.h"
 #include "voice_params.h"
 
@@ -165,6 +169,32 @@ static int on_audio(short *samples, int count, espeak_EVENT *events)
     return making->aborted;
 }
 
+/* The language of a write: English for phonemes; for text the one it
+ * names, or that of the voice of the preferences (U1-003, U1-004). */
+static int language_of(const struct job *job)
+{
+    const struct narrator_rb *io = job->io;
+    const struct bts_narrator_rb *ext = (const struct bts_narrator_rb *)io;
+    char code[BTS_LANGUAGE_ROOM];
+    int language;
+
+    if (!job->text)
+        return BTS_ENGLISH;
+    if (!(io->flags & NDF_BTSIORB) ||
+        io->message.io_Message.mn_Length < sizeof(*ext) ||
+        ext->language[0] == 0)
+        return bts_prefs_language(prefs.voice, system_language);
+    memcpy(code, ext->language, sizeof(code));
+    code[sizeof(code) - 1] = 0;
+    language = bts_language_find(code);
+    if (language < 0) {
+        LOG("write %lu: language \"%s\" unknown, English",
+            (unsigned long)job->number, code);
+        return BTS_ENGLISH;
+    }
+    return language;
+}
+
 /* The fields of the request: an old one is shorter than the structure. */
 static LONG read_request(struct job *job)
 {
@@ -197,14 +227,17 @@ static LONG read_request(struct job *job)
     }
     error = bts_check_request(&r);
     if (error == 0) /* NAR-075, NAR-087 */
-        bts_prefs_convert(&prefs, &r, &job->voice);
+        bts_prefs_convert(&prefs, &r, language_of(job), system_language,
+                          &job->voice);
     if (log_enabled) {
         char fields[300];
 
         bts_log_request(fields, sizeof(fields), &r);
-        LOG("write %lu: %s mouths %d flags %02x%s", (unsigned long)job->number,
-            fields, io->mouths, io->flags,
-            io->message.io_Message.mn_Length < sizeof(*io) ? " old size" : "");
+        LOG("write %lu: %s mouths %d flags %02x%s%s%s",
+            (unsigned long)job->number, fields, io->mouths, io->flags,
+            io->message.io_Message.mn_Length < sizeof(*io) ? " old size" : "",
+            job->text ? ", text in " : "",
+            job->text ? bts_languages[job->voice.language].code : "");
         if (error != 0)
             LOG("write %lu refused: %ld %s", (unsigned long)job->number,
                 (long)error, bts_log_error(error));
@@ -247,6 +280,8 @@ static struct job *next_job(void)
     if (length < 0) /* NAR-012 */
         length = io->io_Data ? (long)strlen(io->io_Data) : 0;
     job->actual = (LONG)io->io_Length;
+    job->text = io->io_Unit != NULL &&
+                ((struct bts_unit *)io->io_Unit)->number == BTS_NARRATOR_TEXT_UNIT;
     job->heard = -1;
     job->number = ++jobs_taken;
     job->started = play_ticks();
@@ -258,7 +293,10 @@ static struct job *next_job(void)
             (unsigned long)job->number, log_task_of(io),
             (unsigned long)io->io_Unit, length, text);
     }
-    bts_phonemes_start(&job->phonemes, io->io_Data, length);
+    if (job->text)
+        bts_text_start(&job->reader, io->io_Data, length);
+    else
+        bts_phonemes_start(&job->phonemes, io->io_Data, length);
     job->error = read_request(job);
     if (job->error != 0) { /* NAR-052 */
         job->actual = 0;
@@ -267,29 +305,67 @@ static struct job *next_job(void)
     return job;
 }
 
-static int loaded; /* 1: male, 2: female */
+#define NOTHING (-1)
+static int loaded = NOTHING; /* bts_voice_index() of the voice in espeak-ng */
 
-static int use_voice(const struct bts_voice *v)
+/* espeak-ng loads a voice even without its dictionary, and then says
+ * almost nothing: the file must be there. */
+static int has_dictionary(int language)
 {
-    if (loaded != 1 + v->female) {
-        const char *name = v->female ? BTS_VOICE_FEMALE : BTS_VOICE_MALE;
+    char name[64];
+    BPTR lock;
 
-        loaded = 0;
-        if (!bts_load_voice(name)) {
-            LOG("voice %s cannot be loaded: no memory or no data in %s",
-                name, DATA);
+    snprintf(name, sizeof(name), DATA "/espeak-ng-data/%s_dict",
+             bts_languages[language].code);
+    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    if (lock == 0)
+        return 0;
+    UnLock(lock);
+    return 1;
+}
+
+static int load(int language, int female)
+{
+    char name[40];
+    const int want = bts_voice_index(language, female);
+
+    if (loaded == want)
+        return 1;
+    if (language != BTS_ENGLISH && !has_dictionary(language)) {
+        LOG("no dictionary for %s: is its language pack installed?",
+            bts_languages[language].code);
+        return 0;
+    }
+    snprintf(name, sizeof(name), "%s+%s", bts_languages[language].path,
+             female ? "bts-female" : "bts-male");
+    loaded = NOTHING;
+    if (!bts_load_voice(name)) {
+        LOG("voice %s cannot be loaded: no memory or no data in %s", name,
+            DATA);
+        return 0;
+    }
+    LOG("voice %s loaded, %lu bytes of memory free", name,
+        (unsigned long)AvailMem(MEMF_ANY));
+    loaded = want;
+    return 1;
+}
+
+/* U1-004: a language with no pack, or no memory for it, speaks English. */
+static int use_voice(struct bts_voice *v)
+{
+    if (!load(v->language, v->female)) {
+        if (v->language == BTS_ENGLISH ||
+            !load(BTS_ENGLISH, v->female))
             return 0;
-        }
-        LOG("voice %s loaded, %lu bytes of memory free", name,
-            (unsigned long)AvailMem(MEMF_ANY));
-        loaded = 1 + v->female;
+        LOG("  so in English");
+        v->language = BTS_ENGLISH;
     }
     bts_apply_voice(v);
     return 1;
 }
 
-/* Translate() of the programs, between two sentences (TRN-014). Both voices
- * are English. */
+/* Translate() of the programs, between two sentences (TRN-014), always with
+ * an English voice. */
 static void translate_all(void)
 {
     struct translation *t;
@@ -303,9 +379,9 @@ static void translate_all(void)
         Permit();
         if (t == NULL)
             return;
-        if (loaded == 0 && bts_load_voice(BTS_VOICE_MALE))
-            loaded = 1;
-        if (loaded != 0)
+        if (loaded == NOTHING || bts_voice_language(loaded) != BTS_ENGLISH)
+            load(BTS_ENGLISH, 0);
+        if (loaded != NOTHING)
             result = bts_translate(t->in, t->length, t->out, t->room);
         else if (t->room > 0) /* no memory for the voice: TRN-015 */
             t->out[0] = 0;
@@ -319,7 +395,7 @@ static void translate_all(void)
             LOG("Translate from \"%s\", %ld characters, room %ld: %ld%s",
                 t->caller->tc_Node.ln_Name ? t->caller->tc_Node.ln_Name : "?",
                 (long)t->length, (long)t->room, (long)result,
-                loaded ? "" : ", no memory for the voice");
+                loaded != NOTHING ? "" : ", no memory for the voice");
             LOG("  in %s", text);
             LOG("  out %s", out);
         }
@@ -339,6 +415,8 @@ static int wants_pause(const struct job *job)
     static char unused[PIECE];
     struct bts_phonemes rest = job->phonemes;
 
+    if (job->text)
+        return bts_text_more(&job->reader);
     return rest.pos >= rest.sentence_end &&
            bts_phonemes_next(&rest, unused, sizeof(unused)) == 1;
 }
@@ -347,7 +425,10 @@ static int wants_pause(const struct job *job)
 static void make_piece(struct job *job)
 {
     static char text[PIECE];
-    const int more = bts_phonemes_next(&job->phonemes, text, sizeof(text));
+    const int more = job->text
+                         ? bts_text_next(&job->reader, text, sizeof(text))
+                         : bts_phonemes_next(&job->phonemes, text,
+                                             sizeof(text));
 
     if (more != 1) {
         job->made = 1;
@@ -372,8 +453,10 @@ static void make_piece(struct job *job)
         spoken = ms(job->samples);
         bts_events_sentence(&job->events);
         bts_want_events(job->wanted);
+        /* U1-006: the 8-bit set of the language; [[ ]] for phonemes */
         espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
-                     espeakCHARS_UTF8 | espeakPHONEMES |
+                     (job->text ? espeakCHARS_8BIT : espeakCHARS_UTF8) |
+                         espeakPHONEMES |
                          (wants_pause(job) ? espeakENDPAUSE : 0),
                      NULL, NULL);
         making = NULL;

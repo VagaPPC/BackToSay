@@ -160,3 +160,36 @@ Wypowiada tekst z tymi ustawieniami, przed Użyj lub Zapisz.
 MSG_TEST_TEXT
 Te_kst
 ;
+MSG_SYSTEM_LANGUAGE
+Język systemu
+;
+MSG_ENTRY_MALE
+%s, męski
+;
+MSG_ENTRY_FEMALE
+%s, żeński
+;
+MSG_LANG_EN
+Angielski
+;
+MSG_LANG_IT
+Włoski
+;
+MSG_LANG_FR
+Francuski
+;
+MSG_LANG_DE
+Niemiecki
+;
+MSG_LANG_ES
+Hiszpański
+;
+MSG_LANG_EL
+Grecki
+;
+MSG_LANG_PL
+Polski
+;
+MSG_HELP_VOICE
+Każdy głos ma własne tempo i wysokość. Język systemu to pierwszy\njęzyk z ustawień Locale, którym mówi BackToSay, albo angielski,\njeśli nie ma żadnego. Inne języki przychodzą z ich pakietami.
+;

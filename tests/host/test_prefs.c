@@ -43,58 +43,79 @@ static void parse(void)
 {
     struct bts_prefs p, q;
     char text[BTS_PREFS_ROOM];
+    const int it_female = bts_voice_index(1, 1);
+    const int system_male = bts_voice_index(BTS_SYSTEM, 0);
+    int i;
 
     bts_prefs_defaults(&p);
-    same("default voice", p.voice, BTS_PREFS_MALE);
-    same("default rate", p.rate, 150);
-    same("default pitch", p.pitch, BTS_PREFS_NATURAL);
+    same("default voice", p.voice, system_male);
+    for (i = 0; i < BTS_VOICES; i++) {
+        same("default rate", p.voices[i].rate, 140);
+        same("default pitch", p.voices[i].pitch, BTS_PREFS_NATURAL);
+    }
     same("default volume", p.volume, 100);
     same("default unit", p.ahi_unit, 0);
     same("default factory", p.factory, 1);
-    same_text("default language", p.language, "en");
     same_text("default effect", p.effect, "none");
     same("nothing", bts_prefs_parse(NULL, &p), 0);
     same("empty", bts_prefs_parse("", &p), 0);
 
     same("all keys",
-         bts_prefs_parse("# comment\n; another\n  voice = female \r\n"
-                         "RATE=200\nPITCH=180\nVOLUME=50\nAHIUNIT=2\n"
-                         "factory=off\nLANGUAGE=it\nEFFECT=robot\n", &p), 8);
-    same("voice", p.voice, BTS_PREFS_FEMALE);
-    same("rate", p.rate, 200);
-    same("pitch", p.pitch, 180);
+         bts_prefs_parse("# comment\n; another\n  voice = it-female \r\n"
+                         "RATE.it-female=200\nPITCH.it-female=180\n"
+                         "VOLUME=50\nAHIUNIT=2\nfactory=off\nEFFECT=robot\n",
+                         &p), 7);
+    same("voice", p.voice, it_female);
+    same("rate", p.voices[it_female].rate, 200);
+    same("pitch", p.voices[it_female].pitch, 180);
+    same("other rate", p.voices[it_female - 1].rate, 140);
     same("volume", p.volume, 50);
     same("unit", p.ahi_unit, 2);
     same("factory", p.factory, 0);
-    same_text("language", p.language, "it");
     same_text("effect", p.effect, "robot");
+
+    /* for every voice, then one voice, whatever the order */
+    bts_prefs_defaults(&p);
+    same("every voice", bts_prefs_parse("RATE.de-male=300\nRATE=170\n"
+                                        "PITCH=natural\n", &p), 3);
+    same("every voice: rate", p.voices[system_male].rate, 170);
+    same("one voice after all", p.voices[bts_voice_index(3, 0)].rate, 300);
+
+    /* the files of build 27 */
+    same("old female", bts_prefs_parse("VOICE=FEMALE", &p), 1);
+    same("old female voice", p.voice, bts_voice_index(BTS_SYSTEM, 1));
+    same("old male", bts_prefs_parse("VOICE=male", &p), 1);
+    same("old male voice", p.voice, system_male);
 
     bts_prefs_defaults(&p);
     same("wrong values",
-         bts_prefs_parse("VOICE=child\nRATE=39\nRATE=401\nPITCH=64\n"
-                         "PITCH=321\nVOLUME=101\nAHIUNIT=4\nFACTORY=yes\n"
-                         "LANGUAGE=a/b\nEFFECT=" "abcdefghijklmnopq\n"
-                         "RATE=-5\nRATE=1x\nRATE\n=3\nUNKNOWN=1\n", &p), 0);
+         bts_prefs_parse("VOICE=child\nVOICE=xx-male\nVOICE=it-boy\n"
+                         "RATE=39\nRATE=401\nPITCH=64\nPITCH=321\n"
+                         "RATE.it-female=39\nRATE.xx-male=200\n"
+                         "SPEED.it-male=200\nVOLUME=101\nAHIUNIT=4\n"
+                         "FACTORY=yes\nEFFECT=" "abcdefghijklmnopq\n"
+                         "EFFECT=a/b\nRATE=-5\nRATE=1x\nRATE\n=3\n"
+                         "UNKNOWN=1\nLANGUAGE=it\n", &p), 0);
     bts_prefs_defaults(&q);
     same("wrong values change nothing", memcmp(&p, &q, sizeof(p)), 0);
-    same("natural", bts_prefs_parse("PITCH=natural", &p), 1);
-    same("natural pitch", p.pitch, BTS_PREFS_NATURAL);
     same("edges", bts_prefs_parse("RATE=40\nPITCH=320\nVOLUME=0", &p), 3);
-    same("lowest rate", p.rate, 40);
-    same("highest pitch", p.pitch, 320);
+    same("lowest rate", p.voices[5].rate, 40);
+    same("highest pitch", p.voices[5].pitch, 320);
     same("silent", p.volume, 0);
 
     /* what is written is read back the same */
-    p.voice = BTS_PREFS_FEMALE;
+    p.voice = it_female;
+    p.voices[it_female].pitch = BTS_PREFS_NATURAL;
+    p.voices[3].rate = 222;
     p.ahi_unit = 3;
     p.factory = 0;
-    bts_prefs_format(&p, text, sizeof(text));
+    same("fits", bts_prefs_format(&p, text, sizeof(text)) < (int)sizeof(text) - 1,
+         1);
     bts_prefs_defaults(&q);
-    same("read back: keys", bts_prefs_parse(text, &q), 8);
+    same("read back: keys", bts_prefs_parse(text, &q), 5 + 2 * BTS_VOICES);
     same("read back", memcmp(&p, &q, sizeof(p)), 0);
-    p.pitch = BTS_PREFS_NATURAL;
-    bts_prefs_format(&p, text, sizeof(text));
-    same("natural written", strstr(text, "PITCH=NATURAL\n") != NULL, 1);
+    same("natural written",
+         strstr(text, "PITCH.it-female=NATURAL\n") != NULL, 1);
     same("small room", bts_prefs_format(&p, text, 20), 19);
     same("small room ends", (long)strlen(text), 19);
 }
@@ -104,72 +125,106 @@ static void convert(void)
     struct bts_prefs p;
     struct bts_request r = factory();
     struct bts_voice plain, v;
+    const int en = 0, it = 1;
+    const int it_female = bts_voice_index(it, 1);
 
     memset(&plain, 0, sizeof(plain));
     memset(&v, 0, sizeof(v));
-
-    /* the defaults: as before there were preferences */
+    /* the defaults: as before there were preferences, but at 140 words per
+     * minute (NAR-075) */
     bts_prefs_defaults(&p);
     bts_convert_request(&r, &plain);
-    bts_prefs_convert(&p, &r, &v);
-    same("defaults change nothing", memcmp(&plain, &v, sizeof(v)), 0);
+    bts_prefs_convert(&p, &r, en, -1, &v);
+    {   /* 140 in the narrator's words per minute, as the slider shows it */
+        struct bts_request slower = r;
+        struct bts_voice expected;
 
-    p.voice = BTS_PREFS_FEMALE;
-    p.rate = 200;
-    p.pitch = 180;
-    bts_prefs_convert(&p, &r, &v);
+        slower.rate = 140;
+        bts_convert_request(&slower, &expected);
+        same("defaults: 140 words per minute", v.wpm, expected.wpm);
+        same("defaults: 140, stretch", v.stretch_percent,
+             expected.stretch_percent);
+    }
+    v.wpm = plain.wpm;
+    v.stretch_percent = plain.stretch_percent;
+    v.factory = plain.factory; /* 140 is not the factory rate */
+    same("defaults change nothing else", memcmp(&plain, &v, sizeof(v)), 0);
+
+    /* the voice of the preferences, in its own language */
+    p.voice = it_female;
+    p.voices[it_female].rate = 200;
+    p.voices[it_female].pitch = 180;
+    bts_prefs_convert(&p, &r, it, -1, &v);
+    same("factory: language", v.language, it);
     same("factory: female", v.female, 1);
     same("factory: rate", v.wpm, 200);
     same("factory: pitch", v.pitch_hz, 180);
-    p.pitch = 110; /* chosen, not the factory one */
-    bts_prefs_convert(&p, &r, &v);
+    /* in another language: its voice of the same sex */
+    p.voices[bts_voice_index(en, 1)].rate = 170;
+    bts_prefs_convert(&p, &r, en, -1, &v);
+    same("other language: language", v.language, en);
+    same("other language: female", v.female, 1);
+    same("other language: rate", v.wpm, 170);
+    same("other language: pitch", v.pitch_hz, 0);
+    /* the system voice is that of the Locale's language */
+    p.voice = bts_voice_index(BTS_SYSTEM, 1);
+    p.voices[p.voice].rate = 250;
+    bts_prefs_convert(&p, &r, it, it, &v);
+    same("system voice in its language", v.wpm, 250);
+    bts_prefs_convert(&p, &r, en, it, &v);
+    same("system voice, other language", v.wpm, 170);
+    bts_prefs_convert(&p, &r, en, -1, &v);
+    same("system voice, no Locale language: English", v.wpm, 250);
+    same("language of the system voice", bts_prefs_language(p.voice, -1), en);
+    same("language of the system voice, Italian",
+         bts_prefs_language(p.voice, it), it);
+    same("language of a voice", bts_prefs_language(it_female, 3), it);
+
+    p.voice = it_female;
+    p.voices[it_female].pitch = 110; /* chosen, not the factory one */
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("factory: 110 Hz", v.pitch_hz, 110);
-    p.pitch = BTS_PREFS_NATURAL;
-    bts_prefs_convert(&p, &r, &v);
-    same("factory: natural pitch", v.pitch_hz, 0);
+    p.voices[it_female].pitch = 200;
     r.sampfreq = 11100; /* NAR-085 still counts */
-    p.pitch = 200;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("factory at 11100", v.pitch_hz, 100);
-    p.pitch = 110;
-    bts_prefs_convert(&p, &r, &v);
-    same("factory 110 Hz at 11100", v.pitch_hz, 55);
 
     /* not a factory request: the program's own values */
     r = factory();
     r.rate = 151;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("own rate", v.wpm, 151);
     same("own voice", v.female, 0);
+    same("own rate, language", v.language, it);
     r = factory();
     r.sex = BTS_SEX_FEMALE;
-    p.voice = BTS_PREFS_MALE;
-    bts_prefs_convert(&p, &r, &v);
+    p.voice = bts_voice_index(it, 0);
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("own sex", v.female, 1);
     r = factory();
     r.pitch = 111;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("own pitch", v.pitch_hz, 111);
 
     /* the switch off */
     r = factory();
     p.factory = 0;
-    p.voice = BTS_PREFS_FEMALE;
-    p.rate = 300;
-    bts_prefs_convert(&p, &r, &v);
+    p.voice = it_female;
+    p.voices[it_female].rate = 300;
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("switch off: voice", v.female, 0);
     same("switch off: rate", v.wpm, 150);
 
     /* NAR-087: the volume over every request */
     p.volume = 50;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, it, -1, &v);
     same("half volume", v.volume_percent, 50);
     r.volume = 32;
     r.rate = 200;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, en, -1, &v);
     same("half of half", v.volume_percent, 25);
     p.volume = 0;
-    bts_prefs_convert(&p, &r, &v);
+    bts_prefs_convert(&p, &r, en, -1, &v);
     same("silent", v.volume_percent, 0);
 }
 

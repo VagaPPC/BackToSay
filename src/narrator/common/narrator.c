@@ -14,6 +14,8 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 
+#include <devices/narrator_bts.h>
+
 #include "../../backtosay/common/backtosay.h"
 #include "../../version.h"
 #include "narrator.h"
@@ -62,15 +64,17 @@ static void fill_in(struct narrator_rb *io)
         io->AVbias = io->AFbias = 0;
         io->priority = DEFPRIORITY;
     }
+    if (io->flags & NDF_BTSIORB) /* U1-002 */
+        ((struct bts_narrator_rb *)io)->language[0] = 0;
 }
 
 LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
                    ULONG unit)
 {
-    struct Unit *own;
+    struct bts_unit *own;
     LONG error;
 
-    if (unit != 0)
+    if (unit != 0 && unit != BTS_NARRATOR_TEXT_UNIT) /* NAR-002, U1-001 */
         return ND_UnitErr;
     own = AllocMem(sizeof(*own), MEMF_PUBLIC | MEMF_CLEAR);
     if (own == NULL)
@@ -80,7 +84,8 @@ LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
         FreeMem(own, sizeof(*own));
         return error;
     }
-    io->message.io_Unit = own; /* NAR-001 */
+    own->number = (UWORD)unit;
+    io->message.io_Unit = &own->unit; /* NAR-001 */
     fill_in(io);
     return 0;
 }
@@ -88,7 +93,7 @@ LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
 void narrator_close(struct narrator_base *base, struct narrator_rb *io)
 {
     if (io != NULL) {
-        FreeMem(io->message.io_Unit, sizeof(struct Unit));
+        FreeMem(io->message.io_Unit, sizeof(struct bts_unit));
         io->message.io_Unit = NULL;
     }
     if (base->lib.lib_OpenCnt == 0)

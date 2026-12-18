@@ -67,9 +67,11 @@ differ on purpose). tests/vamos/test_narrator.c checks rules 010, 017, 019-025,
 
     NAR-002  Opening any unit other than 0 and 1 fails with ND_UnitErr (-5).
              The original refuses unit 1 too, so a program can detect
-             BackToSay by opening it.
+             BackToSay by opening it: ours opens it (U1-001).
              Source: header; oracle 37.7, 33.2; our extension for unit 1
-             Test:   narrator_oracle.c, "open unit 1" [local]
+             Test:   narrator_oracle.c, "open unit 1" [local], where ours
+                     differs on purpose (OURS in the Makefile);
+                     tests/vamos/test_narrator.c, "unit 2 is refused"
 
     NAR-003  OpenDevice fills rate 150, pitch 110, mode 0, sex 0, volume 64,
              sampfreq 22200, mouths 0, whatever was there before.
@@ -302,12 +304,18 @@ What the fields do to the voice:
                      audio.device
              Test:   tests/host/test_voice_params.c
 
-    NAR-075  A request with the factory rate, pitch and sex uses the voice,
-             speed and pitch of the preferences, whatever its mode and
-             volume, when their switch "factory requests" is on (the
-             default). The other fields still count (NAR-079 to NAR-085).
-             With no preferences file the voice is male, 150 words per
-             minute, at its own pitch: the same as without this rule.
+    NAR-075  A request with the factory rate, pitch and sex uses the voice
+             of the preferences, whatever its mode and volume, when their
+             switch "factory requests" is on (the default): its sex, and the
+             rate and pitch that voice has in the preferences. When the
+             write is in another language (phonemes are English, NAR-068),
+             it is the voice of the same sex in that language, with its own
+             rate and pitch. The other fields still count (NAR-079 to
+             NAR-085). With no preferences file the voice is male, at its own
+             pitch, at 140 words per minute: the speed chosen by listening
+             (plan, "Default voice"), 7% slower than the factory rate of
+             150, which a request that asks for it still gets with the
+             switch off.
              Source: our decision (section 1)
              Test:   tests/host/test_prefs.c, build/vamos/prefs.ok in the
                      Makefile
@@ -827,7 +835,65 @@ SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 
 Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
-any language between [[ ]].
+any language between [[ ]]. The interface is `include/devices/narrator_bts.h`.
+Still to come: effects, in-text commands, SSML, the other character sets.
+
+    U1-001   Unit 1 opens as unit 0 does (NAR-001, NAR-003 to NAR-005) and
+             takes the same commands: writes, reads, stop, start, flush,
+             reset and AbortIO behave as at unit 0 (sections 3 and 7), and
+             the fields of the request have the same meaning and errors
+             (sections 4 and 5). Only io_Data differs: text, not phonemes.
+             Source: our decision, 2026-12-18
+             Test:   tests/vamos/test_narrator.c, "unit 1 opens"
+
+    U1-002   The language of a write is in struct bts_narrator_rb, the
+             request of V37 followed by language[8], when flags has
+             NDF_BTSIORB (bit 7) and mn_Length covers the whole structure.
+             OpenDevice() clears it when NDF_BTSIORB is set, as it fills the
+             V37 fields for NDF_NEWIORB. The V37 fields still count only with
+             NDF_NEWIORB.
+             Source: our decision, 2026-12-18, after the extension of V37
+             Test:   tests/vamos/test_narrator.c, "OpenDevice clears the
+                     language"
+
+    U1-003   The language is a code of two letters, upper or lower case:
+             en, it, fr, de, es, el, pl. An empty one, or a request without
+             the extension, uses the language of the voice of the
+             preferences; for their "system language" voices, the first
+             language of the Locale preferences that BackToSay speaks.
+             Source: our decision, 2026-12-18
+             Test:   tests/vamos/test_narrator.c, "no language: the
+                     preferences"; tests/vamos/test_text.c
+
+    U1-004   A language that is unknown, or whose pack is not installed, is
+             spoken in English, with no error: the program cannot know which
+             packs the user chose. The debug log says so.
+             Source: plan, "missing language data falls back to English"
+             Test:   tests/vamos/test_narrator.c, "unknown language:
+                     English"; build/vamos/languages.ok, Polish without its
+                     dictionary
+
+    U1-005   The text ends at io_Length bytes or at a 0 byte, whichever
+             comes first; io_Length -1 means up to the 0 byte, as NAR-012.
+             io_Actual is io_Length, as at unit 0. A text of spaces only is
+             answered at once, in silence.
+             Source: our decision, 2026-12-18
+             Test:   tests/vamos/test_narrator.c, "only spaces: silence";
+                     tests/host/test_languages.c
+
+    U1-006   The text is in the usual 8-bit character set of its language:
+             ISO-8859-1 for English, Italian, French, German and Spanish,
+             ISO-8859-2 for Polish, ISO-8859-7 for Greek. Phonemes of
+             espeak-ng between [[ ]] are spoken as phonemes of the language.
+             Source: our decision, 2026-12-18 (Latin-1 and the other tables
+                     of step 3 to come)
+             Test:   tests/vamos/test_text.c, the samples of the packs
+
+    U1-007   Language packs are LIBS:BackToSay/Languages/<code> with the
+             dictionary LIBS:BackToSay/espeak-ng-data/<code>_dict. English
+             is always installed.
+             Source: our decision, 2026-12-18
+             Test:   build/vamos/languages.ok
 
 ## 11. Timing on Amiberry or a real machine
 

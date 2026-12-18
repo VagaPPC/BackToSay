@@ -17,6 +17,7 @@
 #include <string.h>
 
 #include <devices/narrator.h>
+#include <devices/narrator_bts.h>
 
 #include "../compat/direct_device.h"
 #include "../../src/backtosay/common/backtosay.h"
@@ -416,10 +417,16 @@ static void mouths(void)
                                        event[i].at <= length);
         syllables += (event[i].sync & NDF_SYLSYNC) != 0;
         if (event[i].height == 0 && i < events - 1) {
-            /* P: almost silence, after a vowel */
+            /* P: almost silence, after a vowel; how long the lips stay
+             * closed depends on the speed, so the vowel is the loudest
+             * part of the 4000 samples before */
+            long before = 0, back;
+
+            for (back = 1500; back <= 4000 && back <= event[i].at; back += 500)
+                if (loudness(event[i].at - back, 1000) > before)
+                    before = loudness(event[i].at - back, 1000);
             CHECK("lips closed on a vowel",
-                  loudness(event[i].at, 600) * 4 <
-                  loudness(event[i].at - 1500, 1000));
+                  loudness(event[i].at, 600) * 4 < before);
             closed++;
         }
     }
@@ -608,6 +615,103 @@ static long worker_stack(int paint)
     return (long)((char *)high - (char *)(paint ? low : p));
 }
 
+/* Unit 1: text, in the language of the request (section 10). */
+static struct bts_narrator_rb text_open, text_write;
+
+static long say_text(const char *language, const char *text, long length,
+                     WORD **sound)
+{
+    static UBYTE masks[4] = { 3, 5, 10, 12 };
+    long got;
+
+    text_write = text_open;
+    strcpy(text_write.language, language);
+    text_write.nr.message.io_Command = CMD_WRITE;
+    text_write.nr.message.io_Data = (APTR)text;
+    text_write.nr.message.io_Length = length;
+    text_write.nr.ch_masks = masks;
+    text_write.nr.nm_masks = sizeof(masks);
+    text_write.nr.mode = ROBOTICF0;
+    ahi_samples = 0;
+    dev_send((struct IORequest *)&text_write);
+    got = hear(ROOM);
+    CHECK("text: answer", answer(&text_write.nr, 0, length));
+    if (sound != NULL) {
+        *sound = malloc(got * sizeof(WORD) + 1);
+        memcpy(*sound, heard, got * sizeof(WORD));
+    }
+    return got;
+}
+
+static void unit_text(void)
+{
+    static const char hello[] = "Hello, this is the text unit.";
+    static const char ciao[] = "Ciao, questa \350 l'unit\340 del testo.";
+    struct bts_narrator_rb other;
+    WORD *en, *xx, *it, *pref;
+    long en_length, xx_length, it_length, pref_length;
+
+    memset(&other, 0, sizeof(other));
+    other.nr.message.io_Message.mn_ReplyPort = port;
+    other.nr.message.io_Message.mn_Length = sizeof(other);
+    CHECK("unit 2 is refused",
+          dev_open((struct IORequest *)&other, 2) == ND_UnitErr);
+    memset(&text_open, 0, sizeof(text_open));
+    text_open.nr.message.io_Message.mn_ReplyPort = port;
+    text_open.nr.message.io_Message.mn_Length = sizeof(text_open);
+    text_open.nr.flags = NDF_NEWIORB | NDF_BTSIORB;
+    strcpy(text_open.language, "zz");
+    if (dev_open((struct IORequest *)&text_open, 1) != 0) {
+        CHECK("unit 1 opens", 0);
+        return;
+    }
+    CHECK("OpenDevice clears the language", text_open.language[0] == 0);
+    CHECK("OpenDevice fills the fields", text_open.nr.rate == 150 &&
+                                         text_open.nr.F0enthusiasm == 32);
+    en_length = say_text("en", ciao, (long)strlen(ciao), &en);
+    CHECK("text: sound", en_length > 5000 && en_length < ROOM);
+    xx_length = say_text("xx", ciao, (long)strlen(ciao), &xx);
+    CHECK("unknown language: English", xx_length == en_length &&
+          memcmp(en, xx, en_length * sizeof(WORD)) == 0);
+    it_length = say_text("IT", ciao, (long)strlen(ciao), &it);
+    CHECK("Italian is not English", it_length > 5000 &&
+          (it_length != en_length ||
+           memcmp(en, it, en_length * sizeof(WORD)) != 0));
+    /* no language: the voice of the preferences, here of the system
+     * language, which vamos does not have: English */
+    pref_length = say_text("", ciao, (long)strlen(ciao), &pref);
+    CHECK("no language: the preferences", pref_length == en_length &&
+          memcmp(en, pref, en_length * sizeof(WORD)) == 0);
+    /* the same voice once more, after the others */
+    free(xx);
+    xx_length = say_text("it", ciao, -1 + (long)sizeof(ciao), &xx);
+    CHECK("Italian twice the same", xx_length == it_length &&
+          memcmp(it, xx, it_length * sizeof(WORD)) == 0);
+    CHECK("a text", say_text("en", hello, (long)strlen(hello), NULL) > 5000);
+    /* languages loaded again and again: the memory must not go */
+    {
+        long before = 0, after;
+        int round;
+
+        for (round = 0; round < 8; round++) {
+            say_text("it", ciao, (long)strlen(ciao), NULL);
+            say_text("en", hello, (long)strlen(hello), NULL);
+            if (round == 2)
+                before = (long)AvailMem(MEMF_ANY);
+        }
+        after = (long)AvailMem(MEMF_ANY);
+        printf("languages: %ld bytes free after 3 rounds, %ld after 8\n",
+               before, after);
+        CHECK("memory lost with the languages", after > before - 16384);
+    }
+    CHECK("only spaces: silence", say_text("en", "   ", 3, NULL) == 0);
+    free(en);
+    free(xx);
+    free(it);
+    free(pref);
+    dev_close((struct IORequest *)&text_open);
+}
+
 static int open_both(void)
 {
     memset(&fresh, 0, sizeof(fresh));
@@ -666,6 +770,7 @@ int main(int argc, char **argv)
     errors();
     translate_while_speaking();
     long_text();
+    unit_text();
     {
         struct bts_counters *bts = (struct bts_counters *)
             FindName(&SysBase->LibList, (STRPTR)BTS_LIBRARY);

@@ -32,6 +32,7 @@
 #include "narrator_params.h"
 #include "narrator_phonemes.h"
 #include "speech_events.h"
+#include "text_pieces.h"
 
 enum { BTS_IDLE, BTS_STARTING, BTS_READY };
 
@@ -101,7 +102,9 @@ struct job {
     int made;             /* all its sound is in the chunks */
     int chunks;           /* still to be heard */
     LONG error, actual;   /* for the reply */
+    int text;             /* 1: unit 1, text and not phonemes */
     struct bts_phonemes phonemes;
+    struct bts_text reader;
     struct bts_voice voice;
     long samples; /* made */
     long heard;   /* up to the last chunk that AHI gave back; -1: nothing */
@@ -161,6 +164,7 @@ void bts_worker(void);
 /* settings.c: the preferences, read again when they may have changed */
 #include "prefs.h"
 extern struct bts_prefs prefs;
+extern int system_language; /* of the Locale, -1 if none of ours */
 void settings_start(void);
 void settings_check(void); /* also the debug log's */
 

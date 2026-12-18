@@ -52,6 +52,7 @@ struct bts_request {
 
 struct bts_voice {
     int factory;         /* 1: rate, pitch and sex are the factory ones */
+    int language;        /* of src/core/languages.h; English for unit 0 */
     int female;
     int wpm;             /* within the range of espeak-ng */
     int stretch_percent; /* above 100: slower than espeak-ng can go */

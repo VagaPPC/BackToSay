@@ -13,8 +13,10 @@
  * says it wrote them (BTS_LVO_RELOAD). A request uses what was read when the
  * worker took it. */
 #include <dos/dos.h>
+#include <libraries/locale.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
+#include <proto/locale.h>
 
 #include <string.h>
 
@@ -23,8 +25,36 @@
 #define CHECK_MS 1000
 
 struct bts_prefs prefs;
+int system_language = -1;
+struct LocaleBase *LocaleBase;
 static ULONG checked;
 static char last[BTS_PREFS_ROOM]; /* the file as it was read last */
+
+/* The first language of the Locale preferences that is one of ours: that
+ * of the system voices. Read with the preferences, not more often. */
+static void read_locale(void)
+{
+    struct Locale *locale;
+    int i, found = -1;
+
+    LocaleBase = (struct LocaleBase *)OpenLibrary((CONST_STRPTR)"locale.library",
+                                                  38);
+    if (LocaleBase == NULL)
+        return;
+    locale = OpenLocale(NULL);
+    for (i = 0; locale != NULL && i < 10 && found < 0; i++)
+        if (locale->loc_PrefLanguages[i] != NULL)
+            found = bts_language_of_locale(
+                (const char *)locale->loc_PrefLanguages[i]);
+    if (locale != NULL)
+        CloseLocale(locale);
+    CloseLibrary((struct Library *)LocaleBase);
+    LocaleBase = NULL;
+    if (found != system_language)
+        LOG("system language: %s", found < 0 ? "none of ours, so English"
+                                             : bts_languages[found].code);
+    system_language = found;
+}
 
 static void read_prefs(void)
 {
@@ -42,12 +72,18 @@ static void read_prefs(void)
     strcpy(last, text);
     bts_prefs_defaults(&prefs);
     bts_prefs_parse(text, &prefs);
-    LOG("preferences%s: voice %s, rate %d, pitch %d%s, volume %d%%, AHI unit "
-        "%d, factory requests %s", fh == 0 ? " (no file, defaults)" : "",
-        prefs.voice == BTS_PREFS_FEMALE ? "female" : "male", prefs.rate,
-        prefs.pitch, prefs.pitch == BTS_PREFS_NATURAL ? " (natural)" : "",
-        prefs.volume, prefs.ahi_unit,
-        prefs.factory ? "use them" : "keep their own values");
+    read_locale();
+    {
+        char name[BTS_VOICE_NAME_ROOM];
+        const struct bts_voice_prefs *v = &prefs.voices[prefs.voice];
+
+        bts_voice_name(prefs.voice, name);
+        LOG("preferences%s: voice %s, rate %d, pitch %d%s, volume %d%%, AHI "
+            "unit %d, factory requests %s",
+            fh == 0 ? " (no file, defaults)" : "", name, v->rate, v->pitch,
+            v->pitch == BTS_PREFS_NATURAL ? " (natural)" : "", prefs.volume,
+            prefs.ahi_unit, prefs.factory ? "use it" : "keep their own values");
+    }
 }
 
 void settings_start(void)

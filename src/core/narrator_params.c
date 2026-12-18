@@ -146,6 +146,7 @@ int bts_check_request(const struct bts_request *req)
 void bts_convert_request(const struct bts_request *req,
                          struct bts_voice *voice)
 {
+    voice->language = 0; /* the narrator phonemes are English */
     voice->factory = req->rate == BTS_DEFAULT_RATE &&
                      req->pitch == BTS_DEFAULT_PITCH &&
                      req->sex == BTS_SEX_MALE;

@@ -267,7 +267,7 @@ $(B)/bts_build.h: FORCE
 	@mkdir -p $(@D)
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
-MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
+MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
 LIBRARY := os3/library common/queue common/speak common/play common/events common/log common/settings
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
@@ -306,8 +306,8 @@ $(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) too
 	@mkdir -p $(@D)
 	$(Q)$(CATCOMP) catalog $(PREFS_CD) $< $@
 PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
-$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/narrator_params.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
+$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
 MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/BackToSay-Debug $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
@@ -354,9 +354,15 @@ $(B)/$(DATA_BE)/.phonemes: $(B)/data-config $(COMP:%=$(LIB)/%.c) | $(B)/tool/esp
 	cd $(BE)/phsource && $(abspath $(B)/tool/espeak-ng-be) --path=.. --compile-phonemes
 	for f in $(PHON); do test -s $(BE)/espeak-ng-data/$$f; done
 	touch $@
-$(B)/$(DATA_BE)/.ready: $(B)/$(DATA_BE)/.phonemes $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(VOICES:%=data/voices/%)
+# The language packs (src/core/languages.h): the dictionary, and a small
+# file in Languages/ that the preferences read, with the version of the
+# engine the dictionary was built with.
+ENGINE_VERSION := espeak-ng $(shell sed -n 's/^ *VERSION \([0-9.]*\).*/\1/p' $(ESPEAK_SRC)/CMakeLists.txt | head -n 1) $(shell git -C $(ESPEAK_SRC) rev-parse --short=8 HEAD 2>/dev/null)
+$(B)/$(DATA_BE)/.ready: $(B)/$(DATA_BE)/.phonemes $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(VOICES:%=data/voices/%) $(LANGS:%=data/languages/%.txt) tools/languages/make_pack.py
 	cp $(LANGS:%=$(B)/$(DATA_LE)/espeak-ng-data/%_dict) $(BE)/espeak-ng-data/
 	cp $(VOICES:%=data/voices/%) '$(BE)/espeak-ng-data/voices/!v/'
+	mkdir -p $(BE)/Languages
+	for l in $(LANGS); do python3 tools/languages/make_pack.py data/languages/$$l.txt $(BE)/Languages/$$l "$(ENGINE_VERSION)" || exit 1; done
 	touch $@
 data-os3: $(B)/$(DATA_BE)/.ready
 
@@ -419,7 +425,7 @@ test-vamos-unit: need-68k need-vamos $(foreach v,$(VARIANTS),$(UNITS:%=$(B)/vamo
 # of 37.7, except the lines in OURS: the shapes (tests/host checks them), the
 # lengths of a request that no program should have (NAR-053) and the length of
 # the speech, which must be within 10% (NAR-070).
-OURS := ^(version|voice: rate|mouth \[|old mouths: write (7[2-9]|8[0-6]|9|100)|sex [23]:)
+OURS := ^(version|voice: rate|mouth \[|old mouths: write (7[2-9]|8[0-6]|9|100)|sex [23]:|open unit 1:)
 LENGTHS := ^voice: rate
 define device
 $(B)/os3/$1/Libs/backtosay.library: $(B)/os3/$1/backtosay.library
@@ -491,11 +497,31 @@ $(B)/vamos/prefs.ok: $(O)/test_narrator $(B)/os3/narrator.device $(B)/os3/O2-sof
 	printf 'FILE="out:prefs.log"\n' > $(PREFDIR)/env/BackToSay/Debug
 	printf '# test\nVOICE=MALE\nRATE=150\nPITCH=NATURAL\nVOLUME=100\nAHIUNIT=2\nFACTORY=OFF\n' > $(PREFDIR)/env/BackToSay/BackToSay.prefs
 	timeout 300 $(VAMOS_TASKS) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -V envvol:$(PREFDIR)/env -a ENV:envvol: -V out:$(PREFDIR)/out -- $< org:narrator.device < /dev/null > $(PREFDIR)/test.out 2> $(PREFDIR)/test.vlog || { tail -n 5 $(PREFDIR)/test.out; exit 1; }
-	grep -qF 'preferences: voice male, rate 150, pitch 0 (natural), volume 100%, AHI unit 2, factory requests keep their own values' $(PREFDIR)/out/prefs.log
+	grep -qF 'preferences: voice system-male, rate 150, pitch 0 (natural), volume 100%, AHI unit 2, factory requests keep their own values' $(PREFDIR)/out/prefs.log
 	grep -qF 'opened, unit 2,' $(PREFDIR)/out/prefs.log
 	! grep -F 'unit 0,' $(PREFDIR)/out/prefs.log
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok
+# Unit 1 says the sample of every pack in its language (U1-003); without
+# the Polish dictionary, Polish is spoken in English (U1-004).
+LANGDIR = $(B)/vamos/languages
+LANGRUN = timeout 600 $(VAMOS_TASKS) -V envvol:$(LANGDIR)/env -a ENV:envvol: -V out:$(LANGDIR)/out
+$(B)/vamos/languages.ok: $(O)/test_text $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | need-vamos
+	rm -rf $(LANGDIR) && mkdir -p $(LANGDIR)/env/BackToSay $(LANGDIR)/out $(LANGDIR)/nopl/BackToSay/espeak-ng-data
+	printf 'FILE="out:all.log"\n' > $(LANGDIR)/env/BackToSay/Debug
+	$(LANGRUN) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -- $< org:narrator.device $(LANGS) < /dev/null > $(LANGDIR)/all.out 2> $(LANGDIR)/all.vlog || { cat $(LANGDIR)/all.out; exit 1; }
+	for l in $(LANGS); do grep -q "^$$l: error 0" $(LANGDIR)/all.out || exit 1; done
+	! grep -F 'so in English' $(LANGDIR)/out/all.log
+	for p in gmw/en roa/it roa/fr gmw/de roa/es grk/el zlw/pl; do grep -qF "voice $$p+bts-male loaded" $(LANGDIR)/out/all.log || exit 1; done
+	cp $(B)/os3/O2-soft/backtosay.library $(LANGDIR)/nopl/
+	cd $(BE) && cp -r Languages $(abspath $(LANGDIR))/nopl/BackToSay/ && cp -r espeak-ng-data/lang espeak-ng-data/voices $(PHON:%=espeak-ng-data/%) $(patsubst %,espeak-ng-data/%_dict,$(filter-out pl,$(LANGS))) $(abspath $(LANGDIR))/nopl/BackToSay/espeak-ng-data/
+	printf 'FILE="out:nopl.log"\n' > $(LANGDIR)/env/BackToSay/Debug
+	$(LANGRUN) -V org:$(B)/os3 -V nopl:$(LANGDIR)/nopl -a LIBS:nopl: -- $< org:narrator.device pl < /dev/null > $(LANGDIR)/nopl.out 2> $(LANGDIR)/nopl.vlog || { cat $(LANGDIR)/nopl.out; exit 1; }
+	grep -qF 'no dictionary for pl' $(LANGDIR)/out/nopl.log
+	grep -q '^pl: error 0, [0-9]\{5\} ms' $(LANGDIR)/nopl.out
+	grep -qF 'so in English' $(LANGDIR)/out/nopl.log
+	@cat $(LANGDIR)/all.out
+	touch $@
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/languages.ok
 	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
@@ -510,8 +536,9 @@ $(O):
 ASKERS := $(patsubst %.c,$(O)/%,$(notdir $(wildcard tests/compat/*.c)))
 $(ASKERS): $(O)/%: tests/compat/%.c
 $(O)/test_narrator: tests/vamos/test_narrator.c
-$(ASKERS) $(O)/test_narrator: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
-	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
+$(O)/test_text: tests/vamos/test_text.c
+$(ASKERS) $(O)/test_narrator $(O)/test_text: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -Iinclude -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
 # Say: its own messages become "(message)", so that no text of the original
 # enters the repository and ours may say it in other words (SAY-011). Lines
 # of "==~" questions have intended differences: ours are in say-ours.txt.
@@ -553,7 +580,8 @@ try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(D
 	cp $(B)/os3/Say $(TRY)/
 	cp $(B)/os3/O2-soft/backtosay.library $(TRY)/Libs/
 	cp $(B)/os3/O2-fpu/backtosay.library $(TRY)/LibsFPU/
-	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(TRY)/Data/BackToSay/espeak-ng-data/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(TRY)/Data/BackToSay/espeak-ng-data/
+	cp -r $(BE)/Languages $(TRY)/Data/BackToSay/
 	cp $(O)/narrator_timing $(TRY)/
 	cp $(B)/os3/O2-soft/ttsbench $(TRY)/ttsbench-O2-soft
 	cp $(B)/os3/O2-fpu/ttsbench $(TRY)/ttsbench-O2-fpu
@@ -604,13 +632,16 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp $(B)/os3/narrator.device $(DIST)/BackToSay/Files/Devs/
 	cp $(B)/os3/translator.library $(B)/os3/O2-soft/backtosay.library $(DIST)/BackToSay/Files/Libs/
 	cp $(B)/os3/O2-fpu/backtosay.library $(DIST)/BackToSay/Files/LibsFPU/
-	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
+	cp -r $(BE)/Languages $(DIST)/BackToSay/Files/Libs/BackToSay/
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
 	mkdir -p $(DIST)/BackToSay/Files/Tools
 	cp $(B)/os3/BackToSay-Debug $(DIST)/BackToSay/Files/Tools/
 	mkdir -p $(DIST)/BackToSay/Files/Prefs
 	cp $(B)/os3/BackToSay $(DIST)/BackToSay/Files/Prefs/
 	cp -r $(B)/prefs/Catalogs $(DIST)/BackToSay/Files/
+	mkdir -p $(DIST)/BackToSay/Developer/include/devices
+	cp include/devices/narrator_bts.h $(DIST)/BackToSay/Developer/include/devices/
 	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay
