@@ -112,18 +112,30 @@
 (P_keep "Utilities" "SYS:Utilities" "Say")
 (complete 20)
 
+; Every beta is version 45.0, the build number is only in the text, and
+; copylib keeps a file of the same version: our own files go first, so
+; that the new build is always copied. The originals are safe in #backup.
+; The icon starts the Installer as expert: copylib asks nothing, or an
+; expert could skip a file that is already gone.
+(procedure P_drop #path
+  (if (AND (exists #path) (>= (/ (getversion #path) 65536) 45))
+    (delete #path (optional "force"))
+  )
+)
+(P_drop "DEVS:narrator.device")
+(P_drop "LIBS:translator.library")
+(P_drop "LIBS:backtosay.library")
+
 (copylib
   (prompt "Installing narrator.device")
   (help @copylib-help)
   (source (tackon #files "Devs/narrator.device"))
-  (dest "DEVS:")
-  (confirm "expert"))
+  (dest "DEVS:"))
 (copylib
   (prompt "Installing translator.library")
   (help @copylib-help)
   (source (tackon #files "Libs/translator.library"))
-  (dest "LIBS:")
-  (confirm "expert"))
+  (dest "LIBS:"))
 (complete 40)
 (copylib
   (prompt (if #fpu
@@ -132,8 +144,7 @@
   (help @copylib-help)
   (source (tackon #files (if #fpu "LibsFPU/backtosay.library"
                                   "Libs/backtosay.library")))
-  (dest "LIBS:")
-  (confirm "expert"))
+  (dest "LIBS:"))
 (complete 50)
 (working "Installing the English voice data")
 (run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
@@ -163,7 +174,9 @@
 ; from it, and a restart is needed anyway.
 (run "Avail >NIL: FLUSH")
 (if (exists "DEVS:ahi.device")
-  (run "SYS:Utilities/Say BackToSay is installed.")
+  ; a little slower than 150, and a pause after the first word, so that
+  ; it does not come as a surprise
+  (run "SYS:Utilities/Say -s130 Congratulations. BackToSay is installed.")
 )
 
 (exit (cat "BackToSay " #version " is installed.\n\n"
