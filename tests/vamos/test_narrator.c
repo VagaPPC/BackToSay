@@ -258,16 +258,33 @@ static void voices(void)
     CHECK("male again", answer(&a, SPOKEN(TWO)));
 }
 
+/* The V37 fields as OpenDevice leaves them with NDF_NEWIORB (NAR-005): the
+ * device under test was opened without it. */
+static void v37_defaults(void)
+{
+    fresh.flags = NDF_NEWIORB;
+    fresh.F0enthusiasm = DEFF0ENTHUS;
+    fresh.F0perturb = DEFF0PERT;
+    fresh.F1adj = fresh.F2adj = fresh.F3adj = 0;
+    fresh.A1adj = fresh.A2adj = fresh.A3adj = 0;
+    fresh.articulate = DEFARTIC;
+    fresh.centralize = DEFCENTRAL;
+    fresh.centphon = NULL;
+    fresh.AVbias = fresh.AFbias = 0;
+    fresh.priority = DEFPRIORITY;
+}
+
 /* NAR-076 */
 static void fields_without_effect(void)
 {
     const struct narrator_rb kept = fresh;
 
-    fresh.flags = NDF_NEWIORB;
+    v37_defaults();
+    ahi_samples = 0;
+    say(&a, TWO);
+    CHECK("defaults", hear(ROOM) == two_length && same(two, 0, two_length));
+    CHECK("defaults", answer(&a, SPOKEN(TWO)));
     fresh.sampfreq = 5000;
-    fresh.F0enthusiasm = 255;
-    fresh.F0perturb = 255;
-    fresh.F1adj = fresh.A1adj = fresh.AVbias = 100;
     fresh.articulate = 255;
     fresh.centralize = 50;
     fresh.centphon = (char *)"AH";
@@ -277,6 +294,46 @@ static void fields_without_effect(void)
     CHECK("other sound", hear(ROOM) == two_length && same(two, 0, two_length));
     CHECK("fields", answer(&a, SPOKEN(TWO)));
     fresh = kept;
+}
+
+/* NAR-079 to NAR-083: each of these changes the sound, not its length, and
+ * leaves nothing behind. The requests are robotic: these fields act there
+ * too. A pitch that moves ends the sounds a few cycles earlier or later. */
+static void fields_with_effect(void)
+{
+    const struct narrator_rb kept = fresh;
+    long length, shorter;
+    int i, near;
+
+    for (i = 0; i < 9; i++) {
+        v37_defaults();
+        switch (i) {
+        case 0: fresh.F0enthusiasm = 128; break;
+        case 1: fresh.F0perturb = 64; break;
+        case 2: fresh.F1adj = 4; break;
+        case 3: fresh.F2adj = -4; break;
+        case 4: fresh.F3adj = 4; break;
+        case 5: fresh.A1adj = -6; break;
+        case 6: fresh.A3adj = 6; break;
+        case 7: fresh.AVbias = -6; break;
+        case 8: fresh.AFbias = 6; break;
+        }
+        ahi_samples = 0;
+        say(&a, TWO);
+        length = hear(ROOM);
+        near = labs(length - two_length) < two_length / 50;
+        shorter = length < two_length ? length : two_length;
+        if (!near || same(two, 0, shorter))
+            printf("field %d: %ld samples of %ld, %s\n", i, length,
+                   two_length, same(two, 0, shorter) ? "same" : "other");
+        CHECK("same sound", near && !same(two, 0, shorter));
+        CHECK("field", answer(&a, SPOKEN(TWO)));
+    }
+    fresh = kept;
+    ahi_samples = 0;
+    say(&a, TWO);
+    CHECK("after", hear(ROOM) == two_length && same(two, 0, two_length));
+    CHECK("after", answer(&a, SPOKEN(TWO)));
 }
 
 /* ------------------------------------------------------------ events -- */
@@ -603,6 +660,7 @@ int main(int argc, char **argv)
     }
     voices();
     fields_without_effect();
+    fields_with_effect();
     pauses();
     all_events();
     errors();

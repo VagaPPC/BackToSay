@@ -47,6 +47,9 @@ static struct {
 } audio;
 static unsigned long audio_writes;
 static unsigned long audio_bytes, audio_period;
+/* Sees every write of the silent audio.device before it ends: for
+ * narrator_sound.c, which measures the sound. */
+static void (*audio_tap)(const struct IOAudio *io);
 
 static void reply(struct IORequest *io)
 {
@@ -66,6 +69,8 @@ static void audio_begin(struct IOAudio *io __asm("a1"))
         audio_writes++;
         audio_bytes += io->ioa_Length;
         audio_period = io->ioa_Period;
+        if (audio_tap)
+            audio_tap(io);
         if (io->ioa_Request.io_Flags & ADIOF_WRITEMESSAGE)
             ReplyMsg(&io->ioa_WriteMsg);
     }

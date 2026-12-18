@@ -162,6 +162,16 @@ static LONG read_request(struct job *job)
     if (r.new_fields) {
         r.centralize = io->centralize;
         r.centphon = io->centphon;
+        r.enthusiasm = io->F0enthusiasm;
+        r.perturb = io->F0perturb;
+        r.formant[0] = io->F1adj;
+        r.formant[1] = io->F2adj;
+        r.formant[2] = io->F3adj;
+        r.amplitude[0] = io->A1adj;
+        r.amplitude[1] = io->A2adj;
+        r.amplitude[2] = io->A3adj;
+        r.voicing = io->AVbias;
+        r.frication = io->AFbias;
     }
     error = bts_check_request(&r);
     if (error == 0)

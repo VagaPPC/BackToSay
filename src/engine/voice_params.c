@@ -28,10 +28,14 @@
 static struct {
     int pitch_base, pitch_range, flutter;
     int speedf1, speedf2, speedf3;
+    int freq[3], height[3]; /* of F1-F3 */
+    int voicing, consonant_amp, consonant_ampv;
 } own;
 
 int bts_load_voice(const char *name)
 {
+    int i;
+
     if (espeak_SetVoiceByName(name) != EE_OK)
         return 0;
     own.pitch_base = voice->pitch_base;
@@ -40,6 +44,13 @@ int bts_load_voice(const char *name)
     own.speedf1 = voice->speedf1;
     own.speedf2 = voice->speedf2;
     own.speedf3 = voice->speedf3;
+    for (i = 0; i < 3; i++) {
+        own.freq[i] = voice->freq[i + 1];
+        own.height[i] = voice->height[i + 1];
+    }
+    own.voicing = voice->voicing;
+    own.consonant_amp = voice->consonant_amp;
+    own.consonant_ampv = voice->consonant_ampv;
     return 1;
 }
 
@@ -50,14 +61,47 @@ static long own_hz(void)
     return own.pitch_base / 4096 + 9 + own.pitch_range / 216;
 }
 
+/* NAR-080: espeak-ng adds to the pitch, in Hz << 12, its flutter table times
+ * the flutter. The table has a standard deviation of 53.4, and a semitone is
+ * 1/17.31 of the pitch for each 100 cents: */
+static int perturb_flutter(const struct bts_voice *params)
+{
+    const long hz = params->pitch_hz ? params->pitch_hz : own_hz();
+
+    return (int)(hz * params->perturb_cents * 4096L / (1731L * 534 / 10));
+}
+
+/* NAR-081 to NAR-083. freq2 and height2 are the values that espeak-ng goes
+ * back to after an embedded command: they must change too. */
+static void v37_sound(const struct bts_voice *params)
+{
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        voice->freq[i + 1] = voice->freq2[i + 1] =
+            (short)(own.freq[i] * params->formant_permille[i] / 1000);
+        voice->height[i + 1] = voice->height2[i + 1] =
+            (short)(own.height[i] * params->amplitude_gain[i] / 256);
+    }
+    voice->voicing = own.voicing * params->voicing_gain / 256;
+    voice->consonant_amp = own.consonant_amp * params->frication_gain / 256;
+    voice->consonant_ampv = own.consonant_ampv * params->frication_gain / 256;
+}
+
 void bts_apply_voice(const struct bts_voice *params)
 {
     voice->pitch_base = own.pitch_base;
     voice->pitch_range = own.pitch_range;
     voice->flutter = own.flutter;
     if (params->flat) {
-        voice->pitch_base = HZ(params->pitch_hz ? params->pitch_hz : own_hz());
-        voice->pitch_range = 0;
+        const long hz = params->pitch_hz ? params->pitch_hz : own_hz();
+        /* NAR-079: the range of the voice at this pitch, part of it; around
+         * the pitch asked for, which a range of 0 gives exactly (NAR-073).
+         * pitch_range / 216 is half of the range in Hz. */
+        const long range = own.pitch_range * hz / own_hz() *
+                           params->robotic_permille / 1000;
+        voice->pitch_base = HZ(hz) - range * 4096 / 216;
+        voice->pitch_range = range;
         voice->flutter = 0;
     } else if (params->pitch_hz) {
         /* The original speaks, on average, 7% above the pitch it is given. */
@@ -65,6 +109,12 @@ void bts_apply_voice(const struct bts_voice *params)
         voice->pitch_base = own.pitch_base / 100 * permille / 10;
         voice->pitch_range = own.pitch_range * permille / 1000;
     }
+    if (!params->flat) /* NAR-079 */
+        voice->pitch_range = voice->pitch_range * params->range_permille /
+                             1000;
+    if (params->perturb_cents > 0) /* NAR-080, robotic too as in 37.7 */
+        voice->flutter += perturb_flutter(params);
+    v37_sound(params);
     voice->speedf1 = own.speedf1 * params->stretch_percent / 100;
     voice->speedf2 = own.speedf2 * params->stretch_percent / 100;
     voice->speedf3 = own.speedf3 * params->stretch_percent / 100;

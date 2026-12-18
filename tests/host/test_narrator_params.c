@@ -22,7 +22,10 @@ static int failed, asked;
 
 static struct bts_request factory(void)
 {
-    struct bts_request r = { 150, 110, 0, 0, 64, 22200, 4, 1, 0, NULL };
+    /* with NDF_NEWIORB, as OpenDevice leaves it (NAR-005) */
+    struct bts_request r = { .rate = 150, .pitch = 110, .volume = 64,
+                             .sampfreq = 22200, .nm_masks = 4,
+                             .new_fields = 1, .enthusiasm = 32 };
     return r;
 }
 
@@ -169,6 +172,92 @@ static void replay(void)
     }
 }
 
+/* NAR-079 to NAR-083: the steps measured on 37.7; without NDF_NEWIORB and
+ * with the values of OpenDevice nothing changes. */
+static void v37_same(const char *what, const struct bts_voice *v)
+{
+    char name[80];
+    int i;
+
+    sprintf(name, "%s: range", what);
+    same(name, v->range_permille, 1000);
+    sprintf(name, "%s: robotic range", what);
+    same(name, v->robotic_permille, 0);
+    sprintf(name, "%s: perturb", what);
+    same(name, v->perturb_cents, 0);
+    for (i = 0; i < 3; i++) {
+        sprintf(name, "%s: F%d", what, i + 1);
+        same(name, v->formant_permille[i], 1000);
+        sprintf(name, "%s: A%d", what, i + 1);
+        same(name, v->amplitude_gain[i], 256);
+    }
+    sprintf(name, "%s: voicing", what);
+    same(name, v->voicing_gain, 256);
+    sprintf(name, "%s: frication", what);
+    same(name, v->frication_gain, 256);
+}
+
+static void v37(void)
+{
+    struct bts_request r = factory();
+    struct bts_voice v;
+
+    bts_convert_request(&r, &v);
+    v37_same("as opened", &v);
+    r.new_fields = 0;
+    r.enthusiasm = 200;
+    r.perturb = 100;
+    r.formant[0] = r.amplitude[1] = r.voicing = r.frication = -20;
+    bts_convert_request(&r, &v);
+    v37_same("without NEWIORB", &v);
+
+    r = factory();
+    r.enthusiasm = 255;
+    bts_convert_request(&r, &v);
+    same("enthusiasm 255", v.range_permille, 1530);
+    same("enthusiasm 255, robotic", v.robotic_permille, 1000);
+    r.enthusiasm = 64;
+    bts_convert_request(&r, &v);
+    same("enthusiasm 64", v.range_permille, 1076);
+    r.enthusiasm = 0;
+    bts_convert_request(&r, &v);
+    same("enthusiasm 0", v.range_permille, 960);
+    same("enthusiasm 0, robotic", v.robotic_permille, 0);
+    r = factory();
+    r.perturb = 128;
+    bts_convert_request(&r, &v);
+    same("perturb 128", v.perturb_cents, 332);
+    r.perturb = 1;
+    bts_convert_request(&r, &v);
+    same("perturb 1", v.perturb_cents, 1);
+    r.perturb = 96;
+    bts_convert_request(&r, &v);
+    same("perturb 96, between", v.perturb_cents, 220);
+    r = factory();
+    r.formant[0] = 6;
+    r.formant[1] = -6;
+    r.formant[2] = -128;
+    bts_convert_request(&r, &v);
+    same("F1 +6", v.formant_permille[0], 1300);
+    same("F2 -6", v.formant_permille[1], 700);
+    same("F3 -128, lowest", v.formant_permille[2], 300);
+    r.formant[0] = 127;
+    bts_convert_request(&r, &v);
+    same("F1 +127, highest", v.formant_permille[0], 2500);
+    r = factory();
+    r.amplitude[0] = -6;
+    r.amplitude[1] = 127;
+    r.amplitude[2] = -128;
+    r.voicing = -10;
+    r.frication = 3;
+    bts_convert_request(&r, &v);
+    same("A1 -6 dB", v.amplitude_gain[0], 128);
+    same("A2 +127 dB, highest", v.amplitude_gain[1], 810);
+    same("A3 -128 dB, lowest", v.amplitude_gain[2], 3);
+    same("AV -10 dB", v.voicing_gain, 81);
+    same("AF +3 dB", v.frication_gain, 362);
+}
+
 static void convert(void)
 {
     struct bts_request r = factory();
@@ -225,6 +314,7 @@ static void convert(void)
         }
         slower = v.wpm * 1000 / v.stretch_percent;
     }
+    v37();
 }
 
 int main(void)

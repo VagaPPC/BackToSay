@@ -18,6 +18,7 @@
 #include <espeak-ng/speak_lib.h>
 
 #include "check.h"
+#include "voice.h" /* to read the formants of the loaded voice */
 #include "voice_params.h"
 
 #define MAX_SAMPLES (22050 * 180)
@@ -42,7 +43,8 @@ static int on_audio(short *wav, int n, espeak_EVENT *events)
 
 static struct bts_request factory(void)
 {
-    struct bts_request r = { 150, 110, 0, 0, 64, 22200, 4, 0, 0, NULL };
+    struct bts_request r = { .rate = 150, .pitch = 110, .volume = 64,
+                             .sampfreq = 22200, .nm_masks = 4 };
     return r;
 }
 
@@ -191,6 +193,70 @@ static void within(const char *what, double got, double expected, double pct)
     failed |= bad;
 }
 
+static void above(const char *what, double got, double floor)
+{
+    int bad = got <= floor;
+
+    printf("%-24s %7ld, more than %7ld%s\n", what, nearest(got),
+           nearest(floor), bad ? " FAILED" : "");
+    failed |= bad;
+}
+
+static void below(const char *what, double got, double ceiling)
+{
+    int bad = got >= ceiling;
+
+    printf("%-24s %7ld, less than %7ld%s\n", what, nearest(got),
+           nearest(ceiling), bad ? " FAILED" : "");
+    failed |= bad;
+}
+
+/* NAR-079 to NAR-083, on the sound or on the voice that makes it. */
+static void v37(double full, double spread)
+{
+    struct bts_request r = factory();
+    double wide, plain;
+    int f1, h3, flutter;
+
+    r.new_fields = 1;
+    r.enthusiasm = 32;
+    speak(&r);
+    plain = sharpness();
+    f1 = voice->freq[1];
+    h3 = voice->height[3];
+    flutter = voice->flutter;
+    r.enthusiasm = 128;
+    speak(&r);
+    pitch(&wide);
+    above("enthusiasm 128, spread", wide, spread * 1.15);
+    /* robotic: one tone at 32 (NAR-073), some intonation above */
+    r.mode = BTS_MODE_ROBOTIC;
+    r.enthusiasm = 255;
+    speak(&r);
+    pitch(&wide);
+    above("robotic, enthusiasm 255", wide, spread * 0.5);
+    r.mode = BTS_MODE_NATURAL;
+    r.enthusiasm = 32;
+    /* the pitch wanders too fast for pitch() to follow */
+    r.perturb = 128;
+    speak(&r);
+    above("perturb 128, flutter", voice->flutter, flutter * 10);
+    r.perturb = 0;
+    r.formant[0] = 6;
+    r.amplitude[2] = -6;
+    speak(&r);
+    within("F1 +6, freq", voice->freq[1], f1 * 1.3, 1);
+    within("A3 -6 dB, height", voice->height[3], h3 * 0.5, 1);
+    r.formant[0] = r.amplitude[2] = 0;
+    r.voicing = -10;
+    speak(&r);
+    below("voicing -10 dB, loudness", loudness(), full * 0.5);
+    r.voicing = 0;
+    r.frication = 10;
+    speak(&r);
+    above("frication +10, sharpness", sharpness(), plain * 1.2);
+}
+
 int main(void)
 {
     /* Milliseconds of narrator.device 37.7 for the same words, in the
@@ -232,6 +298,7 @@ int main(void)
     full = loudness();
     own_pitch = pitch(&spread);
     length = samples;
+    v37(full, spread);
 
     for (i = 0; i < (int)(sizeof(speed) / sizeof(speed[0])); i++) {
         r = factory();

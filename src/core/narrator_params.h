@@ -37,9 +37,15 @@ enum { BTS_SEX_MALE, BTS_SEX_FEMALE };
 struct bts_request {
     int rate, pitch, mode, sex, volume, sampfreq;
     int nm_masks;
-    int new_fields;       /* NDF_NEWIORB is set: the two below are valid */
+    int new_fields;       /* NDF_NEWIORB is set: the fields below are valid */
     int centralize;
     const char *centphon; /* may be NULL */
+    int enthusiasm;       /* F0enthusiasm, in 32nds */
+    int perturb;          /* F0perturb */
+    int formant[3];       /* F1adj-F3adj, in steps of 5% */
+    int amplitude[3];     /* A1adj-A3adj, in dB */
+    int voicing;          /* AVbias, in dB */
+    int frication;        /* AFbias, in dB */
 };
 
 struct bts_voice {
@@ -50,7 +56,22 @@ struct bts_voice {
     int pitch_hz;        /* 0: the natural pitch of the voice */
     int flat;            /* 1: no intonation */
     int volume_percent;
+    /* The V37 fields (NAR-079 to NAR-083); without NDF_NEWIORB all leave the
+     * voice as it is. Gains: 256 is unchanged. */
+    int range_permille;      /* of the intonation range of the voice */
+    int robotic_permille;    /* the same, in robotic mode: 0 is one tone */
+    int perturb_cents;       /* random pitch, standard deviation */
+    int formant_permille[3]; /* of the frequencies of F1-F3 */
+    int amplitude_gain[3];   /* of the heights of F1-F3 */
+    int voicing_gain;
+    int frication_gain;
 };
+
+/* 10^(dB/20) * 256, for dB from BTS_GAIN_MIN_DB to BTS_GAIN_MAX_DB; the
+ * values outside give the nearest end. */
+#define BTS_GAIN_MIN_DB (-40)
+#define BTS_GAIN_MAX_DB 10
+int bts_db_gain(int db);
 
 /* 0, or the error of the first wrong field (NAR-051). */
 int bts_check_request(const struct bts_request *req);

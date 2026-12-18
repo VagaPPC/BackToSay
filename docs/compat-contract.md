@@ -41,9 +41,11 @@ differ on purpose). tests/vamos/test_narrator.c checks rules 010, 017, 019-025,
   reply timing, phoneme alphabet, Say and SPEAK: options.
 - Not compatible in sound: the voice is espeak-ng's.
 - Intended differences:
-  - parameters with no espeak-ng equivalent (e.g. centralize, articulate,
-    formant adjustments) are accepted, validated as the original does, and
-    have no effect;
+  - parameters with no espeak-ng equivalent (sampfreq, articulate,
+    centralize, priority) are accepted, validated as the original does, and
+    have no effect; the other V37 fields act on the nearest setting of the
+    espeak-ng voice, with steps measured on the sound of 37.7 (NAR-079 to
+    NAR-083), so the effect is alike, not the same sound;
   - factory defaults trick: a request carrying exactly the factory rate,
     pitch and sex uses the voice chosen in the preferences for the current
     language (can be disabled);
@@ -285,8 +287,10 @@ What the fields do to the voice:
              Source: our decision, 2026-12-17; original measured
              Test:   tests/host/test_narrator_params.c
 
-    NAR-073  mode 1 speaks on one tone, exactly the pitch asked for. The
-             Robot effect comes later.
+    NAR-073  mode 1 speaks on one tone, exactly the pitch asked for, when the
+             V37 fields are those of OpenDevice. F0perturb moves that tone as
+             in 37.7 (NAR-080); F0enthusiasm above 32 gives back some
+             intonation, our decision (NAR-079). The Robot effect comes later.
              Source: header; measured on the sound of 37.7
              Test:   tests/host/test_voice_params.c
 
@@ -303,9 +307,11 @@ What the fields do to the voice:
              Test:   tests/host/test_narrator_params.c; the preferences come
                      with the device
 
-    NAR-076  sampfreq, centralize, centphon and the other V37 fields have no
-             effect on the sound once accepted.
-             Source: our decision (section 1)
+    NAR-076  sampfreq, articulate, centralize, centphon and priority have no
+             effect on the sound once accepted. With 37.7 articulate changes
+             neither the length nor the levels of the sound.
+             Source: our decision (section 1); measured on the sound of 37.7,
+                     2026-12-18
              Test:   tests/vamos/test_narrator.c
 
     NAR-077  mode 2 sounds as mode 0. In the original it only raises the weak
@@ -319,6 +325,59 @@ What the fields do to the voice:
              silent for about 50 ms.
              Source: timing of 37.7; our decision (limit)
              Test:   tests/vamos/test_narrator.c
+
+    The V37 fields below are read only with NDF_NEWIORB (NAR-047); with the
+    values that OpenDevice leaves (NAR-005) the sound is the same as without
+    them. None of them changes the length of the sound, but for a few cycles
+    of the voice when the pitch moves. SayToy moves them
+    with its sliders. Their steps were measured on the sound of 37.7 with
+    tests/compat/narrator_sound.c and tools/v37_measure.py (local), and ours
+    with the same tool.
+
+    NAR-079  F0enthusiasm (32nds, 32 is normal) widens the intonation. With
+             37.7 the accents rise by about half a semitone for each 32 above
+             32 (+1.5 semitones at 128, +3.5 at 255) and fall by a quarter of
+             a semitone at 0. Ours: the intonation range of the voice times
+             1 + (E - 32) / 420 above 32, 1 - (32 - E) * 0.04 / 32 below.
+             In robotic mode 37.7 ignores it; ours, above 32, gives back part
+             of the intonation of the voice around the pitch asked for, all
+             of it at 255 (NAR-073).
+             Source: measured on the sound of 37.7, 2026-12-18; our decision
+                     (robotic mode)
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-080  F0perturb makes the pitch wander at random, in robotic mode too:
+             with 37.7 by 0.54, 1.08, 3.32 and 5.04 semitones (standard
+             deviation, robotic speech) at 32, 64, 128 and 255. Ours: the
+             flutter of espeak-ng, a slow regular wave, sized for the same
+             deviation, in a straight line between those points.
+             Source: measured on the sound of 37.7, 2026-12-18; our decision
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-081  F1adj, F2adj and F3adj move the frequency of the first three
+             formants by 5% for each step, as the header says and the sound
+             of 37.7 confirms for F1 and F2. Ours is kept between 30% and
+             250%.
+             Source: header; measured on the sound of 37.7, 2026-12-18
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-082  A1adj, A2adj and A3adj change the strength of the first three
+             formants by 1 dB for each step, as the header says and the sound
+             of 37.7 confirms. Ours is kept between -40 and +10 dB.
+             Source: header; measured on the sound of 37.7, 2026-12-18
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
+
+    NAR-083  AVbias changes the voiced sounds and AFbias the hiss of the
+             consonants, by 1 dB for each step: measured on the sound of
+             37.7, where the header gives no unit. Ours is kept between -40
+             and +10 dB; above +10 37.7 clips.
+             Source: measured on the sound of 37.7, 2026-12-18
+             Test:   tests/host/test_narrator_params.c,
+                     tests/host/test_voice_params.c, tests/vamos/test_narrator.c
 
 ## 5. Error codes
 

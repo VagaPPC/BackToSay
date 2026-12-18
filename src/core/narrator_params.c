@@ -53,6 +53,70 @@ static void convert_rate(int rate, struct bts_voice *voice)
     }
 }
 
+int bts_db_gain(int db)
+{
+    static const short gain[] = {
+        3, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 11, 13, 14, 16, 18, 20, 23,
+        26, 29, 32, 36, 41, 46, 51, 57, 64, 72, 81, 91, 102, 114, 128, 144,
+        162, 181, 203, 228, 256, 287, 322, 362, 406, 455, 511, 573, 643, 722,
+        810 };
+
+    if (db < BTS_GAIN_MIN_DB)
+        db = BTS_GAIN_MIN_DB;
+    if (db > BTS_GAIN_MAX_DB)
+        db = BTS_GAIN_MAX_DB;
+    return gain[db - BTS_GAIN_MIN_DB];
+}
+
+/* NAR-080: standard deviation of the pitch of 37.7, in cents, for
+ * F0perturb 0, 32, 64, 128 and 255; measured on robotic speech, where no
+ * intonation hides it. In between: a straight line. */
+static int perturb_cents(int perturb)
+{
+    static const short at[] = { 0, 32, 64, 128, 255 };
+    static const short cents[] = { 0, 54, 108, 332, 504 };
+    int i;
+
+    for (i = 1; i < 4 && perturb > at[i]; i++)
+        ;
+    return cents[i - 1] + (perturb - at[i - 1]) * (cents[i] - cents[i - 1]) /
+                          (at[i] - at[i - 1]);
+}
+
+/* The V37 fields, with the steps measured on the sound of 37.7
+ * (tests/compat/narrator_sound.c and tools/v37_measure.py, 2026-12-18). */
+static void convert_v37(const struct bts_request *req, struct bts_voice *voice)
+{
+    const int enthusiasm = req->new_fields ? req->enthusiasm : 32;
+    int i;
+
+    /* NAR-079: above 32 the accents of 37.7 rise by about half a semitone
+     * for each 32, below 32 they fall a little. In espeak-ng a wider range
+     * raises the whole contour, so the factor is small: measured with the
+     * same tool on our sound. */
+    if (enthusiasm >= 32)
+        voice->range_permille = 1000 + (enthusiasm - 32) * 1000 / 420;
+    else
+        voice->range_permille = 1000 - (32 - enthusiasm) * 40 / 32;
+    /* Our decision: in robotic mode, where 37.7 ignores F0enthusiasm, it
+     * brings back some intonation above 32, all of the voice's at 255. */
+    voice->robotic_permille =
+        enthusiasm > 32 ? (enthusiasm - 32) * 1000 / (255 - 32) : 0;
+    voice->perturb_cents = req->new_fields ? perturb_cents(req->perturb) : 0;
+    for (i = 0; i < 3; i++) {
+        /* NAR-081: 5% for each step, kept inside what still speaks */
+        int permille = 1000 + 50 * (req->new_fields ? req->formant[i] : 0);
+        voice->formant_permille[i] = permille < 300 ? 300 :
+                                     permille > 2500 ? 2500 : permille;
+        /* NAR-082 */
+        voice->amplitude_gain[i] =
+            bts_db_gain(req->new_fields ? req->amplitude[i] : 0);
+    }
+    /* NAR-083 */
+    voice->voicing_gain = bts_db_gain(req->new_fields ? req->voicing : 0);
+    voice->frication_gain = bts_db_gain(req->new_fields ? req->frication : 0);
+}
+
 int bts_check_request(const struct bts_request *req)
 {
     /* The order is part of the contract: NAR-051. */
@@ -95,4 +159,5 @@ void bts_convert_request(const struct bts_request *req,
     voice->flat = req->mode == BTS_MODE_ROBOTIC;
     voice->volume_percent = (req->volume * 100 + FULL_VOLUME / 2) /
                             FULL_VOLUME;
+    convert_v37(req, voice);
 }

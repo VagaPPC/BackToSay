@@ -255,7 +255,8 @@ static void durations(void)
 
     speaking = 1;
     while (f && fgets(line, sizeof(line), f)) {
-        struct bts_request r = { 150, 110, 0, 0, 64, 22200, 4, 0, 0, NULL };
+        struct bts_request r = { .rate = 150, .pitch = 110, .volume = 64,
+                                 .sampfreq = 22200, .nm_masks = 4 };
         struct bts_voice v;
         if (sscanf(line, "voice: rate %d lasts %ld ms", &rate, &ms) != 2)
             continue;
