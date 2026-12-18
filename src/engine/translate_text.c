@@ -158,7 +158,7 @@ static long add_words(struct bts_writer *w, const char *text, long start,
     return word[low];
 }
 
-/* Returns the position of the first word that did not fit, or 0. */
+/* Returns the position of the first word that did not fit, or -1. */
 static long translate(struct bts_writer *w, const char *text, long length)
 {
     long at = 0;
@@ -177,7 +177,7 @@ static long translate(struct bts_writer *w, const char *text, long length)
                 w->out[0] = ' ';
                 w->length = 1;
             }
-            return 0;
+            return -1;
         }
         end = find_piece(text, at, length, &mark, &next);
         longer = add_piece(*w, text, at, end, mark);
@@ -186,6 +186,20 @@ static long translate(struct bts_writer *w, const char *text, long length)
         *w = longer;
         at = next;
     }
+}
+
+long bts_translate_more(struct bts_writer *w, const char *text, long length)
+{
+    long stop;
+
+    /* Left on by the narrator, which speaks [[phonemes]]. */
+    option_phoneme_input = 0;
+    option_ssml = 0;
+    /* "in the" must stay two words, for the word events of the narrator */
+    option_separate_words = 1;
+    stop = translate(w, text, length);
+    option_separate_words = 0;
+    return stop;
 }
 
 long bts_translate(const char *text, long length, char *out, long room)
@@ -197,14 +211,8 @@ long bts_translate(const char *text, long length, char *out, long room)
         return 0;
     for (i = 0; i < length && text[i]; i++)
         ;
-    /* Left on by the narrator, which speaks [[phonemes]]. */
-    option_phoneme_input = 0;
-    option_ssml = 0;
-    /* "in the" must stay two words, for the word events of the narrator */
-    option_separate_words = 1;
     bts_writer_start(&w, out, room);
-    stop = translate(&w, text, i);
+    stop = bts_translate_more(&w, text, i);
     bts_writer_end(&w);
-    option_separate_words = 0;
-    return -stop;
+    return stop < 0 ? 0 : -stop;
 }

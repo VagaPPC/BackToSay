@@ -55,6 +55,11 @@ static const struct entry {
     { "w", "", "W" }, { "w#", "", "W" }, { "j", "", "Y" }, { "?", "", "Q" },
     { "c", "", "K" }, { "J", "", "G" }, { "q", "", "K" }, { "B", "", "V" },
     { "Q", "", "G" },
+    /* Of the other languages, for Translate() (TRN-019): the tapped and
+     * the rolled R, the rounded front vowels and the nasal ones. */
+    { "*", "", "R" }, { "**", "", "R" }, { "W", "ER", "" },
+    { "W~", "ER", "NX" }, { "E~", "EH", "NX" }, { "OY", "OY", "" },
+    { "pF", "", "PF" },
 };
 
 /* The longest phoneme that name starts with. NULL: none. espeak-ng leaves out
@@ -151,6 +156,13 @@ int bts_write_phonemes(struct bts_writer *w, const char *espeak)
             if (*s == '_' && s[1] == ':' && !in_word)
                 w->pause = 1;
             s++;
+            continue;
+        }
+        if (*s == '(') { /* espeak-ng names a language it switches to */
+            while (*s && *s != ')' && *s != ' ' && *s != BTS_SEPARATOR)
+                s++;
+            if (*s == ')')
+                s++;
             continue;
         }
         entry = find(s);

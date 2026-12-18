@@ -16,12 +16,18 @@
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
 
+#include "../../core/accents.h"
+
+/* As in Devitt's library, every OpenLibrary() gets a base of its own, with
+ * its accent (TRN-016): parent is the one in the library list. */
 struct translator_base {
     struct Library lib;
     UWORD pad;
     BPTR segment;
     struct SignalSemaphore lock; /* of engine */
     struct Library *engine;      /* open while somebody has us open */
+    struct translator_base *parent; /* NULL in the one of the list */
+    struct bts_accent_state accent;
 };
 
 /* The caller counts the openings: both with lib_OpenCnt already changed.
@@ -30,5 +36,10 @@ int translator_open(struct translator_base *base);
 void translator_close(struct translator_base *base);
 LONG translator_translate(struct translator_base *base, CONST_STRPTR in,
                           LONG length, STRPTR out, LONG room);
+LONG translator_translate_as(struct translator_base *base, CONST_STRPTR in,
+                             LONG length, STRPTR out, LONG room,
+                             CONST_STRPTR accent);
+LONG translator_load_accent(struct translator_base *base, CONST_STRPTR accent);
+LONG translator_set_accent(struct translator_base *base, CONST_STRPTR accent);
 
 #endif

@@ -1,0 +1,207 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* test_accents DEVICE TRANSLATOR - Devitt's functions of translator.library
+ * and the text it keeps for unit 0 (TRN-016 to TRN-021). Only in vamos,
+ * with the AHI of fake_ahi.h and every language installed. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <devices/narrator.h>
+#include <devices/narrator_bts.h>
+
+#include "../compat/direct_device.h"
+
+#define ROOM (40 * 22050L)
+
+static int failed;
+
+#define CHECK(what, ok) \
+    do { \
+        if (!(ok)) { \
+            printf("%s FAILED\n", what); \
+            failed = 1; \
+        } \
+    } while (0)
+
+/* The vectors of a library base: Open -6, Close -12. */
+static struct Library *vector(struct Library *base, int lvo)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register APTR a0 __asm("a0") = (APTR)((char *)base + lvo);
+    register struct Library *d0 __asm("d0") = NULL;
+
+    __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a0) : "a"(a6)
+                   : "d1", "a1", "cc", "memory");
+    return d0;
+}
+
+static LONG translate_as(struct Library *base, const char *in, char *out,
+                         LONG room, const char *accent)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register const char *a0 __asm("a0") = in;
+    register LONG d0 __asm("d0") = (LONG)strlen(in);
+    register char *a1 __asm("a1") = out;
+    register LONG d1 __asm("d1") = room;
+    register const char *a2 __asm("a2") = accent;
+
+    if (accent == NULL)
+        __asm volatile("jsr -30(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1),
+                       "+r"(d1) : "a"(a6) : "cc", "memory");
+    else
+        __asm volatile("jsr -36(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1),
+                       "+r"(d1), "+a"(a2) : "a"(a6) : "cc", "memory");
+    return d0;
+}
+
+static LONG translate(struct Library *base, const char *in, char *out)
+{
+    return translate_as(base, in, out, 900, NULL);
+}
+
+static LONG accent_call(struct Library *base, int lvo, const char *name)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register const char *a0 __asm("a0") = name;
+    register LONG d0 __asm("d0") = 0;
+    register APTR a1 __asm("a1") = (APTR)((char *)base + lvo);
+
+    __asm volatile("jsr (%1)" : "+r"(d0), "+a"(a1), "+a"(a0) : "a"(a6)
+                   : "d1", "cc", "memory");
+    return d0;
+}
+
+static struct narrator_rb opened0;
+static struct bts_narrator_rb opened1;
+
+/* The sound of one write: phonemes at unit 0, or text at unit 1. */
+static long speak(struct narrator_rb *io, char *data)
+{
+    static UBYTE masks[4] = { 3, 5, 10, 12 };
+
+    io->message.io_Command = CMD_WRITE;
+    io->message.io_Data = data;
+    io->message.io_Length = strlen(data);
+    io->ch_masks = masks;
+    io->nm_masks = sizeof(masks);
+    io->mode = ROBOTICF0; /* natural intonation has some chance in it */
+    ahi_samples = 0;
+    dev_send((struct IORequest *)io);
+    settle();
+    while (io->message.io_Message.mn_Node.ln_Type != NT_REPLYMSG &&
+           fake_pass(22050))
+        settle();
+    dev_take((struct IORequest *)io);
+    CHECK("write answered with 0", io->message.io_Error == 0);
+    return ahi_samples;
+}
+
+int main(int argc, char **argv)
+{
+    static char english[900], italian[900], out[900], copy[900];
+    static char sample[] = "Ciao, sono BackToSay: perch\350 non parliamo?";
+    struct MsgPort *port = CreateMsgPort();
+    struct Library *list, *one, *two;
+    WORD *heard_text;
+    long n_text, n;
+
+    ahi_heard = malloc(ROOM * sizeof(WORD));
+    heard_text = malloc(ROOM * sizeof(WORD));
+    ahi_room = ROOM;
+    if (argc < 3 || port == NULL || ahi_heard == NULL || heard_text == NULL ||
+        !load(argv[1]) || !start_module(argv[2])) {
+        printf("cannot load the device or the translator\n");
+        return 20;
+    }
+    list = (struct Library *)FindName(&SysBase->LibList,
+                                      (STRPTR)"translator.library");
+    one = list ? vector(list, -6) : NULL;
+    two = list ? vector(list, -6) : NULL;
+    if (one == NULL || two == NULL) {
+        printf("cannot open the translator\n");
+        return 20;
+    }
+    CHECK("a base for each opening", one != two && one != list);
+    CHECK("counted once each", list->lib_OpenCnt == 2);
+
+    /* TRN-021 */
+    CHECK("SetAccent italiano", accent_call(one, -48, "italiano") == 1);
+    CHECK("SetAccent klingon", accent_call(one, -48, "klingon") == 0);
+    CHECK("LoadAccent a path",
+          accent_call(two, -42, "LOCALE:Accents/Deutsch.accent") == 1);
+    CHECK("LoadAccent maori", accent_call(two, -42, "maori") == 0);
+
+    /* TRN-016, TRN-020 */
+    CHECK("English", translate(two, sample, english) == 0 && english[0]);
+    CHECK("Italian", translate(one, sample, italian) == 0 && italian[0]);
+    CHECK("each opening its accent", strcmp(english, italian) != 0);
+    CHECK("TranslateAs", translate_as(two, sample, out, 900, "italiano") ==
+                             0 && strcmp(out, italian) == 0);
+    translate(two, sample, out);
+    CHECK("TranslateAs for one call", strcmp(out, english) == 0);
+    translate_as(two, sample, out, 900, "maori");
+    CHECK("TranslateAs maori: the accent of the opening",
+          strcmp(out, english) == 0);
+
+    /* TRN-018: in-text commands, 43.1 form */
+    translate(two, "\\italiano {ciao}", out);
+    translate(two, "ciao", copy);
+    CHECK("no 7F, no command", strstr(out, copy) != NULL);
+    translate(two, "\177{\177\\italiano perch\350\177}", out);
+    translate_as(two, "perch\350", copy, 900, "italiano");
+    CHECK("scope", strcmp(out, copy) == 0);
+    translate(two, sample, out);
+    CHECK("the scope has ended", strcmp(out, english) == 0);
+    translate(two, "\177\\italiano", out);
+    translate(two, sample, out);
+    CHECK("a change for good", strcmp(out, italian) == 0);
+    accent_call(two, -48, "english");
+    translate(two, sample, out);
+    CHECK("SetAccent english", strcmp(out, english) == 0);
+
+    /* TRN-019: unit 0 says the text kept, in its language */
+    opened0.message.io_Message.mn_ReplyPort = port;
+    opened0.message.io_Message.mn_Length = sizeof(opened0);
+    opened1.nr.message.io_Message.mn_ReplyPort = port;
+    opened1.nr.message.io_Message.mn_Length = sizeof(opened1);
+    opened1.nr.flags = NDF_BTSIORB;
+    if (dev_open((struct IORequest *)&opened0, 0) != 0 ||
+        dev_open((struct IORequest *)&opened1, BTS_NARRATOR_TEXT_UNIT) != 0) {
+        printf("cannot open the units\n");
+        return 20;
+    }
+    strcpy(opened1.language, "it");
+    n_text = speak(&opened1.nr, sample);
+    memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+
+    n = speak(&opened0, italian);
+    printf("text %ld samples, its phonemes %ld\n", n_text, n);
+    CHECK("the phonemes of Translate(): the text in Italian",
+          n == n_text && memcmp(heard_text, ahi_heard, n * sizeof(WORD)) == 0);
+    strcpy(copy, italian);
+    strcat(copy, " ");
+    n = speak(&opened0, copy);
+    CHECK("changed phonemes: phonemes", n > 0 && (n != n_text ||
+          memcmp(heard_text, ahi_heard, n * sizeof(WORD)) != 0));
+    n = speak(&opened0, english);
+    CHECK("English is not kept", n > 0);
+
+    dev_close((struct IORequest *)&opened0);
+    dev_close((struct IORequest *)&opened1.nr);
+    vector(one, -12);
+    vector(two, -12);
+    CHECK("closed", list->lib_OpenCnt == 0);
+    if (!end_worker())
+        CHECK("the worker ends", 0);
+    printf("test_accents: %s\n", failed ? "FAILED" : "passed");
+    return failed ? 20 : 0;
+}

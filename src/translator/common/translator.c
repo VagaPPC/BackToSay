@@ -49,5 +49,55 @@ LONG translator_translate(struct translator_base *base, CONST_STRPTR in,
             out[0] = 0;
         return 0;
     }
-    return bts_call_translate(base->engine, in, length, out, room);
+    return bts_call_translate(base->engine, in, length, out, room,
+                              &base->accent);
+}
+
+/* TRN-020: Devitt documents only its registers; the accent is the one the
+ * text starts in, for this call alone. An accent of none of our languages
+ * leaves the one of the opening. */
+LONG translator_translate_as(struct translator_base *base, CONST_STRPTR in,
+                             LONG length, STRPTR out, LONG room,
+                             CONST_STRPTR accent)
+{
+    struct bts_accent_state state = base->accent;
+    const int language = bts_language_of_accent((const char *)accent);
+
+    if (base->engine == NULL) {
+        if (room > 0)
+            out[0] = 0;
+        return 0;
+    }
+    if (language >= 0)
+        bts_accent_start(&state, language);
+    return bts_call_translate(base->engine, in, length, out, room, &state);
+}
+
+/* The language of an accent, if it is installed; -1 if not. */
+static int installed(struct translator_base *base, CONST_STRPTR accent)
+{
+    const int language = bts_language_of_accent((const char *)accent);
+
+    if (language < 0 || base->engine == NULL ||
+        !bts_call_language(base->engine, language))
+        return -1;
+    return language;
+}
+
+/* TRN-021: espeak-ng loads a language when it speaks it; there is no
+ * cache to fill, only the answer. */
+LONG translator_load_accent(struct translator_base *base, CONST_STRPTR accent)
+{
+    return installed(base, accent) >= 0;
+}
+
+/* TRN-021: for this opening only; the scopes of in-text commands end. */
+LONG translator_set_accent(struct translator_base *base, CONST_STRPTR accent)
+{
+    const int language = installed(base, accent);
+
+    if (language < 0)
+        return 0;
+    bts_accent_start(&base->accent, language);
+    return 1;
 }

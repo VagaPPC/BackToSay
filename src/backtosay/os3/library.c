@@ -175,9 +175,18 @@ static LONG lib_translate(register struct bts_base *base __asm("a6"),
                           register const char *in __asm("a0"),
                           register LONG length __asm("d0"),
                           register char *out __asm("a1"),
-                          register LONG room __asm("d1"))
+                          register LONG room __asm("d1"),
+                          register struct bts_accent_state *accent __asm("a2"))
 {
-    return bts_translate_call(base, in, length, out, room);
+    return bts_translate_call(base, in, length, out, room, accent, -1);
+}
+
+static LONG lib_language(register struct bts_base *base __asm("a6"),
+                         register LONG language __asm("d0"))
+{
+    if (language < 0 || language >= BTS_LANGUAGES)
+        return 0;
+    return bts_translate_call(base, NULL, 0, NULL, 0, NULL, (int)language);
 }
 
 /* A line of Say for the debug log; private: a text of the user. */
@@ -202,7 +211,7 @@ static void lib_reload(register struct bts_base *base __asm("a6"))
 static const APTR functions[] = {
     (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
     (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
-    (APTR)lib_log, (APTR)lib_reload, (APTR)-1
+    (APTR)lib_log, (APTR)lib_reload, (APTR)lib_language, (APTR)-1
 };
 
 const APTR init_table[] = {

@@ -226,6 +226,7 @@ static LONG read_request(struct job *job)
         r.frication = io->AFbias;
     }
     error = bts_check_request(&r);
+    job->request = r;
     if (error == 0) /* NAR-075, NAR-087 */
         bts_prefs_convert(&prefs, &r, language_of(job), system_language,
                           &job->voice);
@@ -243,6 +244,119 @@ static LONG read_request(struct job *job)
                 (long)error, bts_log_error(error));
     }
     return error;
+}
+
+/* Up to the first 0 byte, at most length bytes. */
+static long text_length(const char *text, long length)
+{
+    const char *end = memchr(text, 0, (size_t)length);
+
+    return end != NULL ? end - text : length;
+}
+
+/* The text of the last translations that are not all English, so that
+ * unit 0 speaks it with the voice of its language when exactly those
+ * phonemes come back (TRN-019). Worker memory: gone with the worker. */
+#define KEPT 4
+#define KEPT_TEXT 4096
+static struct kept {
+    char *phonemes; /* NULL: free */
+    long phonemes_length;
+    char *text;
+    long text_length;
+    struct bts_accent_state start;
+    int fallback;
+} kept[KEPT];
+static int kept_next;
+
+static void keep_text(const char *phonemes, const char *text, long length,
+                      const struct bts_accent_state *start, int fallback)
+{
+    struct kept *k = &kept[kept_next];
+    const long n = (long)strlen(phonemes);
+
+    if (length > KEPT_TEXT || n == 0)
+        return;
+    free(k->phonemes);
+    free(k->text);
+    k->phonemes = malloc(n + 1);
+    k->text = malloc(length + 1);
+    if (k->phonemes == NULL || k->text == NULL) {
+        free(k->phonemes);
+        free(k->text);
+        k->phonemes = k->text = NULL;
+        return;
+    }
+    memcpy(k->phonemes, phonemes, n + 1);
+    k->phonemes_length = n;
+    memcpy(k->text, text, length);
+    k->text[length] = 0;
+    k->text_length = length;
+    k->start = *start;
+    k->fallback = fallback;
+    kept_next = (kept_next + 1) % KEPT;
+}
+
+/* A write of phonemes that Translate() made from a text it kept: the write
+ * becomes that text. The newest first, if two are the same. */
+static void kept_text(struct job *job, const char *data, long length)
+{
+    const long n = data != NULL ? text_length(data, length) : 0;
+    int i;
+
+    for (i = 1; i <= KEPT; i++) {
+        const struct kept *k = &kept[(kept_next + KEPT - i) % KEPT];
+
+        if (k->phonemes == NULL || k->phonemes_length != n ||
+            memcmp(k->phonemes, data, n) != 0)
+            continue;
+        job->own = malloc(k->text_length + 1);
+        if (job->own == NULL) /* then the phonemes */
+            return;
+        memcpy(job->own, k->text, k->text_length + 1);
+        job->source = job->own;
+        job->source_length = k->text_length;
+        job->accent = k->start;
+        job->fallback = k->fallback;
+        job->text = 1;
+        LOG("write %lu: the text of a Translate()", (unsigned long)job->number);
+        return;
+    }
+}
+
+/* The next run of the text of a write, with the voice of its language.
+ * 0: none is left. */
+static int next_run(struct job *job)
+{
+    struct bts_segment run;
+
+    if (!bts_accent_next(&job->accent, job->source, job->source_length,
+                         &job->at, job->fallback, &run))
+        return 0;
+    bts_text_start(&job->reader, job->source + run.start,
+                   run.end - run.start);
+    if (run.language != job->voice.language) {
+        bts_prefs_convert(&prefs, &job->request, run.language,
+                          system_language, &job->voice);
+        LOG("write %lu: now in %s", (unsigned long)job->number,
+            bts_languages[run.language].code);
+    }
+    return 1;
+}
+
+/* 1 if a later run of the text holds more than spaces. */
+static int runs_left(const struct job *job)
+{
+    struct bts_accent_state accent = job->accent;
+    long at = job->at, i;
+    struct bts_segment run;
+
+    while (bts_accent_next(&accent, job->source, job->source_length, &at,
+                           job->fallback, &run))
+        for (i = run.start; i < run.end; i++)
+            if ((job->source[i] & 0xff) > ' ')
+                return 1;
+    return 0;
 }
 
 /* Takes one more write, if there is one. */
@@ -293,14 +407,26 @@ static struct job *next_job(void)
             (unsigned long)job->number, log_task_of(io),
             (unsigned long)io->io_Unit, length, text);
     }
-    if (job->text)
-        bts_text_start(&job->reader, io->io_Data, length);
-    else
+    if (!job->text)
+        kept_text(job, io->io_Data, length);
+    if (!job->text) {
         bts_phonemes_start(&job->phonemes, io->io_Data, length);
+    } else if (job->own == NULL) { /* U1-005 */
+        job->source = io->io_Data;
+        job->source_length =
+            io->io_Data != NULL ? text_length(io->io_Data, length) : 0;
+    }
     job->error = read_request(job);
     if (job->error != 0) { /* NAR-052 */
         job->actual = 0;
         job->made = 1;
+    } else if (job->text) {
+        if (job->own == NULL) { /* U1-003: commands start from it */
+            bts_accent_start(&job->accent, job->voice.language);
+            job->fallback = job->voice.language;
+        }
+        bts_text_start(&job->reader, "", 0);
+        next_run(job);
     }
     return job;
 }
@@ -364,8 +490,55 @@ static int use_voice(struct bts_voice *v)
     return 1;
 }
 
-/* Translate() of the programs, between two sentences (TRN-014), always with
- * an English voice. */
+/* One Translate(): each run of text with the voice of its language, the
+ * language of the voice of the preferences where no command chose one
+ * (TRN-016 to TRN-019). *failed: no memory for any voice (TRN-015). */
+static LONG translate_runs(struct translation *t, int *failed)
+{
+    struct bts_accent_state accent, start;
+    struct bts_writer w;
+    struct bts_segment run;
+    const int fallback = bts_prefs_language(prefs.voice, system_language);
+    long at = 0, stop = -1, length;
+    int other = 0;
+
+    *failed = 0;
+    if (t->room <= 0)
+        return 0;
+    length = t->in != NULL && t->length > 0 ? text_length(t->in, t->length)
+                                            : 0;
+    if (t->accent != NULL)
+        accent = *t->accent;
+    else
+        bts_accent_start(&accent, BTS_ACCENT_DEFAULT);
+    start = accent;
+    bts_writer_start(&w, t->out, t->room);
+    while (stop < 0 &&
+           bts_accent_next(&accent, t->in, length, &at, fallback, &run)) {
+        int language = run.language;
+
+        if (!load(language, 0)) { /* as U1-004 */
+            language = BTS_ENGLISH;
+            if (!load(BTS_ENGLISH, 0)) {
+                *failed = 1;
+                t->out[0] = 0;
+                return 0;
+            }
+        }
+        other |= language != BTS_ENGLISH;
+        stop = bts_translate_more(&w, t->in + run.start, run.end - run.start);
+        if (stop >= 0)
+            stop += run.start;
+    }
+    bts_writer_end(&w);
+    if (t->accent != NULL)
+        *t->accent = accent;
+    if (other)
+        keep_text(t->out, t->in, stop >= 0 ? stop : length, &start, fallback);
+    return stop > 0 ? -stop : 0;
+}
+
+/* Translate() of the programs, between two sentences (TRN-014). */
 static void translate_all(void)
 {
     struct translation *t;
@@ -373,19 +546,21 @@ static void translate_all(void)
     for (;;) {
         struct Task *caller;
         LONG result = 0;
+        int failed = 0;
 
         Forbid();
         t = (struct translation *)RemHead((struct List *)&bts->translations);
         Permit();
         if (t == NULL)
             return;
-        if (loaded == NOTHING || bts_voice_language(loaded) != BTS_ENGLISH)
-            load(BTS_ENGLISH, 0);
-        if (loaded != NOTHING)
-            result = bts_translate(t->in, t->length, t->out, t->room);
-        else if (t->room > 0) /* no memory for the voice: TRN-015 */
-            t->out[0] = 0;
-        if (log_enabled) {
+        if (t->check >= 0) { /* LoadAccent(), SetAccent() */
+            result = t->check == BTS_ENGLISH || has_dictionary(t->check);
+            LOG("is %s installed? %s", bts_languages[t->check].code,
+                result ? "yes" : "no");
+        } else {
+            result = translate_runs(t, &failed);
+        }
+        if (log_enabled && t->check < 0) {
             static char text[BTS_LOG_TEXT_SHOWN * 4 + 8];
             static char out[BTS_LOG_TEXT_SHOWN * 4 + 8];
 
@@ -395,7 +570,7 @@ static void translate_all(void)
             LOG("Translate from \"%s\", %ld characters, room %ld: %ld%s",
                 t->caller->tc_Node.ln_Name ? t->caller->tc_Node.ln_Name : "?",
                 (long)t->length, (long)t->room, (long)result,
-                loaded != NOTHING ? "" : ", no memory for the voice");
+                failed ? ", no memory for the voice" : "");
             LOG("  in %s", text);
             LOG("  out %s", out);
         }
@@ -416,7 +591,7 @@ static int wants_pause(const struct job *job)
     struct bts_phonemes rest = job->phonemes;
 
     if (job->text)
-        return bts_text_more(&job->reader);
+        return bts_text_more(&job->reader) || runs_left(job);
     return rest.pos >= rest.sentence_end &&
            bts_phonemes_next(&rest, unused, sizeof(unused)) == 1;
 }
@@ -425,10 +600,12 @@ static int wants_pause(const struct job *job)
 static void make_piece(struct job *job)
 {
     static char text[PIECE];
-    const int more = job->text
-                         ? bts_text_next(&job->reader, text, sizeof(text))
+    int more = job->text ? bts_text_next(&job->reader, text, sizeof(text))
                          : bts_phonemes_next(&job->phonemes, text,
                                              sizeof(text));
+
+    while (job->text && more != 1 && next_run(job))
+        more = bts_text_next(&job->reader, text, sizeof(text));
 
     if (more != 1) {
         job->made = 1;
@@ -488,6 +665,7 @@ static void finish(struct job *job, LONG error, LONG actual)
                                                : bts_log_error(error),
         (long)actual, ms(job->samples), play_ms(play_ticks() - job->started));
     events_free(job);
+    free(job->own);
     free(job);
 }
 
@@ -523,6 +701,9 @@ static struct job *work(void)
 
 static LONG prepare(void)
 {
+    memset(kept, 0, sizeof(kept)); /* the memory of the last worker is gone */
+    kept_next = 0;
+    loaded = NOTHING; /* and its voice, with espeak_Terminate() */
     if (!bts_libc_open() || !play_start())
         return ND_NoMem;
     log_start();

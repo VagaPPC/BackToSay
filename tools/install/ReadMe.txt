@@ -4,8 +4,8 @@ BackToSay @VERSION@ - beta for testers
 A free narrator.device, translator.library and Say for AmigaOS 3, built on
 espeak-ng. Old programs that speak with the Amiga narrator (AMOS, Wordworth,
 SayToy, scripts that use Say) keep working unchanged, with a new voice.
-Old programs speak English, as they always did; new programs can speak
-English, Italian, French, German, Spanish, Greek and Polish.
+They speak English, Italian, French, German, Spanish, Greek or Polish: the
+language of the voice chosen in the preferences.
 
 Needs
 -----
@@ -49,8 +49,10 @@ SYS:Prefs/BackToSay sets the voice of the programs that never choose one
 and Say without options is one of them): a language and male or female,
 each voice with its own rate and pitch (or the voice's own), and, for every
 program, the volume and the AHI unit. "System language" is the language of
-the Locale preferences. Old programs speak English phonemes: for them the
-voice keeps its sex and takes the rate and pitch of the English voice.
+the Locale preferences. Old programs that send text through translator.library
+(Say, AMOS, Wordworth...) read it in the language of that voice, with its
+own sound: choose an English voice for texts in English. Programs that send
+phonemes of their own speak them in English.
 Test speaks with the settings shown, before Use or Save; Cancel puts back
 what was there. A change counts from the next sentence, no restart needed.
 The debug log can be turned on there too.
@@ -67,6 +69,11 @@ preferences says a sentence of the chosen language, with numbers, a date
 and accents. Programs written for BackToSay choose the language of each
 text with unit 1 of narrator.device (Developer/include/devices/narrator_bts.h
 in this archive); a language that is not installed is spoken in English.
+translator.library has the functions of Francesco Devitt's version 42 and
+43: SetAccent("italiano") and TranslateAs() choose a language, and the
+in-text commands of 43.1 change it inside a text: the character 7F (hex)
+before \italiano, { and }. Devitt's names of accents are understood;
+his .accent files are not needed.
 
 Debug log
 ---------
@@ -85,8 +92,7 @@ From the Shell: BackToSay-Debug [ON|OFF] [FILE=name] [SIZE=bytes] [TEXT].
 
 Known limits of this beta
 -------------------------
-- Old programs, Say and Translate() are English only; Say gets LANG= and
-  translator.library its languages in a later beta.
+- Say has no LANG= yet: it speaks the language of the voice chosen.
 - The translations of the preferences are drafts.
 - The first sentence after a restart starts about half a second after the
   request, while BackToSay measures the speed of the Amiga.

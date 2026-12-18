@@ -223,7 +223,8 @@ void bts_begin(struct bts_base *base, struct IOStdReq *io)
 /* TRN-014: only the worker may call espeak-ng. SIGF_SINGLE is free whenever
  * a task is not waiting for a semaphore. */
 LONG bts_translate_call(struct bts_base *base, const char *in, LONG length,
-                        char *out, LONG room)
+                        char *out, LONG room, struct bts_accent_state *accent,
+                        int check)
 {
     struct translation t;
 
@@ -232,13 +233,15 @@ LONG bts_translate_call(struct bts_base *base, const char *in, LONG length,
     t.length = length;
     t.out = out;
     t.room = room;
+    t.accent = accent;
+    t.check = check;
     t.result = 0;
     t.done = 0;
     SetSignal(0, SIGF_SINGLE);
     Forbid();
     if (base->state != BTS_READY) { /* nobody attached: TRN-015 */
         Permit();
-        if (room > 0)
+        if (check < 0 && room > 0)
             out[0] = 0;
         return 0;
     }

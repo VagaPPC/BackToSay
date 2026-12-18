@@ -564,12 +564,12 @@ static void translate_while_speaking(void)
     if (base == NULL)
         return;
     first = bts_call_translate(base, (CONST_STRPTR)text, sizeof(text) - 1,
-                               (STRPTR)idle, sizeof(idle));
+                               (STRPTR)idle, sizeof(idle), NULL);
     ahi_samples = 0;
     say(&a, ONE);
     CHECK("heard", hear(1000) == 1000);
     second = bts_call_translate(base, (CONST_STRPTR)text, sizeof(text) - 1,
-                                (STRPTR)busy, sizeof(busy));
+                                (STRPTR)busy, sizeof(busy), NULL);
     CHECK("translated", first == 0 && idle[0] != 0 && idle[0] != ' ');
     CHECK("translated while speaking", second == 0 && !strcmp(idle, busy));
     CHECK("the rest", hear(ROOM) == one_length - 1000);

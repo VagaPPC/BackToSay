@@ -281,8 +281,10 @@ endef
 $(foreach v,$(VARIANTS),$(eval $(call modules,$v)))
 $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
-$(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c $(wildcard src/translator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+# translator.library: the accent names of src/core, and from our libc only
+# the string functions they call (--gc-sections drops the rest).
+$(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c src/core/accents.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
 $(B)/os3/Say: src/say/os3/start.c src/say/common/say.c $(wildcard src/say/common/*.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
@@ -502,16 +504,21 @@ $(B)/vamos/prefs.ok: $(O)/test_narrator $(B)/os3/narrator.device $(B)/os3/O2-sof
 	! grep -F 'unit 0,' $(PREFDIR)/out/prefs.log
 	touch $@
 # Unit 1 says the sample of every pack in its language (U1-003); without
-# the Polish dictionary, Polish is spoken in English (U1-004).
+# the Polish dictionary, Polish is spoken in English (U1-004). Devitt's
+# functions of translator.library, and unit 0 saying the text it kept
+# (TRN-016 to TRN-021).
 LANGDIR = $(B)/vamos/languages
 LANGRUN = timeout 600 $(VAMOS_TASKS) -V envvol:$(LANGDIR)/env -a ENV:envvol: -V out:$(LANGDIR)/out
-$(B)/vamos/languages.ok: $(O)/test_text $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | need-vamos
+$(B)/vamos/languages.ok: $(O)/test_text $(O)/test_accents $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | need-vamos
 	rm -rf $(LANGDIR) && mkdir -p $(LANGDIR)/env/BackToSay $(LANGDIR)/out $(LANGDIR)/nopl/BackToSay/espeak-ng-data
 	printf 'FILE="out:all.log"\n' > $(LANGDIR)/env/BackToSay/Debug
 	$(LANGRUN) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -- $< org:narrator.device $(LANGS) < /dev/null > $(LANGDIR)/all.out 2> $(LANGDIR)/all.vlog || { cat $(LANGDIR)/all.out; exit 1; }
 	for l in $(LANGS); do grep -q "^$$l: error 0" $(LANGDIR)/all.out || exit 1; done
 	! grep -F 'so in English' $(LANGDIR)/out/all.log
 	for p in gmw/en roa/it roa/fr gmw/de roa/es grk/el zlw/pl; do grep -qF "voice $$p+bts-male loaded" $(LANGDIR)/out/all.log || exit 1; done
+	printf 'FILE="out:accents.log"\n' > $(LANGDIR)/env/BackToSay/Debug
+	$(LANGRUN) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -- $(O)/test_accents org:narrator.device org:translator.library < /dev/null > $(LANGDIR)/accents.out 2> $(LANGDIR)/accents.vlog || { cat $(LANGDIR)/accents.out; exit 1; }
+	grep -qF 'the text of a Translate()' $(LANGDIR)/out/accents.log
 	cp $(B)/os3/O2-soft/backtosay.library $(LANGDIR)/nopl/
 	cd $(BE) && cp -r Languages $(abspath $(LANGDIR))/nopl/BackToSay/ && cp -r espeak-ng-data/lang espeak-ng-data/voices $(PHON:%=espeak-ng-data/%) $(patsubst %,espeak-ng-data/%_dict,$(filter-out pl,$(LANGS))) $(abspath $(LANGDIR))/nopl/BackToSay/espeak-ng-data/
 	printf 'FILE="out:nopl.log"\n' > $(LANGDIR)/env/BackToSay/Debug
@@ -537,7 +544,8 @@ ASKERS := $(patsubst %.c,$(O)/%,$(notdir $(wildcard tests/compat/*.c)))
 $(ASKERS): $(O)/%: tests/compat/%.c
 $(O)/test_narrator: tests/vamos/test_narrator.c
 $(O)/test_text: tests/vamos/test_text.c
-$(ASKERS) $(O)/test_narrator $(O)/test_text: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+$(O)/test_accents: tests/vamos/test_accents.c
+$(ASKERS) $(O)/test_narrator $(O)/test_text $(O)/test_accents: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
 	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -Iinclude -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
 # Say: its own messages become "(message)", so that no text of the original
 # enters the repository and ours may say it in other words (SAY-011). Lines

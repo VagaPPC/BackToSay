@@ -102,9 +102,17 @@ struct job {
     int made;             /* all its sound is in the chunks */
     int chunks;           /* still to be heard */
     LONG error, actual;   /* for the reply */
-    int text;             /* 1: unit 1, text and not phonemes */
+    int text;             /* 1: unit 1, or the text kept by Translate() */
     struct bts_phonemes phonemes;
-    struct bts_text reader;
+    struct bts_text reader;  /* of the run of text being spoken */
+    /* Text: runs of one language between in-text commands (accents.h). */
+    struct bts_request request; /* to choose the voice of each run */
+    const char *source;
+    long source_length;
+    long at;                    /* where the next run starts */
+    struct bts_accent_state accent;
+    int fallback;               /* the language of BTS_ACCENT_DEFAULT */
+    char *own;                  /* the copy of a text kept, or NULL */
     struct bts_voice voice;
     long samples; /* made */
     long heard;   /* up to the last chunk that AHI gave back; -1: nothing */
@@ -119,7 +127,8 @@ struct job {
     long sync_at;
 };
 
-/* A call of Translate(), on the stack of its caller, who waits for it. */
+/* A call of Translate(), on the stack of its caller, who waits for it; or,
+ * with check 0 or more, the question whether that language is installed. */
 struct translation {
     struct MinNode node;
     struct Task *caller;
@@ -127,6 +136,8 @@ struct translation {
     long length;
     char *out;
     long room;
+    struct bts_accent_state *accent; /* NULL: the preferences */
+    int check;
     LONG result;
     volatile int done;
 };
@@ -152,8 +163,10 @@ void bts_note(struct bts_base *base, int kind, UWORD command, LONG error,
 LONG bts_attach(struct bts_base *base);
 void bts_begin(struct bts_base *base, struct IOStdReq *io);
 LONG bts_abort(struct bts_base *base, struct IOStdReq *io);
+/* check: -1 to translate, or the language to ask about. */
 LONG bts_translate_call(struct bts_base *base, const char *in, LONG length,
-                        char *out, LONG room);
+                        char *out, LONG room, struct bts_accent_state *accent,
+                        int check);
 void bts_reply(struct IOStdReq *io, LONG error);
 void bts_answer_reads(struct bts_base *base);
 void bts_give_event(struct bts_base *base);

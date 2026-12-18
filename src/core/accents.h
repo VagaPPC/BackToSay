@@ -1,0 +1,57 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ */
+
+/* Devitt's accents: the names of his .accent files, and the commands that
+ * change the language inside a text, in the form of his version 43.1: each
+ * after the character 7F, so that e-mail and ASCII art never hold one.
+ *
+ *   7F \ name   the language named, until the scope ends (or for good,
+ *               outside every scope); the name ends at the first character
+ *               that is not a letter or a digit, which stays in the text
+ *   7F {        a scope begins; right after a change it holds that change
+ *   7F }        the scope ends: the language from before it comes back
+ *
+ * Rules: TRN-017, TRN-018. */
+#ifndef BACKTOSAY_ACCENTS_H
+#define BACKTOSAY_ACCENTS_H
+
+#define BTS_COMMAND 0x7f
+#define BTS_SCOPES 8          /* deeper scopes are counted, not kept */
+#define BTS_ACCENT_DEFAULT (-1) /* the language of the preferences */
+
+/* The language of an accent name or file: a path and ".accent" are left
+ * out, case does not count; Devitt's names, those of Locale (languages.h)
+ * and our codes. -1: none of ours. */
+int bts_language_of_accent(const char *name);
+
+/* What the commands have chosen, kept from one call to the next. */
+struct bts_accent_state {
+    int language; /* or BTS_ACCENT_DEFAULT */
+    int before;   /* the language before the last change */
+    int changed;  /* 1: no text since that change */
+    int depth;
+    signed char scope[BTS_SCOPES];
+};
+
+void bts_accent_start(struct bts_accent_state *s, int language);
+
+/* A run of text in one language, with no command inside. */
+struct bts_segment {
+    long start, end;
+    int language; /* BTS_ACCENT_DEFAULT turned into fallback */
+};
+
+/* The next run from *at, after the commands before it; *at goes past it.
+ * Returns 0 when only commands are left. */
+int bts_accent_next(struct bts_accent_state *s, const char *text,
+                    long length, long *at, int fallback,
+                    struct bts_segment *segment);
+
+#endif

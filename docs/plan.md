@@ -143,7 +143,10 @@ in ENV:BackToSay/ (ENVARC: copy).
       its own rate and pitch,
       big-endian data and the fallback to English; memory and speed of each
       language measured on the Vampire; a test text for each language
-      (numbers, dates, accents) for the owner to hear;
+      (numbers, dates, accents) for the owner to hear. Done 2026-12-18 with
+      step 2 and heard on the Vampire; every voice starts at 140 words per
+      minute, as chosen in Phase 0. Still to do: the memory and speed of
+      each language from the debug log of the Vampire;
    2. narrator.device unit 1: text and language (contract, section 10).
       Done together with step 1, so that the owner hears every language
       (decided 2026-12-18): the language is in an extended request
@@ -156,9 +159,22 @@ in ENV:BackToSay/ (ENVARC: copy).
       the in-text accent commands), from its documentation only (Aminet
       util/libs/translator42.lha and Tran43pch.lha), and our new functions
       after the last slot; the character tables (Latin-1, Latin-2, Greek,
-      Cyrillic, UTF-8);
+      Cyrillic, UTF-8). Decided 2026-12-18: Translate() speaks the
+      language of the voice of the preferences (its "system language"
+      follows Locale), SetAccent() changes it for one opening, as Devitt's
+      library bases do; in-text commands only in the 43.1 form (each after
+      the character 7F), with Devitt's accent names; Devitt's .accent files
+      and ENV:Sys/Translator.prefs are not read (espeak-ng does the work).
+      Other languages keep their real voice through the narrator: the
+      library keeps the text of its last translations that are not
+      English only, and unit 0 speaks that text when exactly those
+      phonemes come back; changed phonemes are spoken as phonemes. Done
+      2026-12-18 (TRN-016 to TRN-021); the character tables move to
+      step 4, with CHARSET= (decided 2026-12-18);
    4. Say: LANG=, VOICE=, CHARSET=, the order in which the language is
-      chosen, cautious detection, Ctrl-C;
+      chosen, cautious detection, Ctrl-C; the character tables (Latin-1,
+      Latin-2, Greek, Cyrillic, UTF-8) for CHARSET= and a character set
+      field of unit 1;
    5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit;
    6. effects: Robot first, then the others, measured, with the warning on
       slow CPUs;

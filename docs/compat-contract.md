@@ -527,7 +527,8 @@ The phoneme of espeak-ng for each symbol is in
 
     NAR-068  Phonemes are always spoken by an English voice. It is British:
              an R is heard only before a vowel, otherwise it changes the
-             vowel before it.
+             vowel before it. The only exception: the exact phonemes of a
+             translation kept by Translate() are its text (TRN-019).
              Source: our decision
              Test:   tests/host/test_narrator_phonemes.c
 
@@ -633,9 +634,10 @@ shapes themselves are ours, as the sound is. The recorded answers are the lines
 
 ## 8. translator.library
 
-Only Translate() for now. The phonemes come from espeak-ng and may differ from
-the original's; the lines starting with "text" in the expected answers are for
-comparison, not rules.
+Translate() of Commodore, and the functions of Francesco Devitt's library
+(42.4, and 43.1 by M. L. Barlow), written from their documentation only. The
+phonemes come from espeak-ng and may differ from the original's; the lines
+starting with "text" in the expected answers are for comparison, not rules.
 
     TRN-001  Translate() returns 0 when the whole text was translated. The
              result ends with a 0 byte inside the buffer.
@@ -744,8 +746,77 @@ comparison, not rules.
              Source: our decision
              Test:   none: needs a failing allocation
 
-Devitt v42/v43 functions and their slots (*to verify on his sources*),
-in-text language syntax. New functions after the last existing slot.
+    TRN-016  Each OpenLibrary() gets a library base of its own, as in
+             Devitt's library, with its own accent: SetAccent() and the
+             in-text commands change it for that opening only. It starts as
+             the language of the voice of the preferences (NAR-075), or for
+             their "system language" voices the first language of the Locale
+             preferences that BackToSay speaks; English otherwise. The
+             language is read again at every call, so a change of the
+             preferences counts from the next Translate().
+             Source: Devitt's autodoc (--background--, SetAccent); our
+                     decision, 2026-12-18, for the preferences
+             Test:   tests/vamos/test_accents.c, "a base for each opening",
+                     "each opening its accent"
+
+    TRN-017  An accent is named as Devitt's files are: a name, or a path
+             whose last part is the name, with or without ".accent", in any
+             case. The names of his files (american, english, deutsch,
+             italiano, polski), those of version 43 (berlin, paris, !USA,
+             chaucer), the Locale names of the languages and our codes (it,
+             fr...) name our languages; others (cymraeg, island, klingon,
+             maori, suomi, svenska) name none of ours. Devitt's .accent files
+             and ENV:Sys/Translator.prefs are never read: espeak-ng does the
+             work.
+             Source: Devitt's translator.man, sections 5 and 7; Barlow's
+                     Tran43pch.readme
+             Test:   tests/host/test_accents.c
+
+    TRN-018  In-text commands have the form of 43.1, each after the
+             character 7F (hex): 7F \name changes the accent, the name
+             ending at the first character that is not a letter or a digit;
+             7F { opens a scope, which holds a change made just before it;
+             7F } closes it and brings back the accent from before. A change
+             outside every scope stays for the following calls. Commands are
+             not spoken; a name of none of our languages changes nothing; a 7F
+             with no command after it is left out; scopes may nest, eight are
+             kept. Without the 7F, \ and braces are text, as in 43.1.
+             Source: Devitt's translator.man, section 5; Barlow's
+                     update.man, 2.6
+             Test:   tests/host/test_accents.c; tests/vamos/test_accents.c,
+                     "scope", "a change for good", "no 7F, no command"
+
+    TRN-019  A translation that is not all English is kept, text and
+             accents, with the last three others. When unit 0 of
+             narrator.device gets exactly its phonemes (up to their 0 byte),
+             it speaks the text with the voice of each language, the same
+             sound as unit 1 (U1-008); phonemes that differ in any byte are
+             spoken as phonemes. A text longer than 4096 bytes is not kept.
+             The phonemes are still those of the narrator, near each sound
+             of the language, for programs that show or change them.
+             Source: our decision, 2026-12-18
+             Test:   tests/vamos/test_accents.c, "the phonemes of
+                     Translate(): the text in Italian", "changed phonemes"
+
+    TRN-020  TranslateAs(input, inputLen, output, outputLen, accent), A2 the
+             name of an accent, translates as Translate() starting in that
+             accent, for that call only; with a name of none of our
+             languages, in the accent of the opening. Devitt documents only
+             its registers.
+             Source: Devitt's translator.fd; our decision for its meaning
+             Test:   tests/vamos/test_accents.c, "TranslateAs"
+
+    TRN-021  LoadAccent(name) returns TRUE if the accent is one of our
+             languages and its pack is installed: espeak-ng loads a language
+             when it speaks it, so there is nothing to load. SetAccent(name)
+             does the same check and, if TRUE, makes it the accent of the
+             opening, with no scope open. No requester is shown.
+             Source: Devitt's autodoc (LoadAccent, SetAccent); our decision
+             Test:   tests/vamos/test_accents.c, "SetAccent italiano",
+                     "LoadAccent a path", "LoadAccent maori"
+
+Slots: Translate -30, then Devitt's TranslateAs -36, LoadAccent -42,
+SetAccent -48 (his translator.fd). New functions come after them.
 
 ## 9. Say and SPEAK: option grammar
 
@@ -836,7 +907,7 @@ SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
 any language between [[ ]]. The interface is `include/devices/narrator_bts.h`.
-Still to come: effects, in-text commands, SSML, the other character sets.
+Still to come: effects, SSML, the other character sets.
 
     U1-001   Unit 1 opens as unit 0 does (NAR-001, NAR-003 to NAR-005) and
              takes the same commands: writes, reads, stop, start, flush,
@@ -894,6 +965,11 @@ Still to come: effects, in-text commands, SSML, the other character sets.
              is always installed.
              Source: our decision, 2026-12-18
              Test:   build/vamos/languages.ok
+
+    U1-008   The text may change language with the in-text commands of
+             TRN-018, starting from the language of the write.
+             Source: our decision, 2026-12-18 (one format, Devitt's)
+             Test:   tests/vamos/test_accents.c
 
 ## 11. Timing on Amiberry or a real machine
 

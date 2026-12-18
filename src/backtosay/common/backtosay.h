@@ -15,6 +15,7 @@
 
 #include <exec/io.h>
 #include <exec/libraries.h>
+#include "../../core/accents.h"
 
 #define BTS_LIBRARY "backtosay.library"
 
@@ -25,8 +26,10 @@
  * from another. */
 #define BTS_LVO_BEGIN (-36)
 #define BTS_LVO_ABORT (-42)
-/* Translate() of translator.library: the same registers. The worker does it,
- * so the caller waits for it. After BTS_LVO_ATTACH. */
+/* Translate() of translator.library: the same registers, and A2 the accent
+ * state of the opening (accents.h; NULL: the preferences), which the
+ * in-text commands change. The worker does it, so the caller waits for it.
+ * After BTS_LVO_ATTACH. */
 #define BTS_LVO_TRANSLATE (-48)
 /* A line for the debug log, from Say: A0 the line, D0 1 if it holds a text
  * of the user, written only with TEXT. Nothing when the log is off. */
@@ -34,6 +37,9 @@
 /* The preferences program or BackToSay-Debug has written new settings: the
  * worker reads them before the next sentence, not a second later. */
 #define BTS_LVO_RELOAD (-60)
+/* D0 a language of languages.h: 1 if it is installed (English always), for
+ * LoadAccent() and SetAccent(). After BTS_LVO_ATTACH. */
+#define BTS_LVO_LANGUAGE (-66)
 
 /* io_Unit of narrator.device: one for every opening (NAR-001); number is
  * the unit opened, 0 for phonemes or 1 for text (U1-001). */
@@ -64,16 +70,28 @@ static inline LONG bts_call(struct Library *base, LONG lvo,
 }
 
 static inline LONG bts_call_translate(struct Library *base, CONST_STRPTR in,
-                                      LONG length, STRPTR out, LONG room)
+                                      LONG length, STRPTR out, LONG room,
+                                      struct bts_accent_state *accent)
 {
     register struct Library *a6 __asm("a6") = base;
     register CONST_STRPTR a0 __asm("a0") = in;
     register LONG d0 __asm("d0") = length;
     register STRPTR a1 __asm("a1") = out;
     register LONG d1 __asm("d1") = room;
+    register struct bts_accent_state *a2 __asm("a2") = accent;
 
-    __asm volatile("jsr -48(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1), "+r"(d1)
-                   : "a"(a6) : "cc", "memory");
+    __asm volatile("jsr -48(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1), "+r"(d1),
+                   "+a"(a2) : "a"(a6) : "cc", "memory");
+    return d0;
+}
+
+static inline LONG bts_call_language(struct Library *base, LONG language)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register LONG d0 __asm("d0") = language;
+
+    __asm volatile("jsr -66(%%a6)" : "+r"(d0) : "a"(a6)
+                   : "d1", "a0", "a1", "cc", "memory");
     return d0;
 }
 
