@@ -1,0 +1,632 @@
+== Say hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say Hello, how are you?
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 20 room 512 [Hello, how are you? ] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO, HOW ARE YOU? ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello   world
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 12 room 512 [hello world ] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO WORLD ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say "hello world"
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 12 room 512 [hello world ] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO WORLD ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say well-known 3.5 $10
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 19 room 512 [well-known 3.5 $10 ] -> 0
+  write length 19 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WELL-KNOWN 3.5 $10 ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -m hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -f hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -r hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 1 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -n hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -f -r hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 1 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -m -f hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -f -m hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -fr hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -fm hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -rf hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 1 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -rm hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 1 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -mr hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -nr hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -rn hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 1 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -ff hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -fx hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -fs100 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s100f hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 100 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -M hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -F hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello -f
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello -f there
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 6 room 512 [there ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [THERE ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s100 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 100 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s 100 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 10 room 512 [100 hello ] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [100 HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s40 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 40 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s39 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s400 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 400 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s401 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s0 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -sabc hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s-5 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s1x hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s150
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p200 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 200 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p 200 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 10 room 512 [200 hello ] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [200 HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p65 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 65 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p64 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p320 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 320 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p321 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -p hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s200 -p200 -f -r hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 200 pitch 200 mode 1 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -s200 hello -s100 there
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 200 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 6 room 512 [there ] -> 0
+  write length 6 rate 100 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [THERE ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -f hello -n there
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 6 room 512 [there ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [THERE ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -z hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say - hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  close narrator.device
+  close translator.library
+  rc 0
+== Say ? hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 8 room 512 [? hello ] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [? HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say "it*"s" ok
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 8 room 512 [it"s ok ] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [IT"S OK ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say "a*nb"
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 4 room 512 [a\x0ab ] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [A\x0aB ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say a"b c"d
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 8 room 512 [a"b c"d ] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [A"B C"D ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say ""
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 1 room 512 [ ] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello "-f" there
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 6 room 512 [there ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [THERE ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x @lines.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 20 room 512 [one two\x0athree\x0a\x0afour.] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE TWO\x0aTHREE\x0a\x0aFOUR.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x@lines.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x @lines.txt hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 20 room 512 [one two\x0athree\x0a\x0afour.] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE TWO\x0aTHREE\x0a\x0aFOUR.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello -x @lines.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 20 room 512 [one two\x0athree\x0a\x0afour.] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE TWO\x0aTHREE\x0a\x0aFOUR.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -f -x @lines.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 20 room 512 [one two\x0athree\x0a\x0afour.] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE TWO\x0aTHREE\x0a\x0aFOUR.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x @lines.txt -f
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 20 room 512 [one two\x0athree\x0a\x0afour.] -> 0
+  write length 20 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE TWO\x0aTHREE\x0a\x0aFOUR.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x @missing.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x @empty.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @long.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 513 room 512 [words words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words wor] -> -510
+  translate length 513 room 512 [s words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words w] -> -506
+  translate length 513 room 512 [rds words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words] -> -508
+  translate length 457 room 512 [words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w] -> 0
+  write length 457 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @marks.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 8 room 512 [Pi is 3.] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PI IS 3.]
+  translate length 6 room 512 [5, ok!] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [5, OK!]
+  translate length 8 room 512 [ Really?] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ REALLY?]
+  translate length 5 room 512 [ Yes.] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ YES.]
+  translate length 5 room 512 [ End\x0a] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ END\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @sentence.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 513 room 512 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words wor] -> -510
+  translate length 187 room 512 [s words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words word.] -> 0
+  write length 187 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [S WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORD.]
+  translate length 11 room 512 [ Short one.] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ SHORT ONE.]
+  translate length 5 room 512 [ Two!] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ TWO!]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+== Say -x
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 0
+== Say hello < pipe.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -f < pipe.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words 
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 600 room 512 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words ] -> -510
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say  < pipe.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  close narrator.device
+  close translator.library
+  rc 20
+end

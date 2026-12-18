@@ -1,0 +1,74 @@
+==~ Say -x @long.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 510 room 512 [words words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words ] -> 0
+  write length 510 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS ]
+  translate length 510 room 512 [words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words ] -> 0
+  write length 510 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS ]
+  translate length 510 room 512 [words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words ] -> 0
+  write length 510 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS ]
+  translate length 469 room 512 [words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w\x0ards words words words words words words words words words words words words words words words words\x0awords words words words words words words words words words words words words words words words wor\x0as words words words words words words words words words words words words words words words words w] -> 0
+  write length 469 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W\x0aRDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS\x0aWORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WOR\x0aS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS W]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @marks.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 14 room 512 [Pi is 3.5, ok!] -> 0
+  write length 14 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PI IS 3.5, OK!]
+  translate length 8 room 512 [ Really?] -> 0
+  write length 8 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ REALLY?]
+  translate length 5 room 512 [ Yes.] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ YES.]
+  translate length 5 room 512 [ End\x0a] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ END\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @sentence.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 510 room 512 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words ] -> 0
+  write length 510 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS ]
+  translate length 191 room 512 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words word.] -> 0
+  write length 191 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORD.]
+  translate length 11 room 512 [ Short one.] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ SHORT ONE.]
+  translate length 5 room 512 [ Two!] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ TWO!]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -f < pipe.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 18 room 512 [Hello from a pipe.] -> 0
+  write length 18 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO FROM A PIPE.]
+  translate length 13 room 512 [\x0aSecond line\x0a] -> 0
+  write length 13 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0aSECOND LINE\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words 
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 600 room 512 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words ] -> -510
+  write length 510 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS ]
+  translate length 90 room 512 [words words words words words words words words words words words words words words words ] -> 0
+  write length 90 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say  < pipe.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 18 room 512 [Hello from a pipe.] -> 0
+  write length 18 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO FROM A PIPE.]
+  translate length 13 room 512 [\x0aSecond line\x0a] -> 0
+  write length 13 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0aSECOND LINE\x0a]
+  close narrator.device
+  close translator.library
+  rc 0

@@ -282,7 +282,10 @@ $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
 $(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c $(wildcard src/translator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
-MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+# Say: a command, no C library (src/say/common/say.c).
+$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c $(wildcard src/say/common/*.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
@@ -423,8 +426,16 @@ $(B)/vamos/translator-$1.ok: $(O)/translator_oracle $(B)/os3/translator.library 
 	touch $$@
 endef
 $(foreach v,$(VARIANTS),$(eval $(call translator,$v)))
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok)
-	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1)"
+# Our Say, with the fake narrator and translator of say_oracle.c: the answers
+# of 37.4, and ours where they differ on purpose.
+$(B)/vamos/say.ok: $(O)/say_oracle $(B)/os3/Say tests/compat/expected/say-37.4.txt tests/compat/expected/say-ours.txt | need-vamos
+	$(call say_files,$(B)/vamos/say-files)
+	timeout 120 $(VAMOS_TASKS) -V org:$(B)/os3 -V files:$(B)/vamos/say-files -- $< org:Say files: < /dev/null > $(@:.ok=.out) 2> $(@:.ok=.log) || { tail -n 5 $(@:.ok=.log); exit 1; }
+	diff -u <($(SAY_SAME) tests/compat/expected/say-37.4.txt) <($(SAY_NORM) $(@:.ok=.out) | $(SAY_SAME))
+	diff -u tests/compat/expected/say-ours.txt <($(SAY_NORM) $(@:.ok=.out) | $(SAY_OURS))
+	touch $@
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok
+	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
@@ -440,13 +451,21 @@ $(ASKERS): $(O)/%: tests/compat/%.c
 $(O)/test_narrator: tests/vamos/test_narrator.c
 $(ASKERS) $(O)/test_narrator: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
 	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
+# Say: its own messages become "(message)", so that no text of the original
+# enters the repository and ours may say it in other words (SAY-011). Lines
+# of "==~" questions have intended differences: ours are in say-ours.txt.
+SAY_NORM := sed -E '/^(==|  |end)/!s/.*/  (message)/'
+SAY_SAME := awk '/^==~/ { skip = 1; next } /^==/ { skip = 0 } !skip'
+SAY_OURS := awk '/^==~/ { f = 1 } /^(== |end)/ { f = 0 } f'
+say_files = rm -rf $1 && mkdir -p $1
 define original
 oracle: $(O)/$1-$2.ok
 .PHONY: $(O)/$1-$2.ok
 $(O)/$1-$2.ok: $(O)/$1_oracle need-vamos
 	@test -f '$3' || { echo "original not found: $3" >&2; exit 1; }
-	timeout 120 $(VAMOS_TASKS) -V org:$(dir $3) -- $(O)/$1_oracle org:$(notdir $3) < /dev/null > $(O)/$1-$2.out 2> $(O)/$1-$2.log || { tail -n 5 $(O)/$1-$2.log >&2; exit 1; }
-	grep -v '^#' $(O)/$1-$2.out > $(O)/$1-$2.txt
+	$(if $(filter say,$1),$(call say_files,$(O)/say-files))
+	timeout 120 $(VAMOS_TASKS) -V org:$(dir $3) $(if $(filter say,$1),-V files:$(O)/say-files) -- $(O)/$1_oracle org:$(notdir $3) $(if $(filter say,$1),files:) < /dev/null > $(O)/$1-$2.out 2> $(O)/$1-$2.log || { tail -n 5 $(O)/$1-$2.log >&2; exit 1; }
+	grep -v '^#' $(O)/$1-$2.out $(if $(filter say,$1),| $(SAY_NORM)) > $(O)/$1-$2.txt
 	diff -u tests/compat/expected/$1-$2.txt $(O)/$1-$2.txt
 $(if $(filter narrator,$1),
 oracle: $(O)/timing-$2.ok
@@ -470,6 +489,7 @@ try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(D
 	cp $(B)/os3/narrator.device $(TRY)/Devs/
 	cp $(B)/os3/translator.library $(TRY)/Libs/
 	cp $(B)/os3/translator.library $(TRY)/LibsFPU/
+	cp $(B)/os3/Say $(TRY)/
 	cp $(B)/os3/O2-soft/backtosay.library $(TRY)/Libs/
 	cp $(B)/os3/O2-fpu/backtosay.library $(TRY)/LibsFPU/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(BE)/espeak-ng-data/en_dict $(TRY)/Data/BackToSay/espeak-ng-data/

@@ -11,20 +11,24 @@ EndIf
 Assign DEVS: Devs ADD
 Assign LIBS: @LIBS@ ADD
 Assign LIBS: Data ADD
-Echo "1/4 Speed of the male voice"
+Echo "1/5 Speed of the male voice"
 Echo >speed-@BUILD@.txt "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
 ttsbench-@BUILD@ >>speed-@BUILD@.txt -d Data/BackToSay/espeak-ng-data -l @BUILD@ -v gmw/en+bts-male -f en-medium.txt -n 1
-Echo "2/4 Speed of the female voice"
+Echo "2/5 Speed of the female voice"
 ttsbench-@BUILD@ >>speed-@BUILD@.txt -d Data/BackToSay/espeak-ng-data -l @BUILD@ -v gmw/en+bts-female -f en-medium.txt -n 1
 Type speed-@BUILD@.txt
-Echo "3/4 Timing of narrator.device: it speaks for about two minutes"
+Echo "3/5 Timing of narrator.device: it speaks for about two minutes"
 narrator_timing >timing-@BUILD@.txt narrator.device 45.0
 Type timing-@BUILD@.txt
+Echo "4/5 Our Say: a man, a faster woman, then a text file"
+Say Hello. This is our Say.
+Say -f -s180 And this is a woman, a little faster.
+Say -x en-medium.txt
 If NOT EXISTS @SAY@Utilities/Say
-  Echo "4/4 The original Say is not here: skipped."
+  Echo "5/5 The original Say is not here: skipped."
   Quit
 EndIf
-Echo "4/4 The original Say with our narrator.device and translator.library:"
+Echo "5/5 The original Say with our narrator.device and translator.library:"
 Echo "    a man, then a woman"
 Assign LIBS: @SAY@Libs ADD
 @SAY@Utilities/Say -m Hello. This is Back To Say, speaking on your Amiga.

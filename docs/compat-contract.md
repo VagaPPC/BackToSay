@@ -633,9 +633,86 @@ in-text language syntax. New functions after the last existing slot.
 
 ## 9. Say and SPEAK: option grammar
 
-Say: original dash options (-m -f -r -n -s -p -x; others *to verify* on the
-Workbench disks and SayV43), new keywords LANG= VOICE= CHARSET=; no text and
-a pipe → read the pipe; no text and no pipe → usage.
+Questions asked to Say 37.4 in vamos by tests/compat/say_oracle.c, with a
+fake narrator.device and translator.library that print every call; the
+answers are in tests/compat/expected/say-37.4.txt (its messages replaced by
+"(message)") and, where ours differ on purpose, say-ours.txt. Test of every
+rule: make test-vamos-device, and make oracle [local] for the original. New
+keywords LANG= VOICE= CHARSET= come in Phase 3.
+
+    SAY-001  Arguments that are not options are joined, each followed by one
+             space, and spoken as one piece. An option ends the piece: the
+             text before it is spoken with the settings before it, the text
+             after with the new ones, which stay for the rest of the line.
+             Source: oracle 37.4, "hello -f there", "-s200 hello -s100 there"
+
+    SAY-002  Arguments are split at spaces. One that starts with " ends at
+             the next "; inside it *" is " and *N a line feed (also *E is
+             escape, and * before any other character is that character).
+             A " inside a word is a character. A quoted argument that starts
+             with - is still an option; "" alone is a piece of one space.
+             Source: oracle 37.4; our decision for *E and other characters
+
+    SAY-003  An option is - and one letter; only that letter counts, the rest
+             of the argument is ignored (-fs100 is -f). -m male, -f female,
+             -r robot, -n natural; the last one given wins. Capitals are
+             unknown options.
+             Source: oracle 37.4, "-fr", "-fs100", "-M"
+
+    SAY-004  -s and -p take the number written right after the letter, its
+             digits up to the first other character (-s100f is 100). Speed
+             40-400, pitch 65-320. Any other value, or none, gives a message
+             and the setting stays as it was; the next argument is then text
+             as usual ("-s 100 hello" says "100 hello").
+             Source: oracle 37.4
+
+    SAY-005  -x: the next argument names a file, spoken after the text before
+             -x, as its own pieces; -x as the last argument does nothing; a
+             file that cannot be opened gives a message. A piece of a file
+             ends after . ! or ?, or at 512 bytes. Intended differences: the
+             mark ends a piece only when a space, a line end or the end of
+             the file follows (the original cuts 3.5 in two), and a piece
+             with no mark ends at its last space (the original cuts at 513
+             bytes, inside a word).
+             Source: oracle 37.4; our decision
+
+    SAY-006  An unknown option, also - alone, gives a message; the rest of
+             the line goes on.
+             Source: oracle 37.4
+
+    SAY-007  The return code is 0 in all the cases above, also after a
+             message. Our decisions: 20 when narrator.device or
+             translator.library cannot be opened; Ctrl-C stops the speech
+             (AbortIO), prints ***Break and returns 5.
+             Source: oracle 37.4; our decision
+
+    SAY-008  narrator.device unit 0 is opened, then translator.library
+             (version 0), before the options are read; both are closed at
+             the end. Every piece: Translate() into 512 bytes, then a
+             CMD_WRITE of the result, its length in io_Length, with a request
+             of 88 bytes without NDF_NEWIORB, 4 channel masks, rate, pitch,
+             mode and sex of the options, and the other fields as
+             OpenDevice() left them. Intended difference: ours sends the next
+             write while the last one speaks, so there is no silence between
+             pieces; the original waits for each.
+             Source: oracle 37.4; our decision
+
+    SAY-009  Intended difference: when the phonemes of a piece do not fit in
+             512 bytes the original says nothing of that piece. Ours goes on
+             from where Translate() stopped (TRN-003) and says all of it.
+             Source: oracle 37.4, the long questions; our decision
+
+    SAY-010  Intended difference, until the windows of Phase 3: with no text
+             and no -x the original opens its windows, also from the Shell.
+             Ours reads Input() when it is not interactive (a pipe or a
+             file), as a file of -x, with the options of the line; from an
+             interactive Shell it prints how to use it. From Workbench it
+             opens a console window and speaks each line typed there.
+             Source: our decision (plan, "Say and SPEAK:")
+
+    SAY-011  The messages are our own words, at the same moments.
+             Source: our decision
+
 SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 
 ## 10. Unit 1 and new functions
