@@ -198,3 +198,9 @@ Polish
 MSG_HELP_VOICE (62//)
 Each voice keeps its own rate and pitch. The system language\nis the first language of the Locale preferences that BackToSay\nspeaks, English if there is none. Other languages come with\ntheir language packs.
 ;
+MSG_DETECT (63//)
+Reco_gnise the language of the text
+;
+MSG_HELP_DETECT (64//)
+With this on, a text in another language is read with the voice of\nthat language, when it is clear: enough words, and many more of\none language than of any other. Programs that choose the language\nkeep theirs.
+;

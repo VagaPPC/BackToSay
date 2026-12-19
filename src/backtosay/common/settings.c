@@ -73,16 +73,18 @@ static void read_prefs(void)
     bts_prefs_defaults(&prefs);
     bts_prefs_parse(text, &prefs);
     read_locale();
+    languages_stale = 1; /* the packs may have changed too */
     {
         char name[BTS_VOICE_NAME_ROOM];
         const struct bts_voice_prefs *v = &prefs.voices[prefs.voice];
 
         bts_voice_name(prefs.voice, name);
         LOG("preferences%s: voice %s, rate %d, pitch %d%s, volume %d%%, AHI "
-            "unit %d, factory requests %s",
+            "unit %d, factory requests %s, detection %s",
             fh == 0 ? " (no file, defaults)" : "", name, v->rate, v->pitch,
             v->pitch == BTS_PREFS_NATURAL ? " (natural)" : "", prefs.volume,
-            prefs.ahi_unit, prefs.factory ? "use it" : "keep their own values");
+            prefs.ahi_unit, prefs.factory ? "use it" : "keep their own values",
+            prefs.detect ? "on" : "off");
     }
 }
 

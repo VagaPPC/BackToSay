@@ -77,7 +77,7 @@ enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_ABOUT,
 
 static struct Catalog *catalog;
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
-    *factory, *test_text, *log_on, *log_file, *log_text;
+    *factory, *detect, *test_text, *log_on, *log_file, *log_text;
 
 /* What ENV: held when the program started, for Cancel after Test. */
 static char before[BTS_PREFS_ROOM];
@@ -302,6 +302,7 @@ static void show(const struct bts_prefs *p)
     set(volume, MUIA_Numeric_Value, p->volume);
     set(unit, MUIA_Cycle_Active, p->ahi_unit);
     set(factory, MUIA_Selected, p->factory);
+    set(detect, MUIA_Selected, p->detect);
 }
 
 static void shown(struct bts_prefs *p)
@@ -312,6 +313,7 @@ static void shown(struct bts_prefs *p)
     p->volume = (int)get_value(volume, MUIA_Numeric_Value);
     p->ahi_unit = (int)get_value(unit, MUIA_Cycle_Active);
     p->factory = get_value(factory, MUIA_Selected) != 0;
+    p->detect = get_value(detect, MUIA_Selected) != 0;
 }
 
 static void load(const char *name)
@@ -532,6 +534,7 @@ static Object *make_app(void)
     volume = slider(MSG_VOLUME, 0, 100);
     unit = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_AHI_UNIT), (IPTR)units);
     factory = check(MSG_FACTORY, MSG_HELP_FACTORY);
+    detect = check(MSG_DETECT, MSG_HELP_DETECT);
     test_text = MUI_MakeObject(MUIO_String, (IPTR)S(MSG_TEST_TEXT),
                                TEST_ROOM);
     test_button = button(MSG_TEST);
@@ -582,6 +585,8 @@ static Object *make_app(void)
                     End,
                     Child, (IPTR)factory,
                     Child, (IPTR)left_label(MSG_FACTORY),
+                    Child, (IPTR)detect,
+                    Child, (IPTR)left_label(MSG_DETECT),
                 End,
                 Child, (IPTR)VGroup, GroupFrameT((IPTR)S(MSG_TEST_GROUP)),
                     Child, (IPTR)HGroup,

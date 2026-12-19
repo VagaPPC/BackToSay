@@ -193,3 +193,9 @@ Polnisch
 MSG_HELP_VOICE
 Jede Stimme behält ihr eigenes Tempo und ihre Höhe. Die Systemsprache\nist die erste Sprache der Locale-Einstellungen, die BackToSay\nspricht, sonst Englisch. Weitere Sprachen kommen mit ihren\nSprachpaketen.
 ;
+MSG_DETECT
+Sprache des Textes er_kennen
+;
+MSG_HELP_DETECT
+Wenn eingeschaltet, wird ein Text in einer anderen Sprache mit der\nStimme dieser Sprache gelesen, wenn es eindeutig ist: genug Wörter\nund viel mehr aus einer Sprache als aus jeder anderen. Programme,\ndie die Sprache wählen, behalten ihre.
+;

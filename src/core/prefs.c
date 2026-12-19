@@ -27,6 +27,7 @@ void bts_prefs_defaults(struct bts_prefs *p)
     p->volume = 100;
     p->ahi_unit = 0;
     p->factory = 1;
+    p->detect = 1;
     strcpy(p->effect, "none");
 }
 
@@ -145,6 +146,9 @@ static int take(struct bts_prefs *p, int pass, const char *key, int key_length,
     } else if (same(key, key_length, "FACTORY") &&
                (same(value, length, "ON") || same(value, length, "OFF"))) {
         p->factory = same(value, length, "ON");
+    } else if (same(key, key_length, "DETECT") &&
+               (same(value, length, "ON") || same(value, length, "OFF"))) {
+        p->detect = same(value, length, "ON");
     } else if (same(key, key_length, "EFFECT")) {
         return word(value, length, p->effect, sizeof(p->effect));
     } else {
@@ -219,9 +223,10 @@ int bts_prefs_format(const struct bts_prefs *p, char *to, int room)
     bts_voice_name(p->voice, name);
     used = put(to, room, used,
                "# BackToSay preferences, written by SYS:Prefs/BackToSay\n"
-               "VOICE=%s\nVOLUME=%d\nEFFECT=%s\nAHIUNIT=%d\nFACTORY=%s\n",
+               "VOICE=%s\nVOLUME=%d\nEFFECT=%s\nAHIUNIT=%d\nFACTORY=%s\n"
+               "DETECT=%s\n",
                name, p->volume, p->effect, p->ahi_unit,
-               p->factory ? "ON" : "OFF");
+               p->factory ? "ON" : "OFF", p->detect ? "ON" : "OFF");
     for (i = 0; i < BTS_VOICES; i++) {
         bts_voice_name(i, name);
         used = put(to, room, used, "RATE.%s=%d\n", name, p->voices[i].rate);

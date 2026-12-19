@@ -16,14 +16,16 @@
  *
  * Unit 1 speaks text: io_Data is the text, io_Length its length (or -1 if
  * it ends with a 0 byte), in the usual 8-bit character set of its language
- * (ISO-8859-1, ISO-8859-2 for Polish, ISO-8859-7 for Greek). The other
+ * (ISO-8859-1, ISO-8859-2 for Polish, ISO-8859-7 for Greek) or in the set
+ * of the charset field. The other
  * fields mean what they mean at unit 0. Opening unit 1 fails with
  * ND_UnitErr on any other narrator.device: that is how a program knows.
  *
  * The language of a write is in the extended request: allocate a
  * struct bts_narrator_rb (CreateIORequest() with its size) and set
  * NDF_BTSIORB in flags before OpenDevice(), which then clears the language.
- * With no language, or at unit 0, the voice of the BackToSay preferences
+ * With no language the text is recognised, if the preferences allow it
+ * and the text is clear, otherwise the voice of the BackToSay preferences
  * chooses it; a language that is not installed is spoken in English. */
 #ifndef DEVICES_NARRATOR_BTS_H
 #define DEVICES_NARRATOR_BTS_H
@@ -37,11 +39,19 @@
 
 #define BTS_LANGUAGE_ROOM 8
 
+/* charset */
+#define BTS_CHARSET_OF_LANGUAGE 0 /* the 8-bit set of the language */
+#define BTS_CHARSET_UTF_8 1
+#define BTS_CHARSET_ISO_8859_1 2
+#define BTS_CHARSET_ISO_8859_2 3
+#define BTS_CHARSET_ISO_8859_7 4
+
 struct bts_narrator_rb {
     struct narrator_rb nr;
     char language[BTS_LANGUAGE_ROOM]; /* "it", ended by a 0 byte; "": the
                                        * preferences */
-    ULONG reserved[4];                /* 0 */
+    ULONG charset;                    /* BTS_CHARSET_ (since 45.0) */
+    ULONG reserved[3];                /* 0 */
 };
 
 #endif

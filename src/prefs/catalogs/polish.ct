@@ -193,3 +193,9 @@ Polski
 MSG_HELP_VOICE
 Każdy głos ma własne tempo i wysokość. Język systemu to pierwszy\njęzyk z ustawień Locale, którym mówi BackToSay, albo angielski,\njeśli nie ma żadnego. Inne języki przychodzą z ich pakietami.
 ;
+MSG_DETECT
+Rozpo_znaj język tekstu
+;
+MSG_HELP_DETECT
+Gdy włączone, tekst w innym języku jest czytany głosem tego\njęzyka, gdy jest to jasne: dość słów i znacznie więcej z jednego\njęzyka niż z każdego innego. Programy, które wybierają język,\nzachowują swój.
+;

@@ -25,7 +25,9 @@
 #include <stdio.h>
 
 #include "bts_libc.h"
+#include "charsets.h"
 #include "debug_log.h"
+#include "detect.h"
 #include "follow_events.h"
 #include "internal.h"
 #include "languages.h"
@@ -169,6 +171,8 @@ static int on_audio(short *samples, int count, espeak_EVENT *events)
     return making->aborted;
 }
 
+static unsigned installed(void);
+
 /* The language of a write: English for phonemes; for text the one it
  * names, or that of the voice of the preferences (U1-003, U1-004). */
 static int language_of(const struct job *job)
@@ -178,12 +182,24 @@ static int language_of(const struct job *job)
     char code[BTS_LANGUAGE_ROOM];
     int language;
 
-    if (!job->text)
+    if (!job->text || job->kept) /* a text kept has its own (TRN-019) */
         return BTS_ENGLISH;
     if (!(io->flags & NDF_BTSIORB) ||
         io->message.io_Message.mn_Length < sizeof(*ext) ||
-        ext->language[0] == 0)
+        ext->language[0] == 0) {
+        if (prefs.detect) { /* U1-010 */
+            language = bts_detect_language(
+                job->source, job->source_length,
+                job->utf8 ? BTS_CHARSET_UTF8 : BTS_CHARSET_LANGUAGE,
+                installed());
+            if (language >= 0) {
+                LOG("write %lu: the text is in %s", (unsigned long)job->number,
+                    bts_languages[language].code);
+                return language;
+            }
+        }
         return bts_prefs_language(prefs.voice, system_language);
+    }
     memcpy(code, ext->language, sizeof(code));
     code[sizeof(code) - 1] = 0;
     language = bts_language_find(code);
@@ -319,9 +335,47 @@ static void kept_text(struct job *job, const char *data, long length)
         job->accent = k->start;
         job->fallback = k->fallback;
         job->text = 1;
+        job->kept = 1;
         LOG("write %lu: the text of a Translate()", (unsigned long)job->number);
         return;
     }
+}
+
+/* U1-009: a text in UTF-8 goes to espeak-ng as it is; in another set
+ * than that of its language, it becomes UTF-8 first. */
+static void in_charset(struct job *job)
+{
+    const struct bts_narrator_rb *ext = (const struct bts_narrator_rb *)job->io;
+    ULONG charset;
+    long room;
+
+    if (!(job->io->flags & NDF_BTSIORB) ||
+        job->io->message.io_Message.mn_Length < sizeof(*ext))
+        return;
+    charset = ext->charset;
+    if (charset == BTS_CHARSET_UTF8) {
+        job->utf8 = 1;
+        return;
+    }
+    if (charset == BTS_CHARSET_LANGUAGE)
+        return;
+    if (charset >= BTS_CHARSETS) {
+        LOG("write %lu: character set %lu unknown, that of the language",
+            (unsigned long)job->number, (unsigned long)charset);
+        return;
+    }
+    room = job->source_length * 3 + 1;
+    job->own = malloc(room);
+    if (job->own == NULL) { /* then as if in the set of the language */
+        LOG("write %lu: no memory for its character set",
+            (unsigned long)job->number);
+        return;
+    }
+    job->source_length = bts_charset_convert((int)charset, job->source,
+                                             job->source_length,
+                                             BTS_CHARSET_UTF8, job->own, room);
+    job->source = job->own;
+    job->utf8 = 1;
 }
 
 /* The next run of the text of a write, with the voice of its language.
@@ -411,17 +465,18 @@ static struct job *next_job(void)
         kept_text(job, io->io_Data, length);
     if (!job->text) {
         bts_phonemes_start(&job->phonemes, io->io_Data, length);
-    } else if (job->own == NULL) { /* U1-005 */
+    } else if (!job->kept) { /* U1-005 */
         job->source = io->io_Data;
         job->source_length =
             io->io_Data != NULL ? text_length(io->io_Data, length) : 0;
+        in_charset(job);
     }
     job->error = read_request(job);
     if (job->error != 0) { /* NAR-052 */
         job->actual = 0;
         job->made = 1;
     } else if (job->text) {
-        if (job->own == NULL) { /* U1-003: commands start from it */
+        if (!job->kept) { /* U1-003: commands start from it */
             bts_accent_start(&job->accent, job->voice.language);
             job->fallback = job->voice.language;
         }
@@ -448,6 +503,24 @@ static int has_dictionary(int language)
         return 0;
     UnLock(lock);
     return 1;
+}
+
+int languages_stale = 1;
+
+/* The languages whose dictionary is there, as bits 1 << language. */
+static unsigned installed(void)
+{
+    static unsigned mask;
+    int language;
+
+    if (languages_stale) {
+        mask = 1u << BTS_ENGLISH;
+        for (language = 0; language < BTS_LANGUAGES; language++)
+            if (language != BTS_ENGLISH && has_dictionary(language))
+                mask |= 1u << language;
+        languages_stale = 0;
+    }
+    return mask;
 }
 
 static int load(int language, int female)
@@ -498,7 +571,7 @@ static LONG translate_runs(struct translation *t, int *failed)
     struct bts_accent_state accent, start;
     struct bts_writer w;
     struct bts_segment run;
-    const int fallback = bts_prefs_language(prefs.voice, system_language);
+    int fallback = bts_prefs_language(prefs.voice, system_language);
     long at = 0, stop = -1, length;
     int other = 0;
 
@@ -507,6 +580,15 @@ static LONG translate_runs(struct translation *t, int *failed)
         return 0;
     length = t->in != NULL && t->length > 0 ? text_length(t->in, t->length)
                                             : 0;
+    if (prefs.detect) { /* TRN-022: for the runs no command chose */
+        const int found = bts_detect_language(t->in, length,
+                                              BTS_CHARSET_LANGUAGE,
+                                              installed());
+        if (found >= 0) {
+            fallback = found;
+            LOG("Translate: the text is in %s", bts_languages[found].code);
+        }
+    }
     if (t->accent != NULL)
         accent = *t->accent;
     else
@@ -632,7 +714,8 @@ static void make_piece(struct job *job)
         bts_want_events(job->wanted);
         /* U1-006: the 8-bit set of the language; [[ ]] for phonemes */
         espeak_Synth(text, strlen(text) + 1, 0, POS_CHARACTER, 0,
-                     (job->text ? espeakCHARS_8BIT : espeakCHARS_UTF8) |
+                     (job->text && !job->utf8 ? espeakCHARS_8BIT
+                                              : espeakCHARS_UTF8) |
                          espeakPHONEMES |
                          (wants_pause(job) ? espeakENDPAUSE : 0),
                      NULL, NULL);
@@ -702,6 +785,7 @@ static struct job *work(void)
 static LONG prepare(void)
 {
     memset(kept, 0, sizeof(kept)); /* the memory of the last worker is gone */
+    languages_stale = 1;
     kept_next = 0;
     loaded = NOTHING; /* and its voice, with espeak_Terminate() */
     if (!bts_libc_open() || !play_start())

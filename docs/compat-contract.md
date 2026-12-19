@@ -815,6 +815,18 @@ starting with "text" in the expected answers are for comparison, not rules.
              Test:   tests/vamos/test_accents.c, "SetAccent italiano",
                      "LoadAccent a path", "LoadAccent maori"
 
+    TRN-022  Where no command, SetAccent() or TranslateAs() chose the
+             language, the text is recognised before the language of the
+             preferences is used: the frequent short words of each language
+             installed are counted, each language reading the text in its own
+             8-bit set. A language is chosen only with four words or more,
+             two of them in its list at least, and more than twice as many as
+             in any other list; otherwise the preferences choose. The switch
+             DETECT=ON|OFF of the preferences (ON by default) turns it off.
+             Source: our decision, 2026-12-19 (plan, "cautious detection")
+             Test:   tests/host/test_detect.c; tests/vamos/test_accents.c,
+                     "detected Italian", "too short", "switch off"
+
 Slots: Translate -30, then Devitt's TranslateAs -36, LoadAccent -42,
 SetAccent -48 (his translator.fd). New functions come after them.
 
@@ -824,8 +836,9 @@ Questions asked to Say 37.4 in vamos by tests/compat/say_oracle.c, with a
 fake narrator.device and translator.library that print every call; the
 answers are in tests/compat/expected/say-37.4.txt (its messages replaced by
 "(message)") and, where ours differ on purpose, say-ours.txt. Test of every
-rule: make test-vamos-device, and make oracle [local] for the original. New
-keywords LANG= VOICE= CHARSET= come in Phase 3.
+rule: make test-vamos-device, and make oracle [local] for the original. The
+keywords LANG= VOICE= CHARSET= are ours (SAY-012 to SAY-014): the original
+speaks them as text.
 
     SAY-001  Arguments that are not options are joined, each followed by one
              space, and spoken as one piece. An option ends the piece: the
@@ -900,6 +913,44 @@ keywords LANG= VOICE= CHARSET= come in Phase 3.
     SAY-011  The messages are our own words, at the same moments.
              Source: our decision
 
+    SAY-012  LANG=name, one argument, the keyword in any case, chooses the
+             language of the text after it, as an option does (SAY-001): a
+             name of TRN-017 (it, italiano, deutsch...). Say then calls
+             TranslateAs() with the name of Devitt's file (italiano...),
+             after LoadAccent() tells it is installed. LANG= with no name
+             goes back to the language Translate() chooses (TRN-016,
+             TRN-022). An unknown name, a translator.library older than 42,
+             or a language not installed give a message; a language not
+             installed is then English. Any of these makes the return code
+             5, as the plan says, unless a worse one comes. A quoted keyword
+             is still a keyword, as a quoted option (SAY-002).
+             Source: our decision (plan, "Say and SPEAK:")
+             Test:   say_oracle.c, the questions with LANG=
+
+    SAY-013  VOICE=name chooses a voice of the preferences, it-female,
+             de-male, system-female...: its sex, as -f or -m, and its
+             language, as LANG= (system: the language Translate() chooses).
+             Rate and pitch are those of the options; at the factory values
+             the voice of the preferences gives its own (NAR-075). An
+             unknown voice gives a message and return code 5.
+             Source: our decision
+             Test:   say_oracle.c, the questions with VOICE=
+
+    SAY-014  CHARSET=name says the set of the text after it: utf-8, latin1
+             (iso-8859-1), latin2 (iso-8859-2), greek (iso-8859-7); auto,
+             or nothing, goes back to the default. By default a piece that
+             holds UTF-8 sequences of more than one byte, and no other byte
+             above 127, is UTF-8; another is already in the set of its
+             language. Say turns a piece in another set into the 8-bit set
+             of its language (SAY-012), or, with no language chosen, into the
+             one of Latin-1, Latin-2 and Greek that has the most of its
+             characters; a character that set has not becomes its nearest
+             letters or a space. An unknown set gives a message and return
+             code 5. Cyrillic comes with Russian.
+             Source: our decision, 2026-12-19
+             Test:   say_oracle.c, the questions with CHARSET= and the files
+                     utf8.txt, latin1.txt; tests/host/test_detect.c
+
 SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 
 ## 10. Unit 1 and new functions
@@ -907,7 +958,7 @@ SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
 Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
 any language between [[ ]]. The interface is `include/devices/narrator_bts.h`.
-Still to come: effects, SSML, the other character sets.
+Still to come: effects, SSML, Cyrillic.
 
     U1-001   Unit 1 opens as unit 0 does (NAR-001, NAR-003 to NAR-005) and
              takes the same commands: writes, reads, stop, start, flush,
@@ -929,12 +980,14 @@ Still to come: effects, SSML, the other character sets.
 
     U1-003   The language is a code of two letters, upper or lower case:
              en, it, fr, de, es, el, pl. An empty one, or a request without
-             the extension, uses the language of the voice of the
-             preferences; for their "system language" voices, the first
-             language of the Locale preferences that BackToSay speaks.
+             the extension, is recognised (U1-010); if it is not clear, it
+             uses the language of the voice of the preferences; for their
+             "system language" voices, the first language of the Locale
+             preferences that BackToSay speaks.
              Source: our decision, 2026-12-18
-             Test:   tests/vamos/test_narrator.c, "no language: the
-                     preferences"; tests/vamos/test_text.c
+             Test:   tests/vamos/test_narrator.c, "no language:
+                     recognised"; tests/vamos/test_accents.c, "too short";
+                     tests/vamos/test_text.c
 
     U1-004   A language that is unknown, or whose pack is not installed, is
              spoken in English, with no error: the program cannot know which
@@ -952,12 +1005,12 @@ Still to come: effects, SSML, the other character sets.
              Test:   tests/vamos/test_narrator.c, "only spaces: silence";
                      tests/host/test_languages.c
 
-    U1-006   The text is in the usual 8-bit character set of its language:
-             ISO-8859-1 for English, Italian, French, German and Spanish,
-             ISO-8859-2 for Polish, ISO-8859-7 for Greek. Phonemes of
-             espeak-ng between [[ ]] are spoken as phonemes of the language.
-             Source: our decision, 2026-12-18 (Latin-1 and the other tables
-                     of step 3 to come)
+    U1-006   The text is in the usual 8-bit character set of its language,
+             unless the charset field says otherwise (U1-009): ISO-8859-1
+             for English, Italian, French, German and Spanish, ISO-8859-2
+             for Polish, ISO-8859-7 for Greek. Phonemes of espeak-ng between
+             [[ ]] are spoken as phonemes of the language.
+             Source: our decision, 2026-12-18
              Test:   tests/vamos/test_text.c, the samples of the packs
 
     U1-007   Language packs are LIBS:BackToSay/Languages/<code> with the
@@ -970,6 +1023,21 @@ Still to come: effects, SSML, the other character sets.
              TRN-018, starting from the language of the write.
              Source: our decision, 2026-12-18 (one format, Devitt's)
              Test:   tests/vamos/test_accents.c
+
+    U1-009   The field charset of struct bts_narrator_rb, which
+             OpenDevice() sets to 0 with NDF_BTSIORB when mn_Length covers
+             it, says the set of the text: 0 that of its language (U1-006),
+             1 UTF-8, 2 ISO-8859-1, 3 ISO-8859-2, 4 ISO-8859-7. Any other
+             value is taken as 0, and the debug log says so. A text in any
+             set is the same sound as in the set of its language.
+             Source: our decision, 2026-12-19
+             Test:   tests/vamos/test_accents.c, "unit 1 in UTF-8", "unit 1
+                     in ISO-8859-1"
+
+    U1-010   A write with no language is recognised as TRN-022 says, in the
+             set of its charset field.
+             Source: our decision, 2026-12-19
+             Test:   tests/vamos/test_accents.c, "unit 1 with no language"
 
 ## 11. Timing on Amiberry or a real machine
 

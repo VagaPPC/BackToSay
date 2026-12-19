@@ -174,7 +174,13 @@ in ENV:BackToSay/ (ENVARC: copy).
    4. Say: LANG=, VOICE=, CHARSET=, the order in which the language is
       chosen, cautious detection, Ctrl-C; the character tables (Latin-1,
       Latin-2, Greek, Cyrillic, UTF-8) for CHARSET= and a character set
-      field of unit 1;
+      field of unit 1. Decided 2026-12-19: the cautious detection works
+      wherever nothing chose the language (Translate(), so every old
+      program, and unit 1 with no language), with a switch in the
+      preferences, on by default; Say reads UTF-8 when the text holds valid
+      UTF-8 sequences of more than one byte, unless CHARSET= says
+      otherwise; the Cyrillic table comes with Russian, after 1.0. Done
+      2026-12-19 (SAY-012 to SAY-014, TRN-022, U1-009, U1-010);
    5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit;
    6. effects: Robot first, then the others, measured, with the warning on
       slow CPUs;

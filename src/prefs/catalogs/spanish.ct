@@ -193,3 +193,9 @@ Polaco
 MSG_HELP_VOICE
 Cada voz guarda su velocidad y su tono. El idioma del sistema\nes el primer idioma de las preferencias Locale que BackToSay\nhabla, o el inglés si no hay ninguno. Los demás idiomas\nllegan con sus paquetes.
 ;
+MSG_DETECT
+Reconocer el idi_oma del texto
+;
+MSG_HELP_DETECT
+Si está activado, un texto en otro idioma se lee con la voz de ese\nidioma, cuando está claro: bastantes palabras, y muchas más de un\nidioma que de cualquier otro. Los programas que eligen el idioma\nconservan el suyo.
+;

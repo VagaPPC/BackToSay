@@ -677,11 +677,12 @@ static void unit_text(void)
     CHECK("Italian is not English", it_length > 5000 &&
           (it_length != en_length ||
            memcmp(en, it, en_length * sizeof(WORD)) != 0));
-    /* no language: the voice of the preferences, here of the system
-     * language, which vamos does not have: English */
+    /* no language: the text is clearly Italian (U1-010); were it not,
+     * the voice of the preferences, of the system language, which vamos
+     * does not have: English */
     pref_length = say_text("", ciao, (long)strlen(ciao), &pref);
-    CHECK("no language: the preferences", pref_length == en_length &&
-          memcmp(en, pref, en_length * sizeof(WORD)) == 0);
+    CHECK("no language: recognised", pref_length == it_length &&
+          memcmp(it, pref, it_length * sizeof(WORD)) == 0);
     /* the same voice once more, after the others */
     free(xx);
     xx_length = say_text("it", ciao, -1 + (long)sizeof(ciao), &xx);

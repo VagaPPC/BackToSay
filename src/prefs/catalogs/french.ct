@@ -193,3 +193,9 @@ Polonais
 MSG_HELP_VOICE
 Chaque voix garde son débit et sa hauteur. La langue du système\nest la première langue des préférences Locale que BackToSay\nparle, l'anglais s'il n'y en a aucune. Les autres langues\nviennent avec leurs paquets.
 ;
+MSG_DETECT
+Reconnaître la lan_gue du texte
+;
+MSG_HELP_DETECT
+Si activé, un texte dans une autre langue est lu avec la voix de\ncette langue, quand c'est clair : assez de mots, et beaucoup plus\nd'une langue que de toute autre. Les programmes qui choisissent\nla langue gardent la leur.
+;

@@ -64,8 +64,11 @@ static void fill_in(struct narrator_rb *io)
         io->AVbias = io->AFbias = 0;
         io->priority = DEFPRIORITY;
     }
-    if (io->flags & NDF_BTSIORB) /* U1-002 */
+    if (io->flags & NDF_BTSIORB) { /* U1-002, U1-009 */
         ((struct bts_narrator_rb *)io)->language[0] = 0;
+        if (io->message.io_Message.mn_Length >= sizeof(struct bts_narrator_rb))
+            ((struct bts_narrator_rb *)io)->charset = BTS_CHARSET_OF_LANGUAGE;
+    }
 }
 
 LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,

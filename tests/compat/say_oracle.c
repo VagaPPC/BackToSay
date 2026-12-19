@@ -57,8 +57,10 @@ struct vector {
     APTR function;
 } __attribute__((packed));
 
+/* Translate, and Devitt's TranslateAs, LoadAccent and SetAccent, which
+ * only questions to ours use, with lib_Version 45. */
 static struct {
-    struct vector vector[5];
+    struct vector vector[8];
     struct Library lib;
 } translator;
 
@@ -93,6 +95,24 @@ static LONG fake_translate(CONST_STRPTR in __asm("a0"), LONG length __asm("d0"),
         out[n] = 0;
     printf(" -> 0\n");
     return 0;
+}
+
+static LONG fake_translate_as(CONST_STRPTR in __asm("a0"),
+                              LONG length __asm("d0"), STRPTR out __asm("a1"),
+                              LONG room __asm("d1"),
+                              CONST_STRPTR accent __asm("a2"))
+{
+    printf("  as %s:", (const char *)accent);
+    return fake_translate(in, length, out, room);
+}
+
+/* every accent is installed but Polish */
+static LONG fake_load_accent(CONST_STRPTR accent __asm("a0"))
+{
+    const int there = strcmp((const char *)accent, "polski") != 0;
+
+    printf("  loadaccent %s -> %d\n", (const char *)accent, there);
+    return there;
 }
 
 static struct Library *fake_open(void)
@@ -297,11 +317,14 @@ static void install(void)
     struct Library *exec = (struct Library *)SysBase;
 
     /* entry i of the table: Open, Close, Expunge, Reserved, the first */
-    jump(&translator.vector[4], (APTR)fake_open);
-    jump(&translator.vector[3], (APTR)fake_close);
-    jump(&translator.vector[2], (APTR)fake_nothing);
-    jump(&translator.vector[1], (APTR)fake_nothing);
-    jump(&translator.vector[0], (APTR)fake_translate);
+    jump(&translator.vector[7], (APTR)fake_open);
+    jump(&translator.vector[6], (APTR)fake_close);
+    jump(&translator.vector[5], (APTR)fake_nothing);
+    jump(&translator.vector[4], (APTR)fake_nothing);
+    jump(&translator.vector[3], (APTR)fake_translate);
+    jump(&translator.vector[2], (APTR)fake_translate_as);
+    jump(&translator.vector[1], (APTR)fake_load_accent);
+    jump(&translator.vector[0], (APTR)fake_nothing);
     translator.lib.lib_Node.ln_Name = (char *)TRANSLATOR;
     translator.lib.lib_Version = 37;
     translator.lib.lib_NegSize = sizeof(translator.vector);
@@ -511,6 +534,29 @@ int main(int argc, char **argv)
     }
     /* without text: the original opens its windows, ours reads the pipe */
     ask_ours("", "pipe.txt");
+
+    /* SAY-012 to SAY-014, ours only */
+    file("utf8.txt", "Perch\303\251 no? \342\200\234Citt\303\240\342\200\235\n");
+    file("latin1.txt", "Perch\351 no?\n");
+    ask_ours("LANG=it ciao", NULL);
+    translator.lib.lib_Version = 45;
+    ask_ours("LANG=it ciao", NULL);
+    ask_ours("lang=Italiano ciao LANG= hello", NULL);
+    ask_ours("hello LANG=de hallo -f wie geht's", NULL);
+    ask_ours("LANG=pl dzie\361 dobry", NULL);
+    ask_ours("LANG=klingon hello", NULL);
+    ask_ours("VOICE=it-female ciao", NULL);
+    ask_ours("VOICE=system-female hello", NULL);
+    ask_ours("VOICE=it-child ciao", NULL);
+    ask_ours("-x @utf8.txt", NULL);
+    ask_ours("-x @latin1.txt", NULL);
+    ask_ours("CHARSET=latin1 -x @utf8.txt", NULL);
+    ask_ours("CHARSET=UTF-8 -x @latin1.txt", NULL);
+    ask_ours("CHARSET=koi8 hello", NULL);
+    ask_ours("LANG=pl CHARSET=utf-8 \305\274\303\263\305\202w", NULL);
+    ask_ours("LANG=el \316\272\316\261\316\271", NULL);
+    ask_ours("\"LANG=it\" ciao", NULL);
+    translator.lib.lib_Version = 37;
     UnLoadSeg(say);
     printf("end\n");
     return 0;

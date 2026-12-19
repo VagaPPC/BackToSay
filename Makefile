@@ -286,8 +286,8 @@ $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator
 $(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c src/core/accents.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
-$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c $(wildcard src/say/common/*.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/say/common/*.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # BTSCheck: for the installer, what the processor has.
 $(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc

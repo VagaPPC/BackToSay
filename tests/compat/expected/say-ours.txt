@@ -72,3 +72,167 @@
   close narrator.device
   close translator.library
   rc 0
+==~ Say LANG=it ciao
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say LANG=it ciao
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent italiano -> 1
+  as italiano:  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say lang=Italiano ciao LANG= hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent italiano -> 1
+  as italiano:  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say hello LANG=de hallo -f wie geht's
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  loadaccent deutsch -> 1
+  as deutsch:  translate length 6 room 512 [hallo ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HALLO ]
+  as deutsch:  translate length 11 room 512 [wie geht's ] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WIE GEHT'S ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say LANG=pl dzieñ dobry
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent polski -> 0
+  (message)
+  as english:  translate length 12 room 512 [dzie\xf1 dobry ] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [DZIE\xf1 DOBRY ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say LANG=klingon hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say VOICE=it-female ciao
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent italiano -> 1
+  as italiano:  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say VOICE=system-female hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say VOICE=it-child ciao
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say -x @utf8.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 10 room 512 [Perch\xe9 no?] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xe9 NO?]
+  translate length 9 room 512 [ "Citt\xe0"\x0a] -> 0
+  write length 9 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ "CITT\xe0"\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say -x @latin1.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 10 room 512 [Perch\xe9 no?] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xe9 NO?]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say CHARSET=latin1 -x @utf8.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 11 room 512 [Perch\xc3\xa9 no?] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xc3\xa9 NO?]
+  translate length 14 room 512 [ \xe2\x80\x9cCitt\xc3\xa0\xe2\x80\x9d\x0a] -> 0
+  write length 14 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ \xe2\x80\x9cCITT\xc3\xa0\xe2\x80\x9d\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say CHARSET=UTF-8 -x @latin1.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 10 room 512 [Perch\xe9 no?] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xe9 NO?]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say CHARSET=koi8 hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say LANG=pl CHARSET=utf-8 Å¼Ã³Åw
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent polski -> 0
+  (message)
+  as english:  translate length 5 room 512 [z\xf3lw ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [Z\xf3LW ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say LANG=el ÎºÎ±Î¹
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent greek -> 1
+  as greek:  translate length 4 room 512 [\xea\xe1\xe9 ] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\xea\xe1\xe9 ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say "LANG=it" ciao
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  loadaccent italiano -> 1
+  as italiano:  translate length 5 room 512 [ciao ] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO ]
+  close narrator.device
+  close translator.library
+  rc 0

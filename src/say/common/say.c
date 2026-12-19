@@ -19,11 +19,14 @@
 #include <proto/translator.h>
 
 #include "../../backtosay/common/backtosay.h"
+#include "../../core/charsets.h"
+#include "../../core/languages.h"
 #include "say.h"
 
 #define ROOM 512    /* for the phonemes, as the original (SAY-008) */
 #define PIECE 512   /* text of a file spoken at once, at most (SAY-005) */
 #define BREAK 5     /* SAY-007 */
+#define WARN 5      /* SAY-012 to SAY-014 */
 #define FAIL 20
 
 struct DosLibrary *DOSBase;
@@ -40,6 +43,11 @@ static UBYTE masks[] = { 3, 5, 10, 12 };
 
 /* What the options set (SAY-003, SAY-004). */
 static UWORD rate, pitch, mode, sex;
+/* What the keywords set (SAY-012 to SAY-014): -1 for none. */
+static int language, charset;
+static int warned;
+static char *converted; /* the text in the set of its language */
+static LONG converted_room;
 
 /* To the debug log of backtosay.library, if it is there: nothing happens
  * when the log is off or the narrator is another one. */
@@ -116,11 +124,89 @@ static void finish(int i)
     }
 }
 
+/* Devitt's functions, in our translator.library (TRN-020, TRN-021). */
+static LONG translate_as(CONST_STRPTR in, LONG length, STRPTR out, LONG room,
+                         CONST_STRPTR accent)
+{
+    register struct Library *a6 __asm("a6") = TranslatorBase;
+    register CONST_STRPTR a0 __asm("a0") = in;
+    register LONG d0 __asm("d0") = length;
+    register STRPTR a1 __asm("a1") = out;
+    register LONG d1 __asm("d1") = room;
+    register CONST_STRPTR a2 __asm("a2") = accent;
+
+    __asm volatile("jsr -36(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1), "+r"(d1),
+                   "+a"(a2) : "a"(a6) : "cc", "memory");
+    return d0;
+}
+
+static LONG load_accent(CONST_STRPTR accent)
+{
+    register struct Library *a6 __asm("a6") = TranslatorBase;
+    register CONST_STRPTR a0 __asm("a0") = accent;
+    register LONG d0 __asm("d0") = 0;
+
+    __asm volatile("jsr -42(%%a6)" : "+r"(d0), "+a"(a0) : "a"(a6)
+                   : "d1", "a1", "cc", "memory");
+    return d0;
+}
+
+/* The name of a language as Devitt's accent files have it (italiano,
+ * deutsch...), which his library and ours both know. */
+static CONST_STRPTR accent_of(int chosen)
+{
+    static char name[24];
+    const char *n = bts_languages[chosen].names;
+    int i;
+
+    for (i = 0; n[i] && n[i] != '|' && i < (int)sizeof(name) - 1; i++)
+        name[i] = n[i];
+    name[i] = 0;
+    return (CONST_STRPTR)name;
+}
+
+static LONG translate(CONST_STRPTR in, LONG length, STRPTR out, LONG room)
+{
+    if (language >= 0)
+        return translate_as(in, length, out, room, accent_of(language));
+    return Translate((STRPTR)in, length, out, room);
+}
+
+/* SAY-014: the text in the 8-bit set of its language, if it is written in
+ * another one; the same text if not. */
+static const char *in_charset(const char *text, LONG *length)
+{
+    int from = charset, to;
+
+    if (from < 0)
+        from = bts_utf8_likely(text, *length) ? BTS_CHARSET_UTF8 : -1;
+    if (from < 0)
+        return text;
+    to = language >= 0 ? bts_charset_of_language(language)
+                       : bts_charset_best(from, text, *length);
+    if (from == to)
+        return text;
+    if (converted_room < 2 * *length + 1) {
+        FreeVec(converted);
+        converted_room = 2 * *length + 1;
+        converted = AllocVec(converted_room, MEMF_ANY);
+        if (converted == NULL) {
+            converted_room = 0;
+            return text;
+        }
+    }
+    *length = bts_charset_convert(from, text, *length, to, converted,
+                                  converted_room);
+    return converted;
+}
+
 /* SAY-008, SAY-009: the whole text, in as many writes as its phonemes need;
  * the next one is queued while the last one speaks. */
 static void speak(const char *text, LONG length)
 {
     LONG done = 0;
+
+    text = in_charset(text, &length);
 
     while (done < length && !broken()) {
         struct narrator_rb *r = &io[next];
@@ -129,7 +215,7 @@ static void speak(const char *text, LONG length)
         finish(next);
         if (broken())
             return;
-        code = Translate((STRPTR)text + done, length - done,
+        code = translate((CONST_STRPTR)text + done, length - done,
                          (STRPTR)phonemes[next], ROOM);
         if (phonemes[next][0] != 0) {
             r->rate = rate;
@@ -269,6 +355,82 @@ static int split(char *line, LONG length, char **arg, int most)
     return count;
 }
 
+static void warn(const char *what, const char *value)
+{
+    say_text("Say: ");
+    say_text(what);
+    say_text(value);
+    say_text("\n");
+    warned = 1;
+}
+
+/* LANG=, VOICE=, CHARSET=: the length of the keyword, 0 if a is none. */
+static int keyword(const char *a)
+{
+    static const char *const keys[] = { "LANG=", "VOICE=", "CHARSET=" };
+    int k, i;
+
+    for (k = 0; k < 3; k++) {
+        for (i = 0; keys[k][i] && (a[i] & ~32) == (keys[k][i] & ~32); i++)
+            ;
+        if (keys[k][i] == 0)
+            return i;
+    }
+    return 0;
+}
+
+/* SAY-012: a language of ours, installed, with Devitt's functions. */
+static void choose_language(int chosen, const char *name)
+{
+    if (chosen < 0) {
+        language = -1;
+        return;
+    }
+    if (TranslatorBase->lib_Version < 42) {
+        warn("this translator.library has no languages: ", name);
+        return;
+    }
+    if (!load_accent(accent_of(chosen))) {
+        warn("this language is not installed, so English: ", name);
+        chosen = BTS_ENGLISH;
+    }
+    language = chosen;
+}
+
+static void use_keyword(const char *a)
+{
+    const char *value = a + keyword(a);
+
+    if ((a[0] | 32) == 'l') {
+        const int chosen = bts_language_of_accent(value);
+
+        if (chosen < 0 && value[0] != 0)
+            warn("unknown language ", value);
+        else
+            choose_language(chosen, value);
+    } else if ((a[0] | 32) == 'v') {
+        LONG n = length_of(value);
+        const int voice = bts_voice_find(value, (int)n);
+
+        if (voice < 0) {
+            warn("unknown voice ", value);
+            return;
+        }
+        sex = bts_voice_female(voice) ? FEMALE : MALE;
+        choose_language(bts_voice_language(voice) == BTS_SYSTEM
+                            ? -1 : bts_voice_language(voice), value);
+    } else {
+        const int set = bts_charset_find(value);
+
+        if (value[0] == 0 || (value[0] | 32) == 'a') /* AUTO */
+            charset = -1;
+        else if (set < 0)
+            warn("unknown character set ", value);
+        else
+            charset = set;
+    }
+}
+
 /* SAY-001: text between options is one piece, each word followed by a space.
  * Returns 1 when there was text or a file to speak. */
 static int run(char **arg, int count, char *text)
@@ -280,7 +442,7 @@ static int run(char **arg, int count, char *text)
         const char *a = i < count ? arg[i] : NULL;
         LONG value;
 
-        if (a != NULL && a[0] != '-') {
+        if (a != NULL && a[0] != '-' && !keyword(a)) {
             while (*a)
                 text[length++] = *a++;
             text[length++] = ' ';
@@ -293,6 +455,10 @@ static int run(char **arg, int count, char *text)
         }
         if (a == NULL)
             break;
+        if (keyword(a)) {
+            use_keyword(a);
+            continue;
+        }
         switch (a[1]) { /* SAY-003: only the first letter */
         case 'm':
             sex = MALE;
@@ -398,6 +564,10 @@ LONG say_main(char *line, LONG length)
     pitch = DEFPITCH;
     mode = DEFMODE;
     sex = DEFSEX;
+    language = charset = -1;
+    warned = 0;
+    converted = NULL;
+    converted_room = 0;
     port = NULL;
     TranslatorBase = NULL;
     engine = NULL;
@@ -434,11 +604,14 @@ LONG say_main(char *line, LONG length)
                 speak_stream(Input(), 0);
             else if (count == 0)
                 say_text("Usage: Say [-m|-f] [-r|-n] [-s<speed>] "
-                         "[-p<pitch>] [-x <file>] [text]\n");
+                         "[-p<pitch>] [LANG=<language>] [VOICE=<voice>] "
+                         "[CHARSET=<set>] [-x <file>] [text]\n");
         }
     }
     if (rc == 0 && stopped)
         rc = BREAK;
+    if (rc == 0 && warned)
+        rc = WARN;
     {
         char end[24] = "ends, return code ";
 
@@ -448,6 +621,7 @@ LONG say_main(char *line, LONG length)
     close_all();
     FreeVec(arg);
     FreeVec(text);
+    FreeVec(converted);
     CloseLibrary((struct Library *)DOSBase);
     return rc;
 }

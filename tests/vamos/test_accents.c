@@ -9,8 +9,10 @@
  */
 
 /* test_accents DEVICE TRANSLATOR - Devitt's functions of translator.library
- * and the text it keeps for unit 0 (TRN-016 to TRN-021). Only in vamos,
- * with the AHI of fake_ahi.h and every language installed. */
+ * and the text it keeps for unit 0 (TRN-016 to TRN-021), the detection of
+ * the language (TRN-022, U1-010) and the character sets of unit 1 (U1-009).
+ * Only in vamos, with the AHI of fake_ahi.h, every language installed and
+ * ENV:BackToSay/BackToSay.prefs free to write. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +21,7 @@
 #include <devices/narrator_bts.h>
 
 #include "../compat/direct_device.h"
+#include "../../src/backtosay/common/backtosay.h"
 
 #define ROOM (40 * 22050L)
 
@@ -140,7 +143,8 @@ int main(int argc, char **argv)
           accent_call(two, -42, "LOCALE:Accents/Deutsch.accent") == 1);
     CHECK("LoadAccent maori", accent_call(two, -42, "maori") == 0);
 
-    /* TRN-016, TRN-020 */
+    /* TRN-016, TRN-020; English chosen, so that no detection is made */
+    CHECK("SetAccent english", accent_call(two, -48, "english") == 1);
     CHECK("English", translate(two, sample, english) == 0 && english[0]);
     CHECK("Italian", translate(one, sample, italian) == 0 && italian[0]);
     CHECK("each opening its accent", strcmp(english, italian) != 0);
@@ -194,6 +198,59 @@ int main(int argc, char **argv)
           memcmp(heard_text, ahi_heard, n * sizeof(WORD)) != 0));
     n = speak(&opened0, english);
     CHECK("English is not kept", n > 0);
+
+    /* TRN-022: the detection, where nothing chose the language */
+    {
+        static char clear[] = "Ciao, sono il nuovo narratore e oggi parlo "
+                              "anche italiano, perch\350 no?";
+        static char utf8[] = "Ciao, sono il nuovo narratore e oggi parlo "
+                             "anche italiano, perch\303\250 no?";
+        struct Library *three = vector(list, -6);
+        struct Library *engine = (struct Library *)FindName(
+            &SysBase->LibList, (STRPTR)BTS_LIBRARY);
+        BPTR fh;
+
+        translate(three, clear, out);
+        translate_as(three, clear, copy, 900, "italiano");
+        CHECK("detected Italian", strcmp(out, copy) == 0);
+        translate(three, "ciao", out);
+        translate_as(three, "ciao", copy, 900, "english");
+        CHECK("too short: the preferences", strcmp(out, copy) == 0);
+
+        /* U1-010 and U1-009 */
+        strcpy(opened1.language, "it");
+        n_text = speak(&opened1.nr, clear);
+        memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+        opened1.language[0] = 0;
+        n = speak(&opened1.nr, clear);
+        CHECK("unit 1 with no language: detected",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+        opened1.charset = BTS_CHARSET_UTF_8;
+        n = speak(&opened1.nr, utf8);
+        CHECK("unit 1 in UTF-8",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+        opened1.charset = BTS_CHARSET_ISO_8859_1;
+        n = speak(&opened1.nr, clear);
+        CHECK("unit 1 in ISO-8859-1",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+        opened1.charset = BTS_CHARSET_OF_LANGUAGE;
+
+        /* the switch off */
+        fh = Open((STRPTR)"ENV:BackToSay/BackToSay.prefs", MODE_NEWFILE);
+        if (fh != 0) {
+            Write(fh, (APTR)"DETECT=OFF\n", 11);
+            Close(fh);
+        }
+        if (engine != NULL)
+            bts_call(engine, BTS_LVO_RELOAD, NULL);
+        translate(three, clear, out);
+        translate_as(three, clear, copy, 900, "english");
+        CHECK("switch off: the preferences", strcmp(out, copy) == 0);
+        vector(three, -12);
+    }
 
     dev_close((struct IORequest *)&opened0);
     dev_close((struct IORequest *)&opened1.nr);

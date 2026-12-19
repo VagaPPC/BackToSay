@@ -113,6 +113,8 @@ struct job {
     struct bts_accent_state accent;
     int fallback;               /* the language of BTS_ACCENT_DEFAULT */
     char *own;                  /* the copy of a text kept, or NULL */
+    int utf8;                   /* 1: the text is in UTF-8 (U1-009) */
+    int kept;                   /* 1: the text of a Translate() */
     struct bts_voice voice;
     long samples; /* made */
     long heard;   /* up to the last chunk that AHI gave back; -1: nothing */
@@ -178,6 +180,8 @@ void bts_worker(void);
 #include "prefs.h"
 extern struct bts_prefs prefs;
 extern int system_language; /* of the Locale, -1 if none of ours */
+extern int languages_stale; /* 1: which languages are installed is asked
+                             * again (speak.c) */
 void settings_start(void);
 void settings_check(void); /* also the debug log's */
 

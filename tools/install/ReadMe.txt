@@ -49,7 +49,9 @@ SYS:Prefs/BackToSay sets the voice of the programs that never choose one
 and Say without options is one of them): a language and male or female,
 each voice with its own rate and pitch (or the voice's own), and, for every
 program, the volume and the AHI unit. "System language" is the language of
-the Locale preferences. Old programs that send text through translator.library
+the Locale preferences. "Recognise the language of the text" reads a text
+that is clearly in another installed language with that language's voice,
+when nothing else chose it. Old programs that send text through translator.library
 (Say, AMOS, Wordworth...) read it in the language of that voice, with its
 own sound: choose an English voice for texts in English. Programs that send
 phonemes of their own speak them in English.
@@ -60,6 +62,15 @@ The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as VOICE=it-female, RATE.it-female=170,
 PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON: without MUI it
 can be changed with any editor. The effect is shown, but not yet in use.
+
+Say
+---
+Besides the options of the original (-m -f -r -n -s -p -x), Say takes:
+  LANG=italiano      the language of the text after it (it, fr, deutsch...)
+  VOICE=it-female    a voice of the preferences: its language and sex
+  CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
+                     a text in UTF-8 is recognised by itself
+A language that is not installed is spoken in English, with return code 5.
 
 Languages
 ---------
@@ -92,7 +103,6 @@ From the Shell: BackToSay-Debug [ON|OFF] [FILE=name] [SIZE=bytes] [TEXT].
 
 Known limits of this beta
 -------------------------
-- Say has no LANG= yet: it speaks the language of the voice chosen.
 - The translations of the preferences are drafts.
 - The first sentence after a restart starts about half a second after the
   request, while BackToSay measures the speed of the Amiga.

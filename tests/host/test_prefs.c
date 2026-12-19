@@ -56,6 +56,7 @@ static void parse(void)
     same("default volume", p.volume, 100);
     same("default unit", p.ahi_unit, 0);
     same("default factory", p.factory, 1);
+    same("default detect", p.detect, 1);
     same_text("default effect", p.effect, "none");
     same("nothing", bts_prefs_parse(NULL, &p), 0);
     same("empty", bts_prefs_parse("", &p), 0);
@@ -63,8 +64,8 @@ static void parse(void)
     same("all keys",
          bts_prefs_parse("# comment\n; another\n  voice = it-female \r\n"
                          "RATE.it-female=200\nPITCH.it-female=180\n"
-                         "VOLUME=50\nAHIUNIT=2\nfactory=off\nEFFECT=robot\n",
-                         &p), 7);
+                         "VOLUME=50\nAHIUNIT=2\nfactory=off\nEFFECT=robot\n"
+                         "DETECT=OFF\n", &p), 8);
     same("voice", p.voice, it_female);
     same("rate", p.voices[it_female].rate, 200);
     same("pitch", p.voices[it_female].pitch, 180);
@@ -73,6 +74,7 @@ static void parse(void)
     same("unit", p.ahi_unit, 2);
     same("factory", p.factory, 0);
     same_text("effect", p.effect, "robot");
+    same("detect", p.detect, 0);
 
     /* for every voice, then one voice, whatever the order */
     bts_prefs_defaults(&p);
@@ -93,7 +95,7 @@ static void parse(void)
                          "RATE=39\nRATE=401\nPITCH=64\nPITCH=321\n"
                          "RATE.it-female=39\nRATE.xx-male=200\n"
                          "SPEED.it-male=200\nVOLUME=101\nAHIUNIT=4\n"
-                         "FACTORY=yes\nEFFECT=" "abcdefghijklmnopq\n"
+                         "FACTORY=yes\nDETECT=maybe\nEFFECT=" "abcdefghijklmnopq\n"
                          "EFFECT=a/b\nRATE=-5\nRATE=1x\nRATE\n=3\n"
                          "UNKNOWN=1\nLANGUAGE=it\n", &p), 0);
     bts_prefs_defaults(&q);
@@ -109,10 +111,11 @@ static void parse(void)
     p.voices[3].rate = 222;
     p.ahi_unit = 3;
     p.factory = 0;
+    p.detect = 0;
     same("fits", bts_prefs_format(&p, text, sizeof(text)) < (int)sizeof(text) - 1,
          1);
     bts_prefs_defaults(&q);
-    same("read back: keys", bts_prefs_parse(text, &q), 5 + 2 * BTS_VOICES);
+    same("read back: keys", bts_prefs_parse(text, &q), 6 + 2 * BTS_VOICES);
     same("read back", memcmp(&p, &q, sizeof(p)), 0);
     same("natural written",
          strstr(text, "PITCH.it-female=NATURAL\n") != NULL, 1);

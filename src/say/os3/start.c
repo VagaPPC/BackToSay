@@ -20,7 +20,10 @@
 
 struct ExecBase *SysBase;
 
-LONG start(register char *line __asm("a0"), register LONG length __asm("d0"))
+/* In .text itself: the link drops unused functions (--gc-sections), and the
+ * sections of the others come after it. */
+__attribute__((section(".text"))) LONG
+start(register char *line __asm("a0"), register LONG length __asm("d0"))
 {
     struct Process *me;
     struct Message *wb = NULL;

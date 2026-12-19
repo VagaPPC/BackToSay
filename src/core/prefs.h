@@ -44,6 +44,7 @@ struct bts_prefs {
     int volume;    /* percent of every request's volume, 0 to 100 */
     int ahi_unit;  /* 0 to BTS_PREFS_MAX_UNIT */
     int factory;   /* 1: factory requests use the voice above */
+    int detect;    /* 1: the cautious detection of the language (TRN-022) */
     char effect[16]; /* "none": the only one until the effects */
 };
 
