@@ -11,6 +11,7 @@
 #   make test-vamos-unit  the tests of tests/host, on 68k
 #   make test-vamos-device  our narrator.device, with a silent AHI, and our
 #                     translator.library
+#   make effects      WAV files of each effect, to tune them by ear
 #   make try          drawer to hear our narrator.device on an Amiga
 #   make os3          the measuring program for 68020, variant OPT= FPU=
 #   make os3-all      the four variants (O2 or Os, with or without FPU)
@@ -105,7 +106,7 @@ $1:
 endef
 
 .PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit test-vamos-device check-data oracle timing os3 os3-all bench dist dist-src data-host data-os3 clean source need-68k \
+        test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench dist dist-src data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
@@ -134,6 +135,7 @@ $(B)/host/run/src/espeak-ng: $(call objects,$(B)/host) $(call compobjects,$(B)/h
 	$(Q)$(HOSTCC) $(SAN) -o $@ $^ -lm
 $(B)/host/ttsbench: $(call objects,$(B)/host) $(B)/host/stubs.o $(B)/host/ttsbench.o
 	$(Q)$(HOSTCC) $(SAN) -o $@ $^ -lm
+
 
 # ---------------------------------------------------------- voice data ----
 # The sources are copied first: the compiler writes reports next to them and
@@ -177,6 +179,23 @@ $1/.ready: $(5:%=$1/espeak-ng-data/%_dict) $(VOICES:%=$1/espeak-ng-data/voices/!
 endef
 $(eval $(call data,$(B)/$(DATA_LE),,$(abspath $(B)/tool/espeak-ng),$(B)/tool/espeak-ng,$(TEST_LANGS)))
 data-host: $(B)/$(DATA_LE)/.ready
+
+# The effects by ear: the same sentences with each effect, into WAV files.
+EFFECTS := none robot retro alien elvish warrior grave monday rockstar child
+EFFECT_EN := Hello! This is BackToSay, speaking with an effect. Can you hear me well?
+EFFECT_IT := Ciao! Sono BackToSay, e parlo con un effetto. Mi senti bene?
+$(B)/host/effectwav: tools/effects/effectwav.c $(call objects,$(B)/host) $(call coreobjects,$(B)/host)
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(OURWARN) -Isrc/core -o $@ $< $(call objects,$(B)/host) $(call coreobjects,$(B)/host) -lm
+effects: $(B)/host/effectwav $(B)/$(DATA_LE)/.ready
+	mkdir -p $(B)/effects
+	@for e in $(EFFECTS); do \
+	  for v in en:gmw/en:male it:roa/it:female; do \
+	    l=$${v%%:*}; rest=$${v#*:}; path=$${rest%%:*}; sex=$${rest#*:}; \
+	    if [ $$l = en ]; then t="$(EFFECT_EN)"; else t="$(EFFECT_IT)"; fi; \
+	    $(B)/host/effectwav $(B)/$(DATA_LE) $$path+bts-$$sex $$e "$$t" $(B)/effects/$$l-$$e.wav || exit 1; \
+	  done; \
+	done
+	@echo "effects: WAV files in $(B)/effects"
 
 # ---------------------------------------------------------- host tests ----
 export ASAN_OPTIONS  := detect_leaks=0
@@ -308,7 +327,7 @@ $(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) too
 	@mkdir -p $(@D)
 	$(Q)$(CATCOMP) catalog $(PREFS_CD) $< $@
 PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
-$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
+$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
 MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/speak-handler $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
@@ -657,7 +676,13 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp tools/install/SPEAK $(DIST)/BackToSay/Files/DOSDrivers/
 	mkdir -p $(DIST)/BackToSay/Files/Prefs
 	cp $(B)/os3/BackToSay $(DIST)/BackToSay/Files/Prefs/
-	cp -r $(B)/prefs/Catalogs $(DIST)/BackToSay/Files/
+	@# each catalog in the drawer of the name locale.library looks for, the
+	@# "## language" of its .ct, in Latin-1 as on the Amiga (français)
+	for ct in $(PREFS_LANGUAGES); do \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
+	  mkdir -p "$(DIST)/BackToSay/Files/Catalogs/$$name" && \
+	  cp $(B)/prefs/Catalogs/$$ct/BackToSay.catalog "$(DIST)/BackToSay/Files/Catalogs/$$name/" || exit 1; \
+	done
 	mkdir -p $(DIST)/BackToSay/Developer/include/devices
 	cp include/devices/narrator_bts.h $(DIST)/BackToSay/Developer/include/devices/
 	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/

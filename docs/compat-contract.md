@@ -294,7 +294,8 @@ What the fields do to the voice:
     NAR-073  mode 1 speaks on one tone, exactly the pitch asked for, when the
              V37 fields are those of OpenDevice. F0perturb moves that tone as
              in 37.7 (NAR-080); F0enthusiasm above 32 gives back some
-             intonation, our decision (NAR-079). The Robot effect comes later.
+             intonation, our decision (NAR-079). It also has the Robot
+             effect (NAR-088).
              Source: header; measured on the sound of 37.7
              Test:   tests/host/test_voice_params.c
 
@@ -435,6 +436,26 @@ What the fields do to the voice:
              Source: our decision, 2026-12-18
              Test:   build/vamos/log.ok in the Makefile (tests/vamos/
                      test_narrator.c with the log on, with and without TEXT)
+
+    NAR-088  Effects, ours: the preferences (EFFECT=) choose one of none,
+             robot, retro, alien, elvish, warrior, grave, monday, rockstar,
+             child; an unknown word is none. child is the boy (male voice)
+             or girl (female voice) of NAR-084. The effect changes the sound
+             of the requests that get the voice of the preferences (factory
+             rate, pitch and sex, NAR-075, factory trick on); the others
+             keep their sound. Robotic mode (mode 1) always has the Robot
+             effect, with the pitch it asks for (NAR-073). An effect changes
+             only the sound: the answers, mouths, events and times of the
+             replies are those of the same request without it, except for
+             its own pace. The heavy part of an effect (the Klatt
+             synthesizer, breath: retro, elvish, grave, monday, rockstar,
+             named in the help of the preferences) is used only where the
+             worker has measured that it still speaks in real time with it
+             (80% of the time at most), never before the first second of
+             sound is measured; the rest of the effect is always there.
+             Source: our decision, 2026-12-19 (plan step 6); sounds tuned
+             by ear by the owner with `make effects`
+             Test:   tests/host/test_effects.c, tests/host/test_prefs.c
 
 ## 5. Error codes
 

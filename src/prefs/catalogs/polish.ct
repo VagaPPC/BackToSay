@@ -3,7 +3,7 @@
 ;
 ## version $VER: BackToSay.catalog 45.0 (18.12.2026)
 ## codeset 5
-## language polish
+## language polski
 ; Draft translation, to be reviewed by a native speaker.
 ; Based on the English of BackToSay.cd of 18.12.2026.
 ;
@@ -198,4 +198,34 @@ Rozpo_znaj język tekstu
 ;
 MSG_HELP_DETECT
 Gdy włączone, tekst w innym języku jest czytany głosem tego\njęzyka, gdy jest to jasne: dość słów i znacznie więcej z jednego\njęzyka niż z każdego innego. Programy, które wybierają język,\nzachowują swój.
+;
+MSG_EFFECT_ROBOT
+Robot
+;
+MSG_EFFECT_RETRO
+Retro
+;
+MSG_EFFECT_ALIEN
+Kosmita
+;
+MSG_EFFECT_ELVISH
+Elficki
+;
+MSG_EFFECT_WARRIOR
+Wojownik
+;
+MSG_EFFECT_GRAVE
+Zza grobu
+;
+MSG_EFFECT_MONDAY
+Poniedziałkowy poranek
+;
+MSG_EFFECT_ROCK
+Gwiazda rocka
+;
+MSG_HELP_EFFECTS
+Efekt zmienia głos programów, które używają głosu powyżej.\nRobotyczne głosy starych programów są zawsze Robotem. Retro,\nElficki, Zza grobu, Poniedziałkowy poranek i Gwiazda rocka\npotrzebują szybkiego komputera: na wolnym działają bez swojej\nnajcięższej części. Dziecko to chłopiec przy głosie męskim,\ndziewczynka przy żeńskim.
+;
+MSG_EFFECT_CHILD
+Dziecko
 ;

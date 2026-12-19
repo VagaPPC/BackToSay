@@ -54,6 +54,7 @@ static struct MinList ready;
 static struct chunk *filling;
 static long ahead;
 static long need = 2 * CHUNK_SAMPLES;
+static struct bts_filter filter; /* of the effect of the voice speaking */
 
 static ULONG now(void)
 {
@@ -196,8 +197,8 @@ int play_add(struct job *job, const unsigned char *samples, int count)
     int left = count;
 
     while (left > 0) {
-        int n = left;
-        WORD *to;
+        int n = left, copied;
+        WORD *to, *first;
 
         if (filling == NULL) {
             static int short_of_memory; /* logged once until it ends */
@@ -221,6 +222,8 @@ int play_add(struct job *job, const unsigned char *samples, int count)
         if (n > CHUNK_SAMPLES - filling->to)
             n = CHUNK_SAMPLES - filling->to;
         to = filling->data + filling->to;
+        first = to;
+        copied = n;
         filling->to += n;
         ahead += n;
         job->samples += n;
@@ -234,10 +237,16 @@ int play_add(struct job *job, const unsigned char *samples, int count)
         CopyMem((APTR)samples, to, n * 2);
         samples += n * 2;
 #endif
+        bts_filter_run(&filter, first, copied); /* NAR-088 */
         if (filling->to == CHUNK_SAMPLES)
             play_flush();
     }
     return count - left;
+}
+
+void play_effect(const struct bts_effect *effect)
+{
+    bts_filter_start(&filter, effect, RATE);
 }
 
 void play_flush(void)

@@ -9,6 +9,7 @@
  */
 
 #include "prefs.h"
+#include "effects.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -267,6 +268,10 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
         mine.pitch = v->pitch == BTS_PREFS_NATURAL ? BTS_DEFAULT_PITCH
                                                    : v->pitch;
         mine.sex = bts_voice_female(entry) ? BTS_SEX_FEMALE : BTS_SEX_MALE;
+        /* NAR-088: the Child effect is the boy or girl of NAR-084 */
+        if (r->mode != BTS_MODE_ROBOTIC &&
+            bts_effect_find(p->effect) == BTS_EFFECT_CHILD)
+            mine.sex = mine.sex == BTS_SEX_FEMALE ? BTS_SEX_GIRL : BTS_SEX_BOY;
     }
     bts_convert_request(&mine, voice);
     voice->language = language;
@@ -277,4 +282,8 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
         voice->pitch_hz = (int)(hz < 20 ? 20 : hz > 320 ? 320 : hz);
     }
     voice->volume_percent = (voice->volume_percent * p->volume + 50) / 100;
+    /* NAR-088: the effect follows the voice of the preferences, robotic
+     * mode keeps the Robot */
+    if (factory && !voice->flat)
+        voice->effect = bts_effect_find(p->effect);
 }

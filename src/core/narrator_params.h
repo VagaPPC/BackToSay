@@ -71,6 +71,8 @@ struct bts_voice {
     int amplitude_gain[3];   /* of the heights of F1-F3 */
     int voicing_gain;
     int frication_gain;
+    int effect; /* of effects.h: from the preferences, or Robot (NAR-088) */
+    int heavy;  /* 1: with the heavy halves of the effect (Klatt, breath) */
 };
 
 /* 10^(dB/20) * 256, for dB from BTS_GAIN_MIN_DB to BTS_GAIN_MAX_DB; the

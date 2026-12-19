@@ -29,6 +29,7 @@
 
 #include "backtosay.h"
 
+#include "effects.h"
 #include "narrator_params.h"
 #include "narrator_phonemes.h"
 #include "speech_events.h"
@@ -217,5 +218,7 @@ void play_need(long samples); /* ready before the sound starts */
 ULONG play_ticks(void);      /* E-clock */
 long play_ms(ULONG ticks);   /* of a difference of play_ticks() */
 int play_busy(void);
+/* The filter of an effect for the samples added from now; NULL: none. */
+void play_effect(const struct bts_effect *effect);
 
 #endif

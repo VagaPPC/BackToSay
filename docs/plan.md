@@ -40,7 +40,7 @@ effect. Narrator phonemes are always English.
   language male/female" (default, follows the Locale).
 - Priority: in-text language, Say LANG=, cautious detection (only when sure,
   installed languages only), prefs language.
-- Effects: None, Robot, Retro, Alien, Elvish, Klingon, Beyond the grave,
+- Effects: None, Robot, Retro, Alien, Elvish, Warrior, Beyond the grave,
   Monday morning, Rock Star. Heavy effects: warning on slow CPUs, disabled
   where real time is impossible (measured in Phase 0).
 - Phonemes of any language between [[ ]] (espeak-ng notation); SSML in
@@ -192,7 +192,14 @@ in ENV:BackToSay/ (ENVARC: copy).
       in the text (o1) at the start of each line, as Fritsch's readme says;
       opt/l<language> with the names of LANG=, and UTF-8 recognised;
    6. effects: Robot first, then the others, measured, with the warning on
-      slow CPUs;
+      slow CPUs. Decided 2026-12-19: voice parameters of espeak-ng plus a
+      light integer filter after the synthesis (ring modulator, echo, low
+      fidelity, soft clipping), and Klatt or breath where they help, those
+      marked heavy: warned in the preferences and left out by the worker
+      when its measured speed is not enough; the effect follows the voice
+      of the preferences (the programs that use it), robotic mode is the
+      Robot effect; tuned first with WAV files on the PC, then on the
+      Vampire;
    8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO;
    9. installer: language packs, MUI check, SPEAK: mount, the debug icon.
    Then the owner's test on the Vampire, and the beta goes to the testers.

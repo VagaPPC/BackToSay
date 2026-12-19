@@ -9,6 +9,7 @@
  */
 
 #include "narrator_params.h"
+#include "effects.h"
 
 #include <stddef.h>
 
@@ -174,6 +175,10 @@ void bts_convert_request(const struct bts_request *req,
          req->pitch * (long)voice->pitch_permille / 1000;
     voice->pitch_hz = (int)(hz > 320 ? 320 : hz == 0 ? 0 : hz < 20 ? 20 : hz);
     voice->flat = req->mode == BTS_MODE_ROBOTIC;
+    /* NAR-088: robotic mode is the Robot effect; the preferences may give
+     * another effect to the factory requests (bts_prefs_convert) */
+    voice->effect = voice->flat ? BTS_EFFECT_ROBOT : BTS_EFFECT_NONE;
+    voice->heavy = 0;
     voice->volume_percent = (req->volume * 100 + FULL_VOLUME / 2) /
                             FULL_VOLUME;
     convert_v37(req, voice);

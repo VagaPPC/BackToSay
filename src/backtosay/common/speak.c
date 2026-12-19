@@ -54,6 +54,10 @@ static long spoken;        /* ms of its sound before this espeak_Synth() */
 #define KNOWN 1000       /* ms of sound measured before we trust the cost: the
                           * silence at the start is made almost for free */
 static long cost = UNKNOWN, burst, sure = SURE, measured;
+/* The same for the plain voice, without the heavy halves of an effect, and
+ * how much they cost now in percent (effects.h, NAR-088). */
+static long plain_cost = UNKNOWN;
+static int heavy_percent = 100;
 static ULONG holes_seen;
 static ULONG since;      /* the last call of on_audio, or the piece started */
 static int first_call;   /* of this piece */
@@ -77,9 +81,15 @@ static void learn(int count)
     } else if (sound_ms > 10 && ms < 10000) {
         const long now_cost = ms * 1024 / sound_ms;
         measured += measured < KNOWN ? sound_ms : 0;
+        const long now_plain = now_cost * 100 / heavy_percent;
+
         cost = cost == UNKNOWN ? now_cost
                : now_cost > cost ? (cost + now_cost) / 2
                                  : cost - cost / 4 + now_cost / 4;
+        plain_cost = plain_cost == UNKNOWN ? now_plain
+                     : now_plain > plain_cost
+                         ? (plain_cost + now_plain) / 2
+                         : plain_cost - plain_cost / 4 + now_plain / 4;
     }
     if (bts->holes != holes_seen) { /* we were wrong: more margin */
         holes_seen = bts->holes;
@@ -549,6 +559,25 @@ static int load(int language, int female)
     return 1;
 }
 
+/* NAR-088: the heavy halves of an effect only where the measured speed is
+ * enough for them; none before it is measured. */
+static void heavy(struct bts_voice *v)
+{
+    static int said = -1; /* the effect last logged as too heavy */
+    const struct bts_effect *e = &bts_effects[v->effect];
+
+    v->heavy = bts_effect_fits(e, measured < KNOWN ? UNKNOWN : plain_cost);
+    heavy_percent = v->heavy ? bts_effect_cost(e) : 100;
+    if (!v->heavy && bts_effect_cost(e) > 100 && said != v->effect) {
+        LOG("effect %s without its heavy part: %ld ms to make 1024 ms of "
+            "sound%s", e->name, plain_cost,
+            measured < KNOWN ? ", not measured yet" : "");
+        said = v->effect;
+    } else if (v->heavy) {
+        said = -1;
+    }
+}
+
 /* U1-004: a language with no pack, or no memory for it, speaks English. */
 static int use_voice(struct bts_voice *v)
 {
@@ -559,7 +588,9 @@ static int use_voice(struct bts_voice *v)
         LOG("  so in English");
         v->language = BTS_ENGLISH;
     }
+    heavy(v);
     bts_apply_voice(v);
+    play_effect(&bts_effects[v->effect]);
     return 1;
 }
 

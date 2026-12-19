@@ -78,8 +78,21 @@ what was there. A change counts from the next sentence, no restart needed.
 The debug log can be turned on there too.
 The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as VOICE=it-female, RATE.it-female=170,
-PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON: without MUI it
-can be changed with any editor. The effect is shown, but not yet in use.
+PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON, EFFECT=robot:
+without MUI it can be changed with any editor.
+
+Effects
+-------
+"Effect" changes the voice of the programs that use the voice of the
+preferences: Robot, Retro, Alien, Elvish, Warrior, Beyond the grave, Monday
+morning, Rock star, Child (EFFECT= none, robot, retro, alien, elvish,
+warrior, grave, monday, rockstar, child). Child is a boy with a male voice,
+a girl with a female one. Programs that choose their own voice keep it; the
+robotic voice of old programs (Say -r, AMOS, SayToy...) always has the Robot
+effect. Retro, Elvish, Beyond the grave, Monday morning and Rock star use
+the slow parts of espeak-ng (the Klatt synthesizer, breath): BackToSay uses them only when it has measured that
+the Amiga still speaks in time with them, and never in the first second
+after a restart; otherwise they come without that part, a little plainer.
 
 Languages
 ---------

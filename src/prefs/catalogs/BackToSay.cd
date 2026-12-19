@@ -141,6 +141,7 @@ The preferences cannot be written to\n%s
 MSG_HELP_LANGUAGE (43//)
 Other languages come with the language packs.
 ;
+; not used since build 33: kept, ids are never reused
 MSG_HELP_EFFECT (44//)
 The effects come in a later version.
 ;
@@ -203,4 +204,34 @@ Reco_gnise the language of the text
 ;
 MSG_HELP_DETECT (64//)
 With this on, a text in another language is read with the voice of\nthat language, when it is clear: enough words, and many more of\none language than of any other. Programs that choose the language\nkeep theirs.
+;
+MSG_EFFECT_ROBOT (65//)
+Robot
+;
+MSG_EFFECT_RETRO (66//)
+Retro
+;
+MSG_EFFECT_ALIEN (67//)
+Alien
+;
+MSG_EFFECT_ELVISH (68//)
+Elvish
+;
+MSG_EFFECT_WARRIOR (69//)
+Warrior
+;
+MSG_EFFECT_GRAVE (70//)
+Beyond the grave
+;
+MSG_EFFECT_MONDAY (71//)
+Monday morning
+;
+MSG_EFFECT_ROCK (72//)
+Rock star
+;
+MSG_HELP_EFFECTS (73//)
+The effect changes the voice of the programs that use the voice\nabove. Robotic voices of old programs always get Robot. Retro,\nElvish, Beyond the grave, Monday morning and Rock star need a fast\ncomputer: on a slow one they come without their heaviest part. Child is a boy with a male voice, a girl\nwith a female one.
+;
+MSG_EFFECT_CHILD (74//)
+Child
 ;

@@ -47,6 +47,7 @@
 
 #include "backtosay.h"
 #include "debug_log.h"
+#include "effects.h"
 #include "languages.h"
 #include "prefs.h"
 #include "prefs_strings.h"
@@ -77,7 +78,7 @@ enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_ABOUT,
 
 static struct Catalog *catalog;
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
-    *factory, *detect, *test_text, *log_on, *log_file, *log_text;
+    *factory, *detect, *effect, *test_text, *log_on, *log_file, *log_text;
 
 /* What ENV: held when the program started, for Cancel after Test. */
 static char before[BTS_PREFS_ROOM];
@@ -303,10 +304,13 @@ static void show(const struct bts_prefs *p)
     set(unit, MUIA_Cycle_Active, p->ahi_unit);
     set(factory, MUIA_Selected, p->factory);
     set(detect, MUIA_Selected, p->detect);
+    set(effect, MUIA_Cycle_Active, bts_effect_find(p->effect)); /* NAR-088 */
 }
 
 static void shown(struct bts_prefs *p)
 {
+    int i;
+
     sliders_to(current);
     *p = edit;
     p->voice = current;
@@ -314,6 +318,8 @@ static void shown(struct bts_prefs *p)
     p->ahi_unit = (int)get_value(unit, MUIA_Cycle_Active);
     p->factory = get_value(factory, MUIA_Selected) != 0;
     p->detect = get_value(detect, MUIA_Selected) != 0;
+    i = (int)get_value(effect, MUIA_Cycle_Active);
+    strcpy(p->effect, bts_effects[i >= 0 && i < BTS_EFFECTS ? i : 0].name);
 }
 
 static void load(const char *name)
@@ -484,16 +490,7 @@ static Object *button(long id)
     return MUI_MakeObject(MUIO_Button, (IPTR)S(id));
 }
 
-static Object *ghost(Object *o, long help)
-{
-    if (o != NULL) {
-        set(o, MUIA_Disabled, TRUE);
-        set(o, MUIA_ShortHelp, (IPTR)S(help));
-    }
-    return o;
-}
-
-static const char *effects[2];
+static const char *effects[BTS_EFFECTS + 1];
 static const char *const units[] = { "0", "1", "2", "3", NULL };
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
@@ -514,17 +511,23 @@ static Object *make_app(void)
         MSG_MENU_PROJECT, MSG_MENU_ABOUT, MSG_MENU_ABOUT_MUI, 0,
         MSG_MENU_QUIT, MSG_MENU_EDIT, MSG_MENU_DEFAULTS, MSG_MENU_LAST_SAVED,
         MSG_MENU_RESTORE };
-    Object *test_button, *stop_button, *save, *use, *quit, *effect;
+    static const long effect_text[BTS_EFFECTS] = {
+        MSG_EFFECT_NONE, MSG_EFFECT_ROBOT, MSG_EFFECT_RETRO, MSG_EFFECT_ALIEN,
+        MSG_EFFECT_ELVISH, MSG_EFFECT_WARRIOR, MSG_EFFECT_GRAVE,
+        MSG_EFFECT_MONDAY, MSG_EFFECT_ROCK, MSG_EFFECT_CHILD };
+    Object *test_button, *stop_button, *save, *use, *quit;
     size_t i;
 
     for (i = 0; i < sizeof(menu_text) / sizeof(menu_text[0]); i++)
         if (menu_text[i] != 0)
             menu[i].nm_Label = (STRPTR)S(menu_text[i]);
     make_list();
-    effects[0] = S(MSG_EFFECT_NONE);
+    for (i = 0; i < BTS_EFFECTS; i++) /* in the order of effects.h */
+        effects[i] = S(effect_text[i]);
 
-    effect = ghost(MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_EFFECT),
-                                  (IPTR)effects), MSG_HELP_EFFECT);
+    effect = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_EFFECT), (IPTR)effects);
+    if (effect != NULL)
+        set(effect, MUIA_ShortHelp, (IPTR)S(MSG_HELP_EFFECTS));
     voice = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_VOICE), (IPTR)entry);
     if (voice != NULL)
         set(voice, MUIA_ShortHelp, (IPTR)S(MSG_HELP_VOICE));

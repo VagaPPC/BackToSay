@@ -10,7 +10,7 @@ description: Build or check BackToSay language packs (espeak-ng data per languag
 - Data is built big-endian for 68k and PPC; verify by loading it with the
   vamos test, never assume.
 - English is always installed and cannot be deselected.
-- Effects (Robot, Retro, Alien, Elvish, Klingon, Beyond the grave, Monday
+- Effects (Robot, Retro, Alien, Elvish, Warrior, Beyond the grave, Monday
   morning, Rock Star) are espeak-ng voice variants, not packs. espeak-ng takes
   one variant at a time, so the build generates every voice x effect
   combination (male and female, 16 files under 1 KB each).

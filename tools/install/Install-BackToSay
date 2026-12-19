@@ -215,6 +215,14 @@
 ; BackToSay-Debug of the first trials: the preferences turn the log on now
 (delete "SYS:Tools/BackToSay-Debug" (optional "force"))
 (delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
+; the catalogs of the trials before build 34, in drawers locale.library
+; never reads (it wants italiano, deutsch...)
+(foreach "LOCALE:Catalogs" "#?"
+  (if (or (= @each-name "italian") (= @each-name "german")
+          (= @each-name "french") (= @each-name "spanish")
+          (= @each-name "polish"))
+    (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
+            (optional "force"))))
 (copyfiles
   (prompt "Installing the BackToSay preferences")
   (help @copyfiles-help)

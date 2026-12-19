@@ -17,6 +17,7 @@
 #include <espeak-ng/espeak_ng.h>
 #include <espeak-ng/speak_lib.h>
 
+#include "effects.h"
 #include "phoneme.h"
 #include "voice.h"
 #include "synthesize.h"
@@ -30,6 +31,8 @@ static struct {
     int speedf1, speedf2, speedf3;
     int freq[N_PEAKS], height[3]; /* every formant; heights of F1-F3 */
     int voicing, consonant_amp, consonant_ampv;
+    int echo_delay, echo_amp, roughness;
+    int klattv[8], breath[N_PEAKS];
 } own;
 
 int bts_load_voice(const char *name)
@@ -51,6 +54,13 @@ int bts_load_voice(const char *name)
     own.voicing = voice->voicing;
     own.consonant_amp = voice->consonant_amp;
     own.consonant_ampv = voice->consonant_ampv;
+    own.echo_delay = voice->echo_delay;
+    own.echo_amp = voice->echo_amp;
+    own.roughness = voice->roughness;
+    for (i = 0; i < 8; i++)
+        own.klattv[i] = voice->klattv[i];
+    for (i = 0; i < N_PEAKS; i++)
+        own.breath[i] = voice->breath[i];
     return 1;
 }
 
@@ -105,6 +115,62 @@ static void v37_sound(const struct bts_voice *params)
     voice->consonant_ampv = own.consonant_ampv * params->frication_gain / 256;
 }
 
+/* The voice half of an effect (effects.h), on what the request made. */
+static void apply_effect(const struct bts_voice *params)
+{
+    /* the noise of the whisper voice of espeak-ng, F1 to F6 */
+    static const short whisper[6] = { 75, 75, 50, 40, 15, 10 };
+    const struct bts_effect *e =
+        &bts_effects[params->effect > 0 && params->effect < BTS_EFFECTS
+                         ? params->effect : BTS_EFFECT_NONE];
+    long range;
+    int i;
+
+    voice->echo_delay = own.echo_delay;
+    voice->echo_amp = own.echo_amp;
+    voice->roughness = own.roughness;
+    for (i = 0; i < 8; i++)
+        voice->klattv[i] = own.klattv[i];
+    for (i = 0; i < N_PEAKS; i++)
+        voice->breath[i] = own.breath[i];
+    if (e == &bts_effects[BTS_EFFECT_NONE])
+        return;
+    if (!params->flat) { /* robotic mode keeps the pitch it asked for */
+        voice->pitch_base = voice->pitch_base / 100 * e->pitch_permille / 10;
+        voice->pitch_range = voice->pitch_range * e->pitch_permille / 1000;
+        /* around the same middle: base + range / 216 Hz (own_hz()) */
+        range = voice->pitch_range * (long)e->range_permille / 1000;
+        voice->pitch_base += (voice->pitch_range - range) * 4096 / 216;
+        voice->pitch_range = range;
+        voice->flutter += e->flutter;
+    }
+    voice->speedf1 = voice->speedf1 * e->stretch_percent / 100;
+    voice->speedf2 = voice->speedf2 * e->stretch_percent / 100;
+    voice->speedf3 = voice->speedf3 * e->stretch_percent / 100;
+    for (i = 0; i < N_PEAKS; i++)
+        voice->freq[i] = voice->freq2[i] =
+            (short)(voice->freq[i] * (long)e->throat_permille / 1000);
+    if (e->echo_ms) {
+        voice->echo_delay = e->echo_ms;
+        voice->echo_amp = e->echo_amp;
+    }
+    if (e->roughness >= 0)
+        voice->roughness = e->roughness;
+    if (!params->heavy)
+        return;
+    if (e->klatt) { /* as the "klatt" line of a voice file */
+        for (i = 0; i < 8; i++)
+            voice->klattv[i] = 0;
+        voice->klattv[0] = e->klatt;
+        voice->klattv[KLATT_Kopen] = -40;
+    }
+    if (e->breath) {
+        voice->breath[0] = 1;
+        for (i = 0; i < 6 && i + 1 < N_PEAKS; i++)
+            voice->breath[i + 1] = whisper[i] * e->breath / 100;
+    }
+}
+
 void bts_apply_voice(const struct bts_voice *params)
 {
     voice->pitch_base = own.pitch_base;
@@ -139,6 +205,7 @@ void bts_apply_voice(const struct bts_voice *params)
     voice->speedf1 = own.speedf1 * params->stretch_percent / 100;
     voice->speedf2 = own.speedf2 * params->stretch_percent / 100;
     voice->speedf3 = own.speedf3 * params->stretch_percent / 100;
+    apply_effect(params);
 
     espeak_SetParameter(espeakRATE, params->wpm, 0); /* reads speedf1-3 */
     espeak_SetParameter(espeakVOLUME, params->volume_percent, 0);

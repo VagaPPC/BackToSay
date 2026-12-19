@@ -3,7 +3,7 @@
 ;
 ## version $VER: BackToSay.catalog 45.0 (18.12.2026)
 ## codeset 4
-## language french
+## language français
 ; Draft translation, to be reviewed by a native speaker.
 ; Based on the English of BackToSay.cd of 18.12.2026.
 ;
@@ -198,4 +198,34 @@ Reconnaître la lan_gue du texte
 ;
 MSG_HELP_DETECT
 Si activé, un texte dans une autre langue est lu avec la voix de\ncette langue, quand c'est clair : assez de mots, et beaucoup plus\nd'une langue que de toute autre. Les programmes qui choisissent\nla langue gardent la leur.
+;
+MSG_EFFECT_ROBOT
+Robot
+;
+MSG_EFFECT_RETRO
+Rétro
+;
+MSG_EFFECT_ALIEN
+Extraterrestre
+;
+MSG_EFFECT_ELVISH
+Elfique
+;
+MSG_EFFECT_WARRIOR
+Guerrier
+;
+MSG_EFFECT_GRAVE
+D'outre-tombe
+;
+MSG_EFFECT_MONDAY
+Lundi matin
+;
+MSG_EFFECT_ROCK
+Rock star
+;
+MSG_HELP_EFFECTS
+L'effet change la voix des programmes qui utilisent la voix\nci-dessus. Les voix robotiques des anciens programmes sont\ntoujours Robot. Rétro, Elfique, D'outre-tombe, Lundi matin et Rock star\ndemandent un ordinateur rapide : sur un ordinateur lent, ils\nviennent sans leur partie la plus lourde. Enfant est\nun garçon avec une voix masculine, une fille avec une voix féminine.
+;
+MSG_EFFECT_CHILD
+Enfant
 ;

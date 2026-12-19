@@ -8,10 +8,12 @@
  * any later version. See COPYING for details.
  */
 
-/* The preferences file and what it does to a request (NAR-075, NAR-087). */
+/* The preferences file and what it does to a request (NAR-075, NAR-087,
+ * NAR-088). */
 #include <stdio.h>
 #include <string.h>
 
+#include "effects.h"
 #include "prefs.h"
 
 static int failed;
@@ -231,10 +233,72 @@ static void convert(void)
     same("silent", v.volume_percent, 0);
 }
 
+/* NAR-088: the effect follows the voice of the preferences; robotic mode
+ * is always the Robot. */
+static void effects(void)
+{
+    struct bts_prefs p;
+    struct bts_request r = factory();
+    struct bts_voice v;
+
+    bts_prefs_defaults(&p);
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: none by default", v.effect, BTS_EFFECT_NONE);
+    strcpy(p.effect, "Warrior");
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: a factory request has it", v.effect, BTS_EFFECT_WARRIOR);
+    same("effect: not heavy before the worker says so", v.heavy, 0);
+    r.rate = 200;
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: a request with its own rate keeps its sound", v.effect,
+         BTS_EFFECT_NONE);
+    r.mode = 1;
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: robotic mode is the Robot", v.effect, BTS_EFFECT_ROBOT);
+    r = factory();
+    r.mode = 1;
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: robotic mode, factory request: the Robot", v.effect,
+         BTS_EFFECT_ROBOT);
+    r = factory();
+    p.factory = 0;
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: not without the factory trick", v.effect, BTS_EFFECT_NONE);
+    p.factory = 1;
+    {   /* the Child is the boy or girl of NAR-084 */
+        struct bts_request boy = factory();
+        struct bts_voice expected;
+
+        strcpy(p.effect, "child");
+        bts_prefs_convert(&p, &r, 0, -1, &v);
+        boy.sex = BTS_SEX_BOY;
+        boy.rate = p.voices[p.voice].rate;
+        bts_convert_request(&boy, &expected);
+        same("effect: child, a boy's pitch", v.pitch_permille,
+             expected.pitch_permille);
+        same("effect: child, a boy's throat", v.throat_permille,
+             expected.throat_permille);
+        same("effect: child, from the female voice", v.female, 1);
+        p.voice = bts_voice_index(0, 1);
+        bts_prefs_convert(&p, &r, 0, -1, &v);
+        same("effect: child, a girl's throat", v.throat_permille, 1180);
+        r.mode = 1;
+        bts_prefs_convert(&p, &r, 0, -1, &v);
+        same("effect: child, robotic mode stays a woman", v.throat_permille,
+             1000);
+        r = factory();
+        p.voice = bts_voice_index(0, 0);
+    }
+    strcpy(p.effect, "laser");
+    bts_prefs_convert(&p, &r, 0, -1, &v);
+    same("effect: an unknown word is none", v.effect, BTS_EFFECT_NONE);
+}
+
 int main(void)
 {
     parse();
     convert();
+    effects();
     printf("prefs: %s\n", failed ? "FAILED" : "passed");
     return failed;
 }

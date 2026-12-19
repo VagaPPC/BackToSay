@@ -3,7 +3,7 @@
 ;
 ## version $VER: BackToSay.catalog 45.0 (18.12.2026)
 ## codeset 4
-## language spanish
+## language español
 ; Draft translation, to be reviewed by a native speaker.
 ; Based on the English of BackToSay.cd of 18.12.2026.
 ;
@@ -198,4 +198,34 @@ Reconocer el idi_oma del texto
 ;
 MSG_HELP_DETECT
 Si está activado, un texto en otro idioma se lee con la voz de ese\nidioma, cuando está claro: bastantes palabras, y muchas más de un\nidioma que de cualquier otro. Los programas que eligen el idioma\nconservan el suyo.
+;
+MSG_EFFECT_ROBOT
+Robot
+;
+MSG_EFFECT_RETRO
+Retro
+;
+MSG_EFFECT_ALIEN
+Alienígena
+;
+MSG_EFFECT_ELVISH
+Élfico
+;
+MSG_EFFECT_WARRIOR
+Guerrero
+;
+MSG_EFFECT_GRAVE
+De ultratumba
+;
+MSG_EFFECT_MONDAY
+Lunes por la mañana
+;
+MSG_EFFECT_ROCK
+Estrella del rock
+;
+MSG_HELP_EFFECTS
+El efecto cambia la voz de los programas que usan la voz de\narriba. Las voces robóticas de los programas antiguos son siempre\nRobot. Retro, Élfico, De ultratumba, Lunes por la mañana y Estrella\ndel rock necesitan un ordenador rápido: en uno lento llegan sin su\nparte más pesada. Niño es un niño con una\nvoz masculina, una niña con una femenina.
+;
+MSG_EFFECT_CHILD
+Niño
 ;

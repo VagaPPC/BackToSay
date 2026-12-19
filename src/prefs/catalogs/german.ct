@@ -3,7 +3,7 @@
 ;
 ## version $VER: BackToSay.catalog 45.0 (18.12.2026)
 ## codeset 4
-## language german
+## language deutsch
 ; Draft translation, to be reviewed by a native speaker.
 ; Based on the English of BackToSay.cd of 18.12.2026.
 ;
@@ -198,4 +198,34 @@ Sprache des Textes er_kennen
 ;
 MSG_HELP_DETECT
 Wenn eingeschaltet, wird ein Text in einer anderen Sprache mit der\nStimme dieser Sprache gelesen, wenn es eindeutig ist: genug Wörter\nund viel mehr aus einer Sprache als aus jeder anderen. Programme,\ndie die Sprache wählen, behalten ihre.
+;
+MSG_EFFECT_ROBOT
+Roboter
+;
+MSG_EFFECT_RETRO
+Retro
+;
+MSG_EFFECT_ALIEN
+Außerirdisch
+;
+MSG_EFFECT_ELVISH
+Elfisch
+;
+MSG_EFFECT_WARRIOR
+Krieger
+;
+MSG_EFFECT_GRAVE
+Aus dem Grab
+;
+MSG_EFFECT_MONDAY
+Montagmorgen
+;
+MSG_EFFECT_ROCK
+Rockstar
+;
+MSG_HELP_EFFECTS
+Der Effekt ändert die Stimme der Programme, die die Stimme oben\nverwenden. Robotische Stimmen alter Programme sind immer Roboter.\nRetro, Elfisch, Aus dem Grab, Montagmorgen und Rockstar brauchen\neinen schnellen Rechner: auf einem langsamen kommen sie ohne ihren\nschwersten Teil. Kind ist ein Junge mit\neiner männlichen Stimme, ein Mädchen mit einer weiblichen.
+;
+MSG_EFFECT_CHILD
+Kind
 ;

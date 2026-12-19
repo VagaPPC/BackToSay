@@ -3,7 +3,7 @@
 ;
 ## version $VER: BackToSay.catalog 45.0 (18.12.2026)
 ## codeset 4
-## language italian
+## language italiano
 ; Draft translation, to be reviewed by a native speaker.
 ; Based on the English of BackToSay.cd of 18.12.2026.
 ;
@@ -198,4 +198,34 @@ Riconosci la lingua del testo
 ;
 MSG_HELP_DETECT
 Se è acceso, un testo in un'altra lingua viene letto con la voce di\nquella lingua, quando è chiaro: abbastanza parole, e molte più di\nuna lingua che di ogni altra. I programmi che scelgono la lingua\ntengono la loro.
+;
+MSG_EFFECT_ROBOT
+Robot
+;
+MSG_EFFECT_RETRO
+Retrò
+;
+MSG_EFFECT_ALIEN
+Alieno
+;
+MSG_EFFECT_ELVISH
+Elfico
+;
+MSG_EFFECT_WARRIOR
+Guerriero
+;
+MSG_EFFECT_GRAVE
+Dall'oltretomba
+;
+MSG_EFFECT_MONDAY
+Lunedì mattina
+;
+MSG_EFFECT_ROCK
+Rockstar
+;
+MSG_HELP_EFFECTS
+L'effetto cambia la voce dei programmi che usano la voce qui\nsopra. Le voci robotiche dei vecchi programmi sono sempre Robot.\nRetrò, Elfico, Dall'oltretomba, Lunedì mattina e Rockstar\nvogliono un computer veloce: su uno lento arrivano senza la loro\nparte più pesante. Bambino è un bambino\ncon una voce maschile, una bambina con una femminile.
+;
+MSG_EFFECT_CHILD
+Bambino
 ;
