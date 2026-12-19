@@ -23,6 +23,7 @@
 #include "../../core/languages.h"
 #include "say.h"
 #include "speech.h"
+#include "window.h"
 
 #define ROOM 512    /* for the phonemes, as the original (SAY-008) */
 #define PIECE 512   /* text of a file spoken at once, at most (SAY-005) */
@@ -492,7 +493,7 @@ static void close_all(void)
         DeleteMsgPort(port);
 }
 
-LONG say_main(char *line, LONG length)
+LONG say_main(char *line, LONG length, struct WBStartup *wb)
 {
     char **arg = NULL, *text = NULL;
     int count = 0;
@@ -526,7 +527,8 @@ LONG say_main(char *line, LONG length)
         rc = FAIL;
     else if (line == NULL) {
         to_log("started from Workbench", 0);
-        window();
+        if (!say_window(wb)) /* SAY-015 */
+            window();
     } else {
         /* the line, as typed: it holds the text to speak */
         LONG i;
@@ -541,6 +543,8 @@ LONG say_main(char *line, LONG length)
         if (!run(arg, count, text)) {
             if (!IsInteractive(Input()))
                 speak_stream(Input(), 0);
+            else if (count == 0 && say_window(NULL)) /* SAY-015 */
+                ;
             else if (count == 0)
                 say_text("Usage: Say [-m|-f] [-r|-n] [-s<speed>] "
                          "[-p<pitch>] [LANG=<language>] [VOICE=<voice>] "

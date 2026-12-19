@@ -229,3 +229,111 @@ L'effetto cambia la voce dei programmi che usano la voce qui\nsopra. Le voci rob
 MSG_EFFECT_CHILD
 Bambino
 ;
+MSG_ABOUT_TITLE
+Informazioni su BackToSay
+;
+MSG_ABOUT_TEXT
+Voce libera per l'Amiga, basata su espeak-ng: i vecchi programmi\nparlano di nuovo, in molte lingue.
+;
+MSG_ABOUT_AUTHOR
+Autore: %s
+;
+MSG_ABOUT_LICENSE
+Software libero sotto la GNU General Public License, versione 3\no successiva, senza alcuna garanzia: vedi COPYING. Le finestre\npossono usare MUI con l'eccezione di COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS
+Sorgenti e segnalazioni: su GitHub, l'indirizzo arriva con la\nprima versione.
+;
+MSG_ABOUT_LANGUAGES
+Lingue installate: %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+_Chiudi
+;
+MSG_THANKS_ESPEAK
+la voce
+;
+MSG_THANKS_MUI
+le finestre
+;
+MSG_THANKS_AHI
+il suono
+;
+MSG_THANKS_VAMOS
+le prove senza un Amiga
+;
+MSG_THANKS_AMIBERRY
+un Amiga su ogni computer
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+Te_sto
+;
+MSG_SPEAK
+_Parla
+;
+MSG_DEMO
+_Demo
+;
+MSG_PREFERENCES
+Pre_ferenze...
+;
+MSG_PREFS_VOICE
+Voce delle preferen_ze
+;
+MSG_PHONEMES
+Fonemi
+;
+MSG_READY
+Pronto.
+;
+MSG_SPEAKING
+Sto parlando...
+;
+MSG_READING
+Lettura di %s...
+;
+MSG_CANT_READ
+Non si può leggere %s.
+;
+MSG_OWN_VOICE
+Voce propria: l'effetto delle preferenze non è usato.
+;
+MSG_HELP_PREFS_VOICE
+Acceso: Say parla come quasi tutti i programmi, con la voce e\nl'effetto delle preferenze. Spento: con la voce, la velocità e\nl'altezza scelte qui.
+;
+MSG_HELP_SAY_TEXT
+Premi Invio o Parla. Un file di testo lasciato su questa finestra,\no aperto con Say, viene letto.
+;
+MSG_SAY_NO_MUI
+La finestra di Say ha bisogno di MUI 3.8 o successivo (o Zune).\n\nSenza, Say funziona dalla Shell:\nSay Ciao, sono BackToSay.
+;
+MSG_NO_SPEECH
+Non si possono aprire narrator.device o translator.library.
+;
+MSG_MOUTH
+Bocca
+;
+MSG_HELP_PHONEMES
+I fonemi di ciò che viene detto. Modificali e premi Invio:\nnarrator.device li pronuncia così come sono scritti.
+;
+MSG_TEXT_PHONEMES
+Il testo è in fo_nemi
+;
+MSG_APPLY
+A_pplica
+;
+MSG_HELP_TEXT_PHONEMES
+Attivo: Parla e Invio dicono il testo come fonemi, come li prende\nnarrator.device, senza translator.library. Utile per provarli.
+;
+MSG_HELP_APPLY
+Usa subito le impostazioni, come Usa, e lascia aperta la finestra.
+;

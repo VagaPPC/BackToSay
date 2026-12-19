@@ -923,12 +923,13 @@ speaks them as text.
              from where Translate() stopped (TRN-003) and says all of it.
              Source: oracle 37.4, the long questions; our decision
 
-    SAY-010  Intended difference, until the windows of Phase 3: with no text
-             and no -x the original opens its windows, also from the Shell.
-             Ours reads Input() when it is not interactive (a pipe or a
-             file), as a file of -x, with the options of the line; from an
-             interactive Shell it prints how to use it. From Workbench it
-             opens a console window and speaks each line typed there.
+    SAY-010  With no text and no -x the original opens its windows, also
+             from the Shell. Ours reads Input() when it is not interactive
+             (a pipe or a file), as a file of -x, with the options of the
+             line; otherwise it opens its window (SAY-015). Without MUI, from
+             an interactive Shell it prints how to use it, and from
+             Workbench a requester says what to install; only if that cannot
+             be shown, a console window speaks each line typed there.
              Source: our decision (plan, "Say and SPEAK:")
 
     SAY-011  The messages are our own words, at the same moments.
@@ -971,6 +972,33 @@ speaks them as text.
              Source: our decision, 2026-12-19
              Test:   say_oracle.c, the questions with CHARSET= and the files
                      utf8.txt, latin1.txt; tests/host/test_detect.c
+
+    SAY-015  The window of Say, ours, in MUI (or Zune): a text, Speak, Stop,
+             Demo (the sample of the voice's language pack), Preferences,
+             the voice, rate and pitch, the phonemes of what is said
+             (translator.library) and a mouth moved by the shapes of
+             narrator.device (NAR-033). It speaks through unit 1. The
+             phonemes can be changed: Return in their field speaks them as
+             written, through unit 0, and Speak says them too when they were
+             written by hand (until the text changes) or the text is empty;
+             with "the text is phonemes" on, Speak
+             and Return send the text field itself to unit 0, to try
+             phonemes typed by hand. With "voice
+             of the preferences" on, as it starts, each write is the factory
+             request with no language, so that the voice, language, detection
+             and effect of the preferences speak (NAR-075, NAR-088, U1-010);
+             off, the voice, rate and pitch chosen there. Text files given to
+             Say from Workbench (default tool, extended selection) or dropped
+             on the window are read, in pieces cut after a sentence; a file
+             that holds UTF-8 is sent as UTF-8 (U1-009). The arguments and
+             return codes of the Shell do not change. The window runs at
+             priority 1: above the worker when it is ahead (0), below it
+             when it is behind (10), so that the mouth follows the voice and
+             the voice never waits for the window.
+             Source: our decision, 2026-12-19 (plan step 8)
+             Test:   none automatic (vamos has no MUI): tried on the Vampire,
+                     where the mouth follows the voice; in Amiberry it may
+                     lag behind
 
 SPEAK: was asked the questions of tests/compat/speak_oracle.c: speak-handler
 37.4 runs in vamos with the fakes of fake_speech.h, and the program sends the

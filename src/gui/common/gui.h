@@ -1,0 +1,75 @@
+/*
+ * BackToSay - free speech stack for Amiga systems
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
+ * This program is free software: you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation, either version 3 of the License, or (at your option)
+ * any later version. See COPYING for details.
+ *
+ * Linking BackToSay with MUI is allowed: see COPYING.MUI.
+ */
+
+/* What the MUI windows of the preferences and of Say share: the strings of
+ * BackToSay.catalog, the list of the voices, the sample of a language and
+ * the About window. Only what Zune has too. Each program defines
+ * IntuitionBase, LocaleBase and MUIMasterBase. */
+#ifndef BACKTOSAY_GUI_H
+#define BACKTOSAY_GUI_H
+
+#include <exec/types.h>
+#include <intuition/classusr.h>
+
+#include "languages.h"
+
+/* IPTR: what holds a pointer in a tag list; the NDK 3.9 has none */
+#ifndef IPTR
+typedef ULONG IPTR;
+#endif
+
+/* The catalog of the Locale preferences; English when there is none. */
+void gui_open_catalog(void);
+void gui_close_catalog(void);
+const char *S(long id);
+
+IPTR get_value(Object *o, ULONG attribute);
+
+/* The file whole, at most room - 1 bytes, or 0 if it cannot be read. */
+int gui_read_file(const char *name, char *to, int room);
+
+/* Whether the pack of a language is installed; English always is. */
+int gui_installed(int language);
+
+/* The first language of the Locale preferences that BackToSay speaks, as
+ * the worker finds it; -1 if none. */
+int gui_system_language(void);
+
+/* The voices of the preferences that can speak: the system ones, then
+ * each installed language, male and female; entry ends with NULL, for a
+ * cycle gadget. */
+struct gui_voices {
+    int count;
+    int voice[BTS_VOICES]; /* bts_voice_index() of each entry */
+    char text[BTS_VOICES][48];
+    const char *entry[BTS_VOICES + 1];
+};
+void gui_make_voices(struct gui_voices *v);
+
+/* The SAMPLE line of the pack of the voice's language, in its character
+ * set; English if there is none. */
+void gui_sample(int voice, char *to, int room);
+
+/* Opens the About window of BackToSay over parent; made the first time
+ * and kept in app. */
+void gui_about(Object *app, Object *parent);
+
+/* After the application is disposed of: frees the class of the ball. */
+void gui_end(void);
+
+/* A pen near the colour 0xRRGGBB on the screen of obj, between MUIM_Setup
+ * and MUIM_Cleanup; -1 if the screen has none to give. Give it back with
+ * gui_pen_free(). */
+LONG gui_pen(Object *obj, ULONG rgb);
+void gui_pen_free(Object *obj, LONG pen);
+
+#endif

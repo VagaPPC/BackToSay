@@ -12,7 +12,8 @@
 #                            DIR/BackToSay/Files/Prefs/BackToSay.info
 #
 # The installer's icon is Install-template.info, the one of the owner's
-# ng-nfs-handler, with our tooltypes in place of its own.
+# ng-nfs-handler, with our tooltypes in place of its own. Say and the
+# preferences have the owner's Say-template.info, with their own stack.
 import os
 import struct
 import sys
@@ -137,6 +138,16 @@ def with_tooltypes(template, tooltypes):
     return out + d[at:]
 
 
+def with_stack(template, stack):
+    """The icon template with the stack given, placed by Workbench."""
+    d = bytearray(template)
+    assert struct.unpack(">H", d[0:2])[0] == 0xE310
+    struct.pack_into(">ii", d, 58, NO_POSITION - (1 << 32),
+                     NO_POSITION - (1 << 32))
+    struct.pack_into(">I", d, 74, stack)
+    return bytes(d)
+
+
 def main():
     top = sys.argv[1]
     with open(os.path.join(top, "BackToSay.info"), "wb") as f:
@@ -149,13 +160,16 @@ def main():
                                           "SCRIPT=Install-BackToSay",
                                           "MINUSER=EXPERT",
                                           "LANGUAGE=english")))
+    with open(os.path.join(here, "Say-template.info"), "rb") as f:
+        say_icon = f.read()
+    # Say's window has a process and a stack of its own
     say = os.path.join(top, "BackToSay", "Files", "Utilities", "Say.info")
     with open(say, "wb") as f:
-        f.write(icon(WBTOOL, stack=8192))
-    # MUI wants a larger stack than a command
+        f.write(with_stack(say_icon, 8192))
+    # MUI 5 warns below 32000 bytes of stack
     prefs = os.path.join(top, "BackToSay", "Files", "Prefs", "BackToSay.info")
     with open(prefs, "wb") as f:
-        f.write(icon(WBTOOL, stack=16384))
+        f.write(with_stack(say_icon, 32768))
 
 
 if __name__ == "__main__":

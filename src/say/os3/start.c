@@ -35,7 +35,7 @@ start(register char *line __asm("a0"), register LONG length __asm("d0"))
         WaitPort(&me->pr_MsgPort);
         wb = GetMsg(&me->pr_MsgPort);
     }
-    rc = say_main(wb ? NULL : line, length);
+    rc = say_main(wb ? NULL : line, length, (struct WBStartup *)wb);
     if (wb != NULL) {
         Forbid(); /* our code stays until Workbench has the reply */
         ReplyMsg(wb);

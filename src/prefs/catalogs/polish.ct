@@ -229,3 +229,111 @@ Efekt zmienia głos programów, które używają głosu powyżej.\nRobotyczne g�
 MSG_EFFECT_CHILD
 Dziecko
 ;
+MSG_ABOUT_TITLE
+O programie BackToSay
+;
+MSG_ABOUT_TEXT
+Wolny głos dla Amigi, oparty na espeak-ng: stare programy znów\nmówią, w wielu językach.
+;
+MSG_ABOUT_AUTHOR
+Autor: %s
+;
+MSG_ABOUT_LICENSE
+Wolne oprogramowanie na licencji GNU General Public License,\nwersja 3 lub późniejsza, bez żadnej gwarancji: zobacz COPYING.\nOkna mogą używać MUI na zasadzie wyjątku z COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS
+Źródła i zgłoszenia: na GitHubie, adres pojawi się z pierwszą\nwersją.
+;
+MSG_ABOUT_LANGUAGES
+Zainstalowane języki: %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+_Zamknij
+;
+MSG_THANKS_ESPEAK
+głos
+;
+MSG_THANKS_MUI
+okna
+;
+MSG_THANKS_AHI
+dźwięk
+;
+MSG_THANKS_VAMOS
+testy bez Amigi
+;
+MSG_THANKS_AMIBERRY
+Amiga na każdym komputerze
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+Te_kst
+;
+MSG_SPEAK
+_Mów
+;
+MSG_DEMO
+_Demo
+;
+MSG_PREFERENCES
+_Ustawienia...
+;
+MSG_PREFS_VOICE
+Głos z ustawi_eń
+;
+MSG_PHONEMES
+Fonemy
+;
+MSG_READY
+Gotowe.
+;
+MSG_SPEAKING
+Mówię...
+;
+MSG_READING
+Czytam %s...
+;
+MSG_CANT_READ
+Nie można odczytać %s.
+;
+MSG_OWN_VOICE
+Własny głos: efekt z ustawień nie jest używany.
+;
+MSG_HELP_PREFS_VOICE
+Włączone: Say mówi jak większość programów, głosem i efektem\nz ustawień. Wyłączone: głosem, tempem i wysokością wybranymi\ntutaj.
+;
+MSG_HELP_SAY_TEXT
+Naciśnij Enter lub Mów. Plik tekstowy upuszczony na to okno albo\notwarty przez Say zostanie przeczytany.
+;
+MSG_SAY_NO_MUI
+Okno Say wymaga MUI 3.8 lub nowszego (albo Zune).\n\nBez niego Say działa w Shellu:\nSay Cześć, tu BackToSay.
+;
+MSG_NO_SPEECH
+Nie można otworzyć narrator.device ani translator.library.
+;
+MSG_MOUTH
+Usta
+;
+MSG_HELP_PHONEMES
+Fonemy tego, co jest mówione. Zmień je i naciśnij Enter:\nnarrator.device wymawia je tak, jak są zapisane.
+;
+MSG_TEXT_PHONEMES
+Tekst w _fonemach
+;
+MSG_APPLY
+Zastosuj
+;
+MSG_HELP_TEXT_PHONEMES
+Włączone: Mów i Enter wymawiają tekst jako fonemy, tak jak przyjmuje je\nnarrator.device, bez translator.library. Przydatne do prób.
+;
+MSG_HELP_APPLY
+Używa ustawień od razu, jak Użyj, i zostawia okno otwarte.
+;

@@ -229,3 +229,111 @@ El efecto cambia la voz de los programas que usan la voz de\narriba. Las voces r
 MSG_EFFECT_CHILD
 Niño
 ;
+MSG_ABOUT_TITLE
+Acerca de BackToSay
+;
+MSG_ABOUT_TEXT
+Voz libre para el Amiga, basada en espeak-ng: los programas\nantiguos vuelven a hablar, en muchos idiomas.
+;
+MSG_ABOUT_AUTHOR
+Autor: %s
+;
+MSG_ABOUT_LICENSE
+Software libre bajo la GNU General Public License, versión 3 o\nposterior, sin ninguna garantía: vea COPYING. Las ventanas pueden\nusar MUI con la excepción de COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS
+Fuentes e informes: en GitHub, la dirección llegará con la\nprimera versión.
+;
+MSG_ABOUT_LANGUAGES
+Idiomas instalados: %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+_Cerrar
+;
+MSG_THANKS_ESPEAK
+la voz
+;
+MSG_THANKS_MUI
+las ventanas
+;
+MSG_THANKS_AHI
+el sonido
+;
+MSG_THANKS_VAMOS
+las pruebas sin un Amiga
+;
+MSG_THANKS_AMIBERRY
+un Amiga en cada ordenador
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+Te_xto
+;
+MSG_SPEAK
+_Hablar
+;
+MSG_DEMO
+_Demo
+;
+MSG_PREFERENCES
+Pre_ferencias...
+;
+MSG_PREFS_VOICE
+Voz de las preferencia_s
+;
+MSG_PHONEMES
+Fonemas
+;
+MSG_READY
+Listo.
+;
+MSG_SPEAKING
+Hablando...
+;
+MSG_READING
+Leyendo %s...
+;
+MSG_CANT_READ
+No se puede leer %s.
+;
+MSG_OWN_VOICE
+Voz propia: el efecto de las preferencias no se usa.
+;
+MSG_HELP_PREFS_VOICE
+Activado: Say habla como la mayoría de los programas, con la voz y\nel efecto de las preferencias. Desactivado: con la voz, la\nvelocidad y el tono elegidos aquí.
+;
+MSG_HELP_SAY_TEXT
+Pulse Intro o Hablar. Un archivo de texto soltado en esta ventana,\no abierto con Say, se lee.
+;
+MSG_SAY_NO_MUI
+La ventana de Say necesita MUI 3.8 o posterior (o Zune).\n\nSin él, Say funciona desde el Shell:\nSay Hola, soy BackToSay.
+;
+MSG_NO_SPEECH
+No se pueden abrir narrator.device o translator.library.
+;
+MSG_MOUTH
+Boca
+;
+MSG_HELP_PHONEMES
+Los fonemas de lo que se dice. Cámbielos y pulse Intro:\nnarrator.device los pronuncia tal como están escritos.
+;
+MSG_TEXT_PHONEMES
+Texto en fo_nemas
+;
+MSG_APPLY
+Aplicar
+;
+MSG_HELP_TEXT_PHONEMES
+Activo: Hablar e Intro dicen el texto como fonemas, tal como los toma\nnarrator.device, sin translator.library. Útil para probarlos.
+;
+MSG_HELP_APPLY
+Usa los ajustes ahora, como Usar, y deja la ventana abierta.
+;

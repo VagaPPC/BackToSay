@@ -230,3 +230,111 @@ MSG_HELP_EFFECTS
 MSG_EFFECT_CHILD
 Παιδί
 ;
+MSG_ABOUT_TITLE
+Σχετικά με το BackToSay
+;
+MSG_ABOUT_TEXT
+Ελεύθερη φωνή για το Amiga, βασισμένη στο espeak-ng: τα παλιά\nπρογράμματα μιλούν ξανά, σε πολλές γλώσσες.
+;
+MSG_ABOUT_AUTHOR
+Δημιουργός: %s
+;
+MSG_ABOUT_LICENSE
+Ελεύθερο λογισμικό με την GNU General Public License, έκδοση 3 ή\nνεότερη, χωρίς καμία εγγύηση: δείτε το COPYING. Τα παράθυρα\nμπορούν να χρησιμοποιούν MUI με την εξαίρεση του COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS
+Κώδικας και αναφορές: στο GitHub, η διεύθυνση έρχεται με την\nπρώτη έκδοση.
+;
+MSG_ABOUT_LANGUAGES
+Εγκατεστημένες γλώσσες: %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+Κλείσιμο
+;
+MSG_THANKS_ESPEAK
+η φωνή
+;
+MSG_THANKS_MUI
+τα παράθυρα
+;
+MSG_THANKS_AHI
+ο ήχος
+;
+MSG_THANKS_VAMOS
+οι δοκιμές χωρίς Amiga
+;
+MSG_THANKS_AMIBERRY
+ένα Amiga σε κάθε υπολογιστή
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+Κείμενο
+;
+MSG_SPEAK
+Μίλα
+;
+MSG_DEMO
+Επίδειξη
+;
+MSG_PREFERENCES
+Προτιμήσεις...
+;
+MSG_PREFS_VOICE
+Φωνή των προτιμήσεων
+;
+MSG_PHONEMES
+Φωνήματα
+;
+MSG_READY
+Έτοιμο.
+;
+MSG_SPEAKING
+Μιλάει...
+;
+MSG_READING
+Ανάγνωση του %s...
+;
+MSG_CANT_READ
+Το %s δεν διαβάζεται.
+;
+MSG_OWN_VOICE
+Δική της φωνή: το εφέ των προτιμήσεων δεν χρησιμοποιείται.
+;
+MSG_HELP_PREFS_VOICE
+Ενεργό: το Say μιλά όπως τα περισσότερα προγράμματα, με τη φωνή\nκαι το εφέ των προτιμήσεων. Ανενεργό: με τη φωνή, την ταχύτητα\nκαι το ύψος που επιλέγονται εδώ.
+;
+MSG_HELP_SAY_TEXT
+Πατήστε Enter ή Μίλα. Ένα αρχείο κειμένου που αφήνεται σε αυτό το\nπαράθυρο, ή ανοίγει με το Say, διαβάζεται.
+;
+MSG_SAY_NO_MUI
+Το παράθυρο του Say χρειάζεται MUI 3.8 ή νεότερο (ή Zune).\n\nΧωρίς αυτό, το Say δουλεύει από το Shell:\nSay Hello, this is BackToSay.
+;
+MSG_NO_SPEECH
+Δεν ανοίγουν το narrator.device ή το translator.library.
+;
+MSG_MOUTH
+Στόμα
+;
+MSG_HELP_PHONEMES
+Τα φωνήματα όσων λέγονται. Αλλάξτε τα και πατήστε Enter:\nτο narrator.device τα προφέρει όπως είναι γραμμένα.
+;
+MSG_TEXT_PHONEMES
+Το κείμενο είναι φωνήματα
+;
+MSG_APPLY
+Εφαρμογή
+;
+MSG_HELP_TEXT_PHONEMES
+Ενεργό: το Μίλα και το Enter λένε το κείμενο ως φωνήματα, όπως τα\nπαίρνει το narrator.device, χωρίς translator.library. Χρήσιμο για δοκιμές.
+;
+MSG_HELP_APPLY
+Χρησιμοποιεί αμέσως τις ρυθμίσεις, όπως η Χρήση, και αφήνει ανοιχτό το παράθυρο.
+;

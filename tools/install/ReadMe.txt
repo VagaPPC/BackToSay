@@ -39,13 +39,28 @@ Say [-m|-f] [-r|-n] [-s<speed>] [-p<pitch>] [-x <file>] [text]
 The options of the original: -m male, -f female, -r robot, -n natural,
 -s40 to -s400 speed, -p65 to -p320 pitch (number right after the letter),
 -x a file to read. With no text it reads a pipe or a redirected file
-(Say <file); from Workbench it opens a window where each line typed is
-spoken. Ctrl-C stops it. Besides those, Say takes:
+(Say <file); otherwise, and from Workbench, it opens its window (MUI).
+Ctrl-C stops it. Besides those, Say takes:
   LANG=italiano      the language of the text after it (it, fr, deutsch...)
   VOICE=it-female    a voice of the preferences: its language and sex
   CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
                      a text in UTF-8 is recognised by itself
 A language that is not installed is spoken in English, with return code 5.
+
+The window of Say: type a text and press Return or Speak. Demo says the
+sample of the voice's language. With "Voice of the preferences" on, Say
+speaks as most programs do, with the voice and effect of the preferences;
+off, with the voice, rate and pitch chosen in the window. The mouth moves
+with the speech. The phonemes of what is said are shown under the text:
+change them and press Return or Speak to hear them as written. Phonemes
+written by hand, or with an empty text, come before the text; typing in the
+text again makes Speak say the text. With "The text is
+phonemes" on, the text field itself is spoken as phonemes, to try them.
+A text file dropped on the window is read; Say can also be the default tool
+of text icons. The menu has the About window of BackToSay.
+In an emulator such as Amiberry the mouth may move behind the voice: the
+emulator cannot always give the window the time it needs. On a real Amiga
+it follows the voice.
 
 SPEAK:
 ------
@@ -74,7 +89,9 @@ when nothing else chose it. Old programs that send text through translator.libra
 own sound: choose an English voice for texts in English. Programs that send
 phonemes of their own speak them in English.
 Test speaks with the settings shown, before Use or Save; Cancel puts back
-what was there. A change counts from the next sentence, no restart needed.
+what was there. Apply uses the settings as Use does and keeps the window
+open; Cancel then goes back to what was applied. A change counts from the
+next sentence, no restart needed.
 The debug log can be turned on there too.
 The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as VOICE=it-female, RATE.it-female=170,

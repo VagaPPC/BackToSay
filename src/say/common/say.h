@@ -13,9 +13,10 @@
 #define BACKTOSAY_SAY_H
 
 #include <exec/types.h>
+#include <workbench/startup.h>
 
-/* The argument line as the Shell gives it, or NULL from Workbench. Returns
- * the return code. SysBase must be set. */
-LONG say_main(char *line, LONG length);
+/* The argument line as the Shell gives it, or NULL from Workbench, and then
+ * the message of Workbench. Returns the return code. SysBase must be set. */
+LONG say_main(char *line, LONG length, struct WBStartup *wb);
 
 #endif

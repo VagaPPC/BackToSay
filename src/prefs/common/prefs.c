@@ -48,6 +48,7 @@
 #include "backtosay.h"
 #include "debug_log.h"
 #include "effects.h"
+#include "gui.h"
 #include "languages.h"
 #include "prefs.h"
 #include "prefs_strings.h"
@@ -56,13 +57,9 @@
 static const char version[] __attribute__((used)) =
     "$VER: BackToSay " BTS_VERSION_TEXT;
 
-/* IPTR: what holds a pointer in a tag list; the NDK 3.9 has none */
-#ifndef IPTR
-typedef ULONG IPTR;
-#endif
 
 /* MUI wants more than the 4 KB a Shell gives: libnix swaps to this */
-unsigned long __stack = 16384;
+unsigned long __stack = 32768; /* MUI 5 warns below 32000 */
 
 struct IntuitionBase *IntuitionBase;
 struct LocaleBase *LocaleBase;
@@ -74,9 +71,8 @@ struct Library *MUIMasterBase;
 
 enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_ABOUT,
        ID_ABOUT_MUI, ID_DEFAULTS, ID_LAST_SAVED, ID_RESTORE, ID_QUIT,
-       ID_VOICE };
+       ID_VOICE, ID_APPLY };
 
-static struct Catalog *catalog;
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
     *factory, *detect, *effect, *test_text, *log_on, *log_file, *log_text;
 
@@ -93,47 +89,8 @@ static int speaking, narrator_open;
  * with a pack. */
 static struct bts_prefs edit;
 static int current;
-static int listed[BTS_VOICES], entries;
-static char entry_text[BTS_VOICES][48];
-static const char *entry[BTS_VOICES + 1];
-static int system_language = -1;
+static struct gui_voices voices; /* the cycle: its entries */
 static char sample[TEST_ROOM];
-
-static const char *S(long id)
-{
-    const char *english = "";
-    size_t i;
-
-    for (i = 0; i < sizeof(bts_strings) / sizeof(bts_strings[0]); i++)
-        if (bts_strings[i].id == id)
-            english = bts_strings[i].text;
-    if (catalog != NULL)
-        return (const char *)GetCatalogStr(catalog, id, (STRPTR)english);
-    return english;
-}
-
-static IPTR get_value(Object *o, ULONG attribute)
-{
-    IPTR value = 0;
-
-    get(o, attribute, &value);
-    return value;
-}
-
-/* The file whole, or 0 if it cannot be read. */
-static int read_file(const char *name, char *to, int room)
-{
-    BPTR fh = Open((CONST_STRPTR)name, MODE_OLDFILE);
-    LONG got;
-
-    to[0] = 0;
-    if (fh == 0)
-        return 0;
-    got = Read(fh, to, room - 1);
-    Close(fh);
-    to[got > 0 ? got : 0] = 0;
-    return got >= 0;
-}
 
 static int write_file(const char *dir, const char *name, const char *text)
 {
@@ -176,84 +133,6 @@ static void reload(void)
     }
 }
 
-static int installed(int language)
-{
-    char name[48];
-    BPTR lock;
-
-    if (language == BTS_ENGLISH)
-        return 1;
-    snprintf(name, sizeof(name), BTS_PACKS "%s",
-             bts_languages[language].code);
-    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
-    if (lock != 0)
-        UnLock(lock);
-    return lock != 0;
-}
-
-/* As the worker does (settings.c): the first Locale language of ours. */
-static void read_locale(void)
-{
-    struct Locale *locale;
-    int i;
-
-    if (LocaleBase == NULL)
-        return;
-    locale = OpenLocale(NULL);
-    for (i = 0; locale != NULL && i < 10 && system_language < 0; i++)
-        if (locale->loc_PrefLanguages[i] != NULL)
-            system_language = bts_language_of_locale(
-                (const char *)locale->loc_PrefLanguages[i]);
-    if (locale != NULL)
-        CloseLocale(locale);
-}
-
-static void make_list(void)
-{
-    int language, female;
-
-    entries = 0;
-    for (language = BTS_SYSTEM; language < BTS_LANGUAGES; language++) {
-        if (language != BTS_SYSTEM && !installed(language))
-            continue;
-        for (female = 0; female < 2; female++) {
-            const char *name = language == BTS_SYSTEM
-                                   ? S(MSG_SYSTEM_LANGUAGE)
-                                   : S(MSG_LANG_EN + language);
-
-            snprintf(entry_text[entries], sizeof(entry_text[0]),
-                     S(female ? MSG_ENTRY_FEMALE : MSG_ENTRY_MALE), name);
-            entry[entries] = entry_text[entries];
-            listed[entries++] = bts_voice_index(language, female);
-        }
-    }
-    entry[entries] = NULL;
-}
-
-/* The SAMPLE of the pack of the voice's language, in its character set. */
-static void sample_of(int v)
-{
-    const int language = bts_prefs_language(v, system_language);
-    char name[48], text[600];
-    const char *s;
-
-    strcpy(sample, "Hello, I am BackToSay, the new voice of your Amiga.");
-    snprintf(name, sizeof(name), BTS_PACKS "%s",
-             bts_languages[language].code);
-    if (!read_file(name, text, sizeof(text)))
-        return;
-    for (s = text; *s; s++)
-        if ((s == text || s[-1] == '\n') && strncmp(s, "SAMPLE=", 7) == 0) {
-            size_t n = strcspn(s + 7, "\n");
-
-            if (n >= sizeof(sample))
-                n = sizeof(sample) - 1;
-            memcpy(sample, s + 7, n);
-            sample[n] = 0;
-            return;
-        }
-}
-
 static void sliders_from(int v)
 {
     const struct bts_voice_prefs *p = &edit.voices[v];
@@ -262,7 +141,7 @@ static void sliders_from(int v)
     set(natural, MUIA_Selected, p->pitch == BTS_PREFS_NATURAL);
     set(pitch, MUIA_Numeric_Value,
         p->pitch == BTS_PREFS_NATURAL ? BTS_DEFAULT_PITCH : p->pitch);
-    sample_of(v);
+    gui_sample(v, sample, sizeof(sample));
     set(test_text, MUIA_String_Contents, (IPTR)sample);
 }
 
@@ -279,7 +158,7 @@ static void sliders_to(int v)
 /* Another voice in the cycle: the sliders keep each voice's values. */
 static void voice_changed(void)
 {
-    const int v = listed[get_value(voice, MUIA_Cycle_Active)];
+    const int v = voices.voice[get_value(voice, MUIA_Cycle_Active)];
 
     if (v == current)
         return;
@@ -294,10 +173,10 @@ static void show(const struct bts_prefs *p)
     int i, at = bts_voice_female(p->voice);
 
     edit = *p;
-    for (i = 0; i < entries; i++)
-        if (listed[i] == p->voice)
+    for (i = 0; i < voices.count; i++)
+        if (voices.voice[i] == p->voice)
             at = i;
-    current = listed[at];
+    current = voices.voice[at];
     set(voice, MUIA_Cycle_Active, at);
     sliders_from(current);
     set(volume, MUIA_Numeric_Value, p->volume);
@@ -328,7 +207,7 @@ static void load(const char *name)
     struct bts_prefs p;
 
     bts_prefs_defaults(&p);
-    if (name != NULL && read_file(name, text, sizeof(text)))
+    if (name != NULL && gui_read_file(name, text, sizeof(text)))
         bts_prefs_parse(text, &p);
     show(&p);
 }
@@ -362,7 +241,7 @@ static void store_log(void)
         DeleteFile((CONST_STRPTR)BTS_LOG_VAR);
         return;
     }
-    if (read_file(BTS_LOG_VAR, text, sizeof(text)))
+    if (gui_read_file(BTS_LOG_VAR, text, sizeof(text)))
         bts_log_parse(text, &s); /* keeps a SIZE written by hand */
     else
         bts_log_parse("", &s);
@@ -378,7 +257,7 @@ static void show_log(void)
 {
     struct bts_log_settings s;
     char text[BTS_LOG_FILE_ROOM + 40];
-    const int on = read_file(BTS_LOG_VAR, text, sizeof(text));
+    const int on = gui_read_file(BTS_LOG_VAR, text, sizeof(text));
 
     bts_log_parse(on ? text : "", &s);
     set(log_on, MUIA_Selected, on);
@@ -515,20 +394,20 @@ static Object *make_app(void)
         MSG_EFFECT_NONE, MSG_EFFECT_ROBOT, MSG_EFFECT_RETRO, MSG_EFFECT_ALIEN,
         MSG_EFFECT_ELVISH, MSG_EFFECT_WARRIOR, MSG_EFFECT_GRAVE,
         MSG_EFFECT_MONDAY, MSG_EFFECT_ROCK, MSG_EFFECT_CHILD };
-    Object *test_button, *stop_button, *save, *use, *quit;
+    Object *test_button, *stop_button, *save, *use, *apply, *quit;
     size_t i;
 
     for (i = 0; i < sizeof(menu_text) / sizeof(menu_text[0]); i++)
         if (menu_text[i] != 0)
             menu[i].nm_Label = (STRPTR)S(menu_text[i]);
-    make_list();
+    gui_make_voices(&voices);
     for (i = 0; i < BTS_EFFECTS; i++) /* in the order of effects.h */
         effects[i] = S(effect_text[i]);
 
     effect = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_EFFECT), (IPTR)effects);
     if (effect != NULL)
         set(effect, MUIA_ShortHelp, (IPTR)S(MSG_HELP_EFFECTS));
-    voice = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_VOICE), (IPTR)entry);
+    voice = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_VOICE), (IPTR)voices.entry);
     if (voice != NULL)
         set(voice, MUIA_ShortHelp, (IPTR)S(MSG_HELP_VOICE));
     rate = slider(MSG_RATE, 40, 400);
@@ -548,7 +427,10 @@ static Object *make_app(void)
     log_text = check(MSG_LOG_TEXT, MSG_HELP_LOG);
     save = button(MSG_SAVE);
     use = button(MSG_USE);
+    apply = button(MSG_APPLY);
     quit = button(MSG_CANCEL);
+    if (apply != NULL)
+        set(apply, MUIA_ShortHelp, (IPTR)S(MSG_HELP_APPLY));
     if (unit != NULL)
         set(unit, MUIA_ShortHelp, (IPTR)S(MSG_HELP_AHI));
     if (volume != NULL)
@@ -613,6 +495,8 @@ static Object *make_app(void)
                     Child, (IPTR)MUI_MakeObject(MUIO_HSpace, 0),
                     Child, (IPTR)use,
                     Child, (IPTR)MUI_MakeObject(MUIO_HSpace, 0),
+                    Child, (IPTR)apply,
+                    Child, (IPTR)MUI_MakeObject(MUIO_HSpace, 0),
                     Child, (IPTR)quit,
                 End,
             End,
@@ -627,6 +511,8 @@ static Object *make_app(void)
              MUIM_Application_ReturnID, ID_SAVE);
     DoMethod(use, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_USE);
+    DoMethod(apply, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
+             MUIM_Application_ReturnID, ID_APPLY);
     DoMethod(quit, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_CANCEL);
     DoMethod(voice, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
@@ -668,6 +554,16 @@ static void run(void)
             store_log();
             reload();
             return;
+        case ID_APPLY:
+            /* as Use, with the window open; Cancel goes back to here */
+            stop();
+            if (!store(0))
+                break;
+            store_log();
+            reload();
+            had_file = gui_read_file(BTS_PREFS_FILE, before, sizeof(before));
+            tested = 0;
+            break;
         case ID_TEST:
             test();
             break;
@@ -678,7 +574,7 @@ static void run(void)
             voice_changed();
             break;
         case ID_ABOUT:
-            tell(MSG_ABOUT, (IPTR)BTS_VERSION_TEXT);
+            gui_about(app, window);
             break;
         case ID_ABOUT_MUI:
             DoMethod(app, MUIM_Application_AboutMUI, (IPTR)window);
@@ -739,17 +635,15 @@ int main(void)
         return result;
     LocaleBase = (struct LocaleBase *)OpenLibrary(
         (CONST_STRPTR)"locale.library", 38);
-    if (LocaleBase != NULL)
-        catalog = OpenCatalog(NULL, (STRPTR)"BackToSay.catalog",
-                              OC_BuiltInLanguage, (IPTR)"english", TAG_DONE);
+    gui_open_catalog();
     MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, 19);
     port = CreateMsgPort();
     speech = port ? (struct bts_narrator_rb *)CreateIORequest(
                         port, sizeof(struct bts_narrator_rb)) : NULL;
     if (MUIMasterBase == NULL) {
         no_mui();
-    } else if (speech != NULL && (read_locale(), make_app() != NULL)) {
-        had_file = read_file(BTS_PREFS_FILE, before, sizeof(before));
+    } else if (speech != NULL && make_app() != NULL) {
+        had_file = gui_read_file(BTS_PREFS_FILE, before, sizeof(before));
         load(had_file ? BTS_PREFS_FILE : NULL);
         show_log();
         set(pitch, MUIA_Disabled, get_value(natural, MUIA_Selected));
@@ -772,8 +666,8 @@ int main(void)
         DeleteMsgPort(port);
     if (MUIMasterBase != NULL)
         CloseLibrary(MUIMasterBase);
-    if (catalog != NULL)
-        CloseCatalog(catalog);
+    gui_end();
+    gui_close_catalog();
     if (LocaleBase != NULL)
         CloseLibrary((struct Library *)LocaleBase);
     CloseLibrary((struct Library *)IntuitionBase);

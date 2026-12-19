@@ -229,3 +229,111 @@ Der Effekt ändert die Stimme der Programme, die die Stimme oben\nverwenden. Rob
 MSG_EFFECT_CHILD
 Kind
 ;
+MSG_ABOUT_TITLE
+Über BackToSay
+;
+MSG_ABOUT_TEXT
+Freie Sprache für den Amiga, auf Basis von espeak-ng: alte\nProgramme sprechen wieder, in vielen Sprachen.
+;
+MSG_ABOUT_AUTHOR
+Autor: %s
+;
+MSG_ABOUT_LICENSE
+Freie Software unter der GNU General Public License, Version 3\noder später, ohne Gewährleistung: siehe COPYING. Die Fenster\ndürfen MUI mit der Ausnahme in COPYING.MUI verwenden.
+;
+MSG_ABOUT_CONTACTS
+Quellen und Fehlerberichte: auf GitHub, die Adresse kommt mit der\nersten Version.
+;
+MSG_ABOUT_LANGUAGES
+Installierte Sprachen: %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+_Schließen
+;
+MSG_THANKS_ESPEAK
+die Stimme
+;
+MSG_THANKS_MUI
+die Fenster
+;
+MSG_THANKS_AHI
+der Klang
+;
+MSG_THANKS_VAMOS
+die Tests ohne Amiga
+;
+MSG_THANKS_AMIBERRY
+ein Amiga auf jedem Rechner
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+Te_xt
+;
+MSG_SPEAK
+_Sprechen
+;
+MSG_DEMO
+_Demo
+;
+MSG_PREFERENCES
+_Einstellungen...
+;
+MSG_PREFS_VOICE
+Stimme der Einstellun_gen
+;
+MSG_PHONEMES
+Phoneme
+;
+MSG_READY
+Bereit.
+;
+MSG_SPEAKING
+Spricht...
+;
+MSG_READING
+Lese %s...
+;
+MSG_CANT_READ
+%s kann nicht gelesen werden.
+;
+MSG_OWN_VOICE
+Eigene Stimme: der Effekt der Einstellungen wird nicht verwendet.
+;
+MSG_HELP_PREFS_VOICE
+An: Say spricht wie die meisten Programme, mit der Stimme und dem\nEffekt der Einstellungen. Aus: mit der Stimme, dem Tempo und der\nHöhe, die hier gewählt sind.
+;
+MSG_HELP_SAY_TEXT
+Eingabetaste oder Sprechen drücken. Eine Textdatei, die auf dieses\nFenster gezogen oder mit Say geöffnet wird, wird gelesen.
+;
+MSG_SAY_NO_MUI
+Das Fenster von Say braucht MUI 3.8 oder neuer (oder Zune).\n\nOhne MUI geht Say in der Shell:\nSay Hallo, hier ist BackToSay.
+;
+MSG_NO_SPEECH
+narrator.device oder translator.library kann nicht geöffnet werden.
+;
+MSG_MOUTH
+Mund
+;
+MSG_HELP_PHONEMES
+Die Phoneme des Gesprochenen. Ändern und Eingabetaste drücken:\nnarrator.device spricht sie so, wie sie geschrieben sind.
+;
+MSG_TEXT_PHONEMES
+Text in Pho_nemen
+;
+MSG_APPLY
+Anwenden
+;
+MSG_HELP_TEXT_PHONEMES
+An: Sprechen und Eingabetaste sprechen den Text als Phoneme, wie\nnarrator.device sie nimmt, ohne translator.library. Gut zum Ausprobieren.
+;
+MSG_HELP_APPLY
+Benutzt die Einstellungen sofort, wie Benutzen, und lässt das Fenster offen.
+;

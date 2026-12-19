@@ -115,6 +115,7 @@ Last saved
 MSG_MENU_RESTORE (35//)
 Restore
 ;
+; not used since build 34: the About window (MSG_ABOUT_TEXT)
 MSG_ABOUT (36//)
 BackToSay %s\n\nFree speech for the Amiga, built on espeak-ng.\nGPL-3.0-or-later: see the documentation.
 ;
@@ -230,8 +231,116 @@ MSG_EFFECT_ROCK (72//)
 Rock star
 ;
 MSG_HELP_EFFECTS (73//)
-The effect changes the voice of the programs that use the voice\nabove. Robotic voices of old programs always get Robot. Retro,\nElvish, Beyond the grave, Monday morning and Rock star need a fast\ncomputer: on a slow one they come without their heaviest part. Child is a boy with a male voice, a girl\nwith a female one.
+The effect changes the voice of the programs that use the voice\nabove. Robotic voices of old programs always get Robot. Retro,\nElvish, Beyond the grave, Monday morning and Rock star need a fast\ncomputer: on a slow one they come without their heaviest part.\nChild is a boy with a male voice, a girl with a female one.
 ;
 MSG_EFFECT_CHILD (74//)
 Child
+;
+MSG_ABOUT_TITLE (75//)
+About BackToSay
+;
+MSG_ABOUT_TEXT (76//)
+Free speech for the Amiga, built on espeak-ng: old programs\nspeak again, in many languages.
+;
+MSG_ABOUT_AUTHOR (77//)
+Author: %s
+;
+MSG_ABOUT_LICENSE (78//)
+Free software under the GNU General Public License, version 3\nor later, with no warranty: see COPYING. The windows may use MUI\nunder the exception in COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS (79//)
+Sources and reports: on GitHub, the address comes with the first\nrelease.
+;
+MSG_ABOUT_LANGUAGES (80//)
+Languages installed: %s
+;
+MSG_THANKS_BUTTON (81//)
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE (82//)
+Special Boing Thanks
+;
+MSG_CLOSE (83//)
+_Close
+;
+MSG_THANKS_ESPEAK (84//)
+the voice
+;
+MSG_THANKS_MUI (85//)
+the windows
+;
+MSG_THANKS_AHI (86//)
+the sound
+;
+MSG_THANKS_VAMOS (87//)
+the tests without an Amiga
+;
+MSG_THANKS_AMIBERRY (88//)
+an Amiga on every computer
+;
+MSG_SAY_TITLE (89//)
+Say
+;
+MSG_SAY_TEXT (90//)
+_Text
+;
+MSG_SPEAK (91//)
+_Speak
+;
+MSG_DEMO (92//)
+_Demo
+;
+MSG_PREFERENCES (93//)
+Pr_eferences...
+;
+MSG_PREFS_VOICE (94//)
+Voice of the pre_ferences
+;
+MSG_PHONEMES (95//)
+Phonemes
+;
+MSG_READY (96//)
+Ready.
+;
+MSG_SPEAKING (97//)
+Speaking...
+;
+MSG_READING (98//)
+Reading %s...
+;
+MSG_CANT_READ (99//)
+%s cannot be read.
+;
+MSG_OWN_VOICE (100//)
+Own voice: the effect of the preferences is not used.
+;
+MSG_HELP_PREFS_VOICE (101//)
+On: Say speaks as most programs do, with the voice and the effect\nof the preferences. Off: with the voice, rate and pitch chosen\nhere.
+;
+MSG_HELP_SAY_TEXT (102//)
+Press Return or Speak. A text file dropped on this window, or\nopened with Say, is read.
+;
+MSG_SAY_NO_MUI (103//)
+The window of Say needs MUI 3.8 or newer (or Zune).\n\nWithout it, Say works from the Shell:\nSay Hello, this is BackToSay.
+;
+MSG_NO_SPEECH (104//)
+narrator.device or translator.library cannot be opened.
+;
+MSG_MOUTH (105//)
+Mouth
+;
+MSG_HELP_PHONEMES (106//)
+The phonemes of what is said. Change them and press Return:\nnarrator.device speaks them as they are written.
+;
+MSG_TEXT_PHONEMES (107//)
+The text is p_honemes
+;
+MSG_APPLY (108//)
+Appl_y
+;
+MSG_HELP_TEXT_PHONEMES (109//)
+On: Speak and Return say the text as phonemes, as narrator.device\ntakes them, without translator.library. Useful to try them.
+;
+MSG_HELP_APPLY (110//)
+Uses the settings now, as Use does, and keeps the window open.
 ;

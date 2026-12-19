@@ -229,3 +229,111 @@ L'effet change la voix des programmes qui utilisent la voix\nci-dessus. Les voix
 MSG_EFFECT_CHILD
 Enfant
 ;
+MSG_ABOUT_TITLE
+À propos de BackToSay
+;
+MSG_ABOUT_TEXT
+Une voix libre pour l'Amiga, fondée sur espeak-ng : les anciens\nprogrammes parlent de nouveau, en plusieurs langues.
+;
+MSG_ABOUT_AUTHOR
+Auteur : %s
+;
+MSG_ABOUT_LICENSE
+Logiciel libre sous la GNU General Public License, version 3 ou\nultérieure, sans aucune garantie : voir COPYING. Les fenêtres\npeuvent utiliser MUI avec l'exception de COPYING.MUI.
+;
+MSG_ABOUT_CONTACTS
+Sources et rapports : sur GitHub, l'adresse viendra avec la\npremière version.
+;
+MSG_ABOUT_LANGUAGES
+Langues installées : %s
+;
+MSG_THANKS_BUTTON
+Special Boing _Thanks
+;
+MSG_THANKS_TITLE
+Special Boing Thanks
+;
+MSG_CLOSE
+_Fermer
+;
+MSG_THANKS_ESPEAK
+la voix
+;
+MSG_THANKS_MUI
+les fenêtres
+;
+MSG_THANKS_AHI
+le son
+;
+MSG_THANKS_VAMOS
+les tests sans Amiga
+;
+MSG_THANKS_AMIBERRY
+un Amiga sur chaque ordinateur
+;
+MSG_SAY_TITLE
+Say
+;
+MSG_SAY_TEXT
+_Texte
+;
+MSG_SPEAK
+_Parler
+;
+MSG_DEMO
+Dé_mo
+;
+MSG_PREFERENCES
+Pré_férences...
+;
+MSG_PREFS_VOICE
+Voix des préférence_s
+;
+MSG_PHONEMES
+Phonèmes
+;
+MSG_READY
+Prêt.
+;
+MSG_SPEAKING
+Parle...
+;
+MSG_READING
+Lecture de %s...
+;
+MSG_CANT_READ
+Impossible de lire %s.
+;
+MSG_OWN_VOICE
+Voix propre : l'effet des préférences n'est pas utilisé.
+;
+MSG_HELP_PREFS_VOICE
+Activé : Say parle comme la plupart des programmes, avec la voix\net l'effet des préférences. Désactivé : avec la voix, la vitesse\net la hauteur choisies ici.
+;
+MSG_HELP_SAY_TEXT
+Appuyez sur Entrée ou Parler. Un fichier texte déposé sur cette\nfenêtre, ou ouvert avec Say, est lu.
+;
+MSG_SAY_NO_MUI
+La fenêtre de Say demande MUI 3.8 ou plus récent (ou Zune).\n\nSans lui, Say marche depuis le Shell :\nSay Bonjour, ici BackToSay.
+;
+MSG_NO_SPEECH
+Impossible d'ouvrir narrator.device ou translator.library.
+;
+MSG_MOUTH
+Bouche
+;
+MSG_HELP_PHONEMES
+Les phonèmes de ce qui est dit. Modifiez-les et appuyez sur Entrée :\nnarrator.device les prononce tels qu'ils sont écrits.
+;
+MSG_TEXT_PHONEMES
+Le te_xte est en phonèmes
+;
+MSG_APPLY
+Appli_quer
+;
+MSG_HELP_TEXT_PHONEMES
+Activé : Parler et Entrée disent le texte comme phonèmes, tels que\nnarrator.device les prend, sans translator.library. Utile pour les essayer.
+;
+MSG_HELP_APPLY
+Utilise les réglages tout de suite, comme Utiliser, et garde la fenêtre ouverte.
+;

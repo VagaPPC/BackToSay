@@ -245,8 +245,9 @@
 (run "Avail >NIL: FLUSH")
 (if (exists "DEVS:ahi.device")
   ; a little slower than 150, and a pause after the first word, so that
-  ; it does not come as a surprise
-  (run "SYS:Utilities/Say -s130 Congratulations. BackToSay is installed.")
+  ; it does not come as a surprise; in English whatever the system
+  ; language, since the sentence is English (SAY-012)
+  (run "SYS:Utilities/Say -s130 LANG=english Congratulations. BackToSay is installed.")
 )
 
 (exit (cat "BackToSay " #version " is installed.\n\n"

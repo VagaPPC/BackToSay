@@ -59,7 +59,7 @@ effect. Narrator phonemes are always English.
 ## Prefs
 
 Language/voice, effect, rate/pitch/volume per voice, AHI unit (default 0),
-Test and Stop buttons, factory-defaults trick switch, debug log. Settings
+Test and Stop buttons, Apply, factory-defaults trick switch, debug log. Settings
 in ENV:BackToSay/ (ENVARC: copy).
 
 ## Platforms and performance
@@ -200,8 +200,22 @@ in ENV:BackToSay/ (ENVARC: copy).
       of the preferences (the programs that use it), robotic mode is the
       Robot effect; tuned first with WAV files on the PC, then on the
       Vampire;
-   8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO;
-   9. installer: language packs, MUI check, SPEAK: mount, the debug icon.
+   8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO.
+      Decided 2026-12-19: inside Say (from Workbench, and from the Shell
+      with no text, as the original opened its windows), the console window
+      without MUI; text, Speak, Stop, voice, status, Preferences button,
+      animated mouth, phonemes, DEMO, rate and pitch sliders behind a "voice
+      of the preferences" switch (on: the factory request, so the voice and
+      effect of the preferences); a full MUI About window shared with the
+      preferences; text files opened with Say or dropped on its window are
+      read. After the Vampire test (2026-12-19): the phonemes can be edited
+      and spoken as written, and a "the text is phonemes" switch speaks the
+      text field as phonemes; the mouth sits on the right of the voice; the
+      About shows the VagaPPC logo (LIBS:BackToSay/VagaPPC.iff), the Thanks
+      window the boing ball; the preferences get Apply (Use without
+      closing) and keep Test; the full thanks list comes from the owner
+      before publishing;
+   9. installer: language packs, MUI check, SPEAK: mount.
    Then the owner's test on the Vampire, and the beta goes to the testers.
 4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
 

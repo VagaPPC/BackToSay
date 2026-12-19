@@ -305,8 +305,8 @@ $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator
 $(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c src/core/accents.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
-$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/say/common/speech.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/say/common/*.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
+$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/say/common/speech.c src/say/common/window.c src/gui/common/gui.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/prefs.c src/core/effects.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c $(wildcard src/say/common/*.h src/gui/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -Isrc/core -Isrc/gui/common -Isrc/say/common -I$(B)/prefs -Wno-int-conversion -Wno-pointer-sign -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga -lgcc
 # speak-handler: SPEAK:, no C library (src/speak/common/handler.c).
 $(B)/os3/speak-handler: src/speak/os3/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/speak_stream.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
@@ -327,8 +327,8 @@ $(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) too
 	@mkdir -p $(@D)
 	$(Q)$(CATCOMP) catalog $(PREFS_CD) $< $@
 PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
-$(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
+$(B)/os3/BackToSay: src/prefs/common/prefs.c src/gui/common/gui.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/debug_log.c $(wildcard src/core/*.h src/gui/common/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/gui/common -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
 MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/speak-handler $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
@@ -670,6 +670,7 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp $(B)/os3/O2-fpu/backtosay.library $(DIST)/BackToSay/Files/LibsFPU/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
 	cp -r $(BE)/Languages $(DIST)/BackToSay/Files/Libs/BackToSay/
+	cp src/gui/images/VagaPPC.iff $(DIST)/BackToSay/Files/Libs/BackToSay/ # the logo of the About
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
 	mkdir -p $(DIST)/BackToSay/Files/L $(DIST)/BackToSay/Files/DOSDrivers
 	cp $(B)/os3/speak-handler $(DIST)/BackToSay/Files/L/

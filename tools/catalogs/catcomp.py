@@ -148,16 +148,33 @@ def codes(s):
     return re.findall(r"%[-+ 0#]*\d*(?:\.\d+)?l?[a-zA-Z%]", s)
 
 
+# The controls of each window that has keys; the preferences have every
+# string that is in no other window. A string may be in more than one.
+WINDOWS = {
+    "Say": {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_STOP", "MSG_DEMO",
+            "MSG_PREFERENCES", "MSG_PREFS_VOICE", "MSG_VOICE", "MSG_RATE",
+            "MSG_PITCH", "MSG_PHONEMES", "MSG_TEXT_PHONEMES"},
+    "About": {"MSG_THANKS_BUTTON", "MSG_CLOSE"},
+}
+ONLY_ELSEWHERE = {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_DEMO", "MSG_PREFERENCES",
+                  "MSG_PREFS_VOICE", "MSG_THANKS_BUTTON", "MSG_CLOSE",
+                  "MSG_TEXT_PHONEMES"}
+
+
 def keys(texts, path):
-    """Warns when two controls of the window would have the same key."""
-    seen = {}
-    for name, text in texts.items():
-        if name == "MSG_OK" or "_" not in text:
-            continue
-        key = text[text.index("_") + 1:][:1].lower()
-        if key in seen:
-            print(f"{path}: {name} and {seen[key]} both use the key {key}")
-        seen[key] = name
+    """Warns when two controls of one window would have the same key."""
+    windows = dict(WINDOWS)
+    windows["preferences"] = set(texts) - ONLY_ELSEWHERE
+    for window, names in windows.items():
+        seen = {}
+        for name, text in texts.items():
+            if name not in names or name == "MSG_OK" or "_" not in text:
+                continue
+            key = text[text.index("_") + 1:][:1].lower()
+            if key in seen:
+                print(f"{path}: {window}: {name} and {seen[key]} both use "
+                      f"the key {key}")
+            seen[key] = name
 
 
 def check(cd, ct):
