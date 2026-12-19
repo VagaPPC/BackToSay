@@ -106,6 +106,49 @@
 
 ; ------------------------------------------------------------------ install
 
+; Say's window and the preferences need MUI 3.8 (muimaster.library 19);
+; the old programs, SPEAK: and Say from the Shell speak without it.
+(if (< (/ (getversion "LIBS:muimaster.library") 65536) 19)
+  (if (= (askbool
+           (prompt "MUI 3.8 or newer is not installed.\n\n"
+                   "Say from Workbench and the BackToSay preferences need it. "
+                   "Without it, old programs still speak, and so do SPEAK: "
+                   "and Say from the Shell.\n\n"
+                   "Continue now and install MUI later, or stop and install "
+                   "MUI first?")
+           (help "MUI is at https://muidev.de and on Aminet. BackToSay "
+                 "needs version 3.8 or newer (muimaster.library 19).")
+           (choices "Continue" "Stop")
+           (default 1))
+         0)
+    (abort "Nothing was installed. Install MUI, then start this installer "
+           "again.")
+  )
+)
+
+; The languages: English always; the others ticked if the Locale speaks
+; them or they are installed already. BTSCheck LANGUAGE says the language
+; of the Locale (1 Italian ... 6 Polish, 0 none of ours): the Installer
+; itself runs in English.
+(set #system (run (cat (tackon #files "C/BTSCheck") " LANGUAGE")))
+(set #packs (if (> #system 0) (shiftleft 1 (- #system 1)) 0))
+(procedure P_had #bit #code
+  (if (exists (cat "LIBS:BackToSay/Languages/" #code))
+    (set #packs (BITOR #packs #bit))
+  )
+)
+(P_had 1 "it") (P_had 2 "fr") (P_had 4 "de") (P_had 8 "es") (P_had 16 "el")
+(P_had 32 "pl")
+(set #packs
+  (askoptions
+    (prompt "Which languages do you want BackToSay to speak? "
+            "English is always installed.")
+    (help "Each language is from 70 to 170 KB in LIBS:BackToSay. A text "
+          "in a language that is not installed is spoken in English. Start "
+          "this installer again to add or remove languages.")
+    (choices "Italian" "French" "German" "Spanish" "Greek" "Polish")
+    (default #packs)))
+
 ; The originals only the first time: later the files in place are ours.
 (procedure P_keep #dir #from #name
   (if (AND (exists (tackon #from #name))
@@ -175,12 +218,24 @@
                                   "Libs/backtosay.library")))
   (dest "LIBS:"))
 (complete 50)
-(working "Installing the English voice data")
+(working "Installing the voice data")
 (run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
 (copyfiles
   (source (tackon #files "Libs/BackToSay"))
   (dest "LIBS:BackToSay")
   (all))
+; then away the languages not chosen: a pack and its dictionary (U1-007)
+(procedure P_pack #bit #code
+  (if (= (BITAND #packs #bit) 0)
+    (
+      (delete (cat "LIBS:BackToSay/Languages/" #code) (optional "force"))
+      (delete (cat "LIBS:BackToSay/espeak-ng-data/" #code "_dict")
+              (optional "force"))
+    )
+  )
+)
+(P_pack 1 "it") (P_pack 2 "fr") (P_pack 4 "de") (P_pack 8 "es")
+(P_pack 16 "el") (P_pack 32 "pl")
 (complete 90)
 (copyfiles
   (prompt "Installing Say")

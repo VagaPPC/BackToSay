@@ -310,9 +310,10 @@ $(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/say/common/speech.c s
 # speak-handler: SPEAK:, no C library (src/speak/common/handler.c).
 $(B)/os3/speak-handler: src/speak/os3/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/speak_stream.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
-# BTSCheck: for the installer, what the processor has.
-$(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+# BTSCheck: for the installer, what the processor has and the language of
+# the Locale. check.c first: the program starts at its first instruction.
+$(B)/os3/BTSCheck: src/installer/os3/check.c src/core/languages.c src/libc/common/string.c src/core/languages.h src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # The BackToSay preferences: MUI, with the C library of the compiler, since
 # it is a program like any other (src/prefs/common/prefs.c). Its strings come
 # from src/prefs/catalogs; -Wno-int-conversion because the MUI macros put

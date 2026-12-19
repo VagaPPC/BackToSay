@@ -87,7 +87,8 @@ in ENV:BackToSay/ (ENVARC: copy).
 - Installer: Expert level, system auto-detected, checks CPU speed, AHI unit
   0 configured, MUI version; mounts SPEAK: at once (no reboot); backs up
   originals only on first install; uninstall restores or removes; greeting
-  in the Locale language at the end as audio test.
+  in English at the end as audio test (decided 2026-12-19: in the Locale
+  language it was spoken badly).
 - Versions: `45.<public release>` for every component; build number only
   in the version string text.
 
@@ -215,7 +216,13 @@ in ENV:BackToSay/ (ENVARC: copy).
       window the boing ball; the preferences get Apply (Use without
       closing) and keep Test; the full thanks list comes from the owner
       before publishing;
-   9. installer: language packs, MUI check, SPEAK: mount.
+   9. installer: language packs, MUI check, SPEAK: mount. Decided
+      2026-12-19: the languages are chosen in the installer, English
+      always, ticked the language of the Locale (BTSCheck LANGUAGE, since
+      the Installer runs in English) and those installed already; without
+      MUI 3.8 the installer asks whether to go on or stop; SPEAK: is
+      mounted at once (done in step 6); the closing greeting is in English
+      whatever the Locale, as the owner chose;
    Then the owner's test on the Vampire, and the beta goes to the testers.
 4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
 

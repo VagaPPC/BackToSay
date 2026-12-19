@@ -12,7 +12,9 @@ Needs
 - A 68020 or better (an FPU makes it faster), AmigaOS 3.0 or newer.
 - AHI, with its unit 0 set up in the AHI preferences (another unit can be
   chosen in the BackToSay preferences).
-- MUI 3.8 or newer for the preferences program (or edit its file by hand).
+- MUI 3.8 or newer for the preferences program (or edit its file by hand)
+  and the window of Say. Without it the installer asks whether to go on:
+  old programs, SPEAK: and Say from the Shell speak without MUI.
 - About 2 MB of free memory while it speaks (a little more for a language
   with a large dictionary).
 - The Commodore Installer 43, in C: (it is on the Install disk of 3.1).
@@ -24,6 +26,8 @@ Double-click Install-BackToSay. It copies:
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
   data), SYS:Utilities/Say, L:speak-handler and DEVS:DOSDrivers/SPEAK,
   SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/.
+It asks which languages to install: English always, the language of the
+Locale preferences ticked, and also those of an earlier installation. Start it again to add or remove languages.
 The first time, the original narrator.device, translator.library, Say and
 SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
 installation.
@@ -114,7 +118,8 @@ after a restart; otherwise they come without that part, a little plainer.
 Languages
 ---------
 Each language is a pack in LIBS:BackToSay/Languages/ with its dictionary in
-LIBS:BackToSay/espeak-ng-data/; this beta installs all of them. Test in the
+LIBS:BackToSay/espeak-ng-data/; the installer installs those you choose.
+Test in the
 preferences says a sentence of the chosen language, with numbers, a date
 and accents. Programs written for BackToSay choose the language of each
 text with unit 1 of narrator.device (Developer/include/devices/narrator_bts.h
