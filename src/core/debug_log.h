@@ -11,7 +11,7 @@
 /* The debug log, the part that runs on Linux too: its settings, its lines in
  * memory and how a request or a text is written in them. Writing the file
  * is the worker's job (src/backtosay/common/log.c). Turned on and off by
- * BackToSay-Debug, which writes the settings to ENV:BackToSay/Debug. */
+ * the preferences, which write the settings to ENV:BackToSay/Debug. */
 #ifndef BACKTOSAY_DEBUG_LOG_H
 #define BACKTOSAY_DEBUG_LOG_H
 
@@ -36,7 +36,7 @@ struct bts_log_settings {
  * ignored, missing ones keep the defaults. */
 void bts_log_parse(const char *settings, struct bts_log_settings *out);
 
-/* The same settings written back, for BackToSay-Debug. */
+/* The same settings written back, for the preferences. */
 void bts_log_format_settings(const struct bts_log_settings *in, char *to,
                              int room);
 

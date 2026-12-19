@@ -427,7 +427,7 @@ What the fields do to the voice:
                      Makefile
 
     NAR-086  The debug log, ours, changes nothing that a program sees: with
-             it on (BackToSay-Debug, ENV:BackToSay/Debug) the answers of
+             it on (the preferences, ENV:BackToSay/Debug) the answers of
              narrator.device and Translate(), the sound and the times of
              the replies are the same as with it off. Its lines wait in
              memory and are written only when the worker would wait anyway;

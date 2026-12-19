@@ -9,7 +9,6 @@
 # Usage: make_icons.py DIR   writes DIR/BackToSay.info (the drawer),
 #                            DIR/BackToSay/Install-BackToSay.info,
 #                            DIR/BackToSay/Files/Utilities/Say.info and
-#                            DIR/BackToSay/Files/Tools/BackToSay-Debug.info
 #                            DIR/BackToSay/Files/Prefs/BackToSay.info
 #
 # The installer's icon is Install-template.info, the one of the owner's
@@ -153,13 +152,6 @@ def main():
     say = os.path.join(top, "BackToSay", "Files", "Utilities", "Say.info")
     with open(say, "wb") as f:
         f.write(icon(WBTOOL, stack=8192))
-    # the defaults of src/core/debug_log.h; TEXT off until the brackets go
-    debug = os.path.join(top, "BackToSay", "Files", "Tools",
-                         "BackToSay-Debug.info")
-    with open(debug, "wb") as f:
-        f.write(icon(WBTOOL, tooltypes=("FILE=RAM:BackToSay.log",
-                                        "SIZE=262144", "(TEXT)"),
-                     stack=8192))
     # MUI wants a larger stack than a command
     prefs = os.path.join(top, "BackToSay", "Files", "Prefs", "BackToSay.info")
     with open(prefs, "wb") as f:

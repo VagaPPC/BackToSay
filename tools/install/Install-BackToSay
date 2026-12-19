@@ -177,13 +177,9 @@
     (choices "Say.info")
     (nogauge))
 )
-(copyfiles
-  (prompt "Installing BackToSay-Debug")
-  (help @copyfiles-help)
-  (source (tackon #files "Tools"))
-  (dest "SYS:Tools")
-  (all)
-  (nogauge))
+; BackToSay-Debug of the first trials: the preferences turn the log on now
+(delete "SYS:Tools/BackToSay-Debug" (optional "force"))
+(delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
 (copyfiles
   (prompt "Installing the BackToSay preferences")
   (help @copyfiles-help)

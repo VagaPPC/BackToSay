@@ -74,7 +74,7 @@ struct bts_base {
     /* The debug log: log_on is set by the worker. The notes are protected
      * by Forbid(); the worker takes them. */
     volatile int log_on;
-    volatile int reload; /* BackToSay or BackToSay-Debug wrote new settings */
+    volatile int reload; /* the preferences wrote new settings */
     struct bts_note notes[BTS_NOTES];
     UWORD note_in, note_out;
     ULONG notes_lost;

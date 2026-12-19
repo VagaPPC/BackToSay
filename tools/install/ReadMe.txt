@@ -22,7 +22,7 @@ Install
 Double-click Install-BackToSay. It copies:
   DEVS:narrator.device, LIBS:translator.library, LIBS:backtosay.library
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
-  data), SYS:Utilities/Say, SYS:Tools/BackToSay-Debug, SYS:Prefs/BackToSay
+  data), SYS:Utilities/Say, SYS:Prefs/BackToSay
   and its translations in LOCALE:Catalogs/.
 The first time, the original narrator.device, translator.library and Say
 are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
@@ -88,18 +88,21 @@ his .accent files are not needed.
 
 Debug log
 ---------
-When something goes wrong, double-click SYS:Tools/BackToSay-Debug: the
-debug log goes on, and BackToSay writes what happens (versions, every
-request of the programs, errors, holes in the sound) to RAM:BackToSay.log.
-Do what went wrong once more, then send that file. Double-click again to
-turn it off; a restart turns it off too. Its icon has three tooltypes:
-  FILE=RAM:BackToSay.log  where it is written (RAM: is lost at a restart:
-                          to catch a freeze, write it to a disk)
-  SIZE=262144             then it becomes BackToSay.log.old and starts again
-  (TEXT)                  remove the brackets to log the spoken texts too;
-                          without it the log has their length only, as they
-                          may be private
-From the Shell: BackToSay-Debug [ON|OFF] [FILE=name] [SIZE=bytes] [TEXT].
+When something goes wrong, open SYS:Prefs/BackToSay and turn on "Write
+the debug log", then Use: BackToSay writes what happens (versions, every
+request of the programs, errors, holes in the sound) to RAM:BackToSay.log,
+or to the file you name there (RAM: is lost at a restart: to catch a
+freeze, write it to a disk). Do what went wrong once more, then send that
+file. "Also the spoken texts" puts the texts in it too; without it the log
+has their length only, as they may be private. Turn it off the same way;
+a restart turns it off too.
+Without MUI, from the Shell:
+  MakeDir ENV:BackToSay
+  Echo >ENV:BackToSay/Debug "FILE=RAM:BackToSay.log TEXT"
+turns it on (leave out TEXT to keep the texts out; SIZE=bytes, 262144 by
+default, is when the file becomes BackToSay.log.old and starts again), and
+  Delete ENV:BackToSay/Debug
+turns it off.
 
 Known limits of this beta
 -------------------------

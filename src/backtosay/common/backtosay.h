@@ -34,7 +34,7 @@
 /* A line for the debug log, from Say: A0 the line, D0 1 if it holds a text
  * of the user, written only with TEXT. Nothing when the log is off. */
 #define BTS_LVO_LOG (-54)
-/* The preferences program or BackToSay-Debug has written new settings: the
+/* The preferences program has written new settings: the
  * worker reads them before the next sentence, not a second later. */
 #define BTS_LVO_RELOAD (-60)
 /* D0 a language of languages.h: 1 if it is installed (English always), for

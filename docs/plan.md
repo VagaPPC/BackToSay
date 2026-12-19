@@ -117,6 +117,8 @@ in ENV:BackToSay/ (ENVARC: copy).
       click (ENV:BackToSay/ only: off again after a restart; off by
       default); its tooltypes say the file (default RAM:BackToSay.log) and whether
       the spoken texts go in it (TEXT, off by default, they are private).
+      Since 2026-12-19 the preferences turn it on (the owner's decision):
+      BackToSay-Debug is gone; without MUI, ENV:BackToSay/Debug by hand.
       narrator.device, translator.library, backtosay.library and Say follow
       it. In the log: versions, CPU, FPU, OS, AHI, free memory; every open,
       close and request with its fields and answer; every error with its

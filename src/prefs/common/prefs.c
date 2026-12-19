@@ -13,8 +13,8 @@
 
 /* SYS:Prefs/BackToSay: the preferences of BackToSay, in MUI with only what
  * Zune has too. They are a text file (src/core/prefs.h) that the worker of
- * backtosay.library reads again between sentences; the debug log is the
- * file of BackToSay-Debug (src/core/debug_log.h), always in ENV: only.
+ * backtosay.library reads again between sentences; the debug log is
+ * ENV:BackToSay/Debug (src/core/debug_log.h), always in ENV: only.
  * Test writes ENV: as Use does and Cancel puts back what was there. Without
  * MUI the program says where the file is. */
 #include <devices/narrator.h>
@@ -357,7 +357,7 @@ static void store_log(void)
         return;
     }
     if (read_file(BTS_LOG_VAR, text, sizeof(text)))
-        bts_log_parse(text, &s); /* keeps the SIZE of BackToSay-Debug */
+        bts_log_parse(text, &s); /* keeps a SIZE written by hand */
     else
         bts_log_parse("", &s);
     if (file != NULL && file[0] != 0 && strlen(file) < sizeof(s.file))
