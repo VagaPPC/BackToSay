@@ -22,6 +22,7 @@
 #include "../../core/charsets.h"
 #include "../../core/languages.h"
 #include "say.h"
+#include "speech.h"
 
 #define ROOM 512    /* for the phonemes, as the original (SAY-008) */
 #define PIECE 512   /* text of a file spoken at once, at most (SAY-005) */
@@ -124,80 +125,18 @@ static void finish(int i)
     }
 }
 
-/* Devitt's functions, in our translator.library (TRN-020, TRN-021). */
-static LONG translate_as(CONST_STRPTR in, LONG length, STRPTR out, LONG room,
-                         CONST_STRPTR accent)
-{
-    register struct Library *a6 __asm("a6") = TranslatorBase;
-    register CONST_STRPTR a0 __asm("a0") = in;
-    register LONG d0 __asm("d0") = length;
-    register STRPTR a1 __asm("a1") = out;
-    register LONG d1 __asm("d1") = room;
-    register CONST_STRPTR a2 __asm("a2") = accent;
-
-    __asm volatile("jsr -36(%%a6)" : "+r"(d0), "+a"(a0), "+a"(a1), "+r"(d1),
-                   "+a"(a2) : "a"(a6) : "cc", "memory");
-    return d0;
-}
-
-static LONG load_accent(CONST_STRPTR accent)
-{
-    register struct Library *a6 __asm("a6") = TranslatorBase;
-    register CONST_STRPTR a0 __asm("a0") = accent;
-    register LONG d0 __asm("d0") = 0;
-
-    __asm volatile("jsr -42(%%a6)" : "+r"(d0), "+a"(a0) : "a"(a6)
-                   : "d1", "a1", "cc", "memory");
-    return d0;
-}
-
-/* The name of a language as Devitt's accent files have it (italiano,
- * deutsch...), which his library and ours both know. */
-static CONST_STRPTR accent_of(int chosen)
-{
-    static char name[24];
-    const char *n = bts_languages[chosen].names;
-    int i;
-
-    for (i = 0; n[i] && n[i] != '|' && i < (int)sizeof(name) - 1; i++)
-        name[i] = n[i];
-    name[i] = 0;
-    return (CONST_STRPTR)name;
-}
-
 static LONG translate(CONST_STRPTR in, LONG length, STRPTR out, LONG room)
 {
-    if (language >= 0)
-        return translate_as(in, length, out, room, accent_of(language));
-    return Translate((STRPTR)in, length, out, room);
+    return bts_speech_translate(TranslatorBase, language, in, length, out,
+                                room);
 }
 
 /* SAY-014: the text in the 8-bit set of its language, if it is written in
  * another one; the same text if not. */
 static const char *in_charset(const char *text, LONG *length)
 {
-    int from = charset, to;
-
-    if (from < 0)
-        from = bts_utf8_likely(text, *length) ? BTS_CHARSET_UTF8 : -1;
-    if (from < 0)
-        return text;
-    to = language >= 0 ? bts_charset_of_language(language)
-                       : bts_charset_best(from, text, *length);
-    if (from == to)
-        return text;
-    if (converted_room < 2 * *length + 1) {
-        FreeVec(converted);
-        converted_room = 2 * *length + 1;
-        converted = AllocVec(converted_room, MEMF_ANY);
-        if (converted == NULL) {
-            converted_room = 0;
-            return text;
-        }
-    }
-    *length = bts_charset_convert(from, text, *length, to, converted,
-                                  converted_room);
-    return converted;
+    return bts_speech_charset(charset, language, text, length, &converted,
+                              &converted_room);
 }
 
 /* SAY-008, SAY-009: the whole text, in as many writes as its phonemes need;
@@ -390,7 +329,7 @@ static void choose_language(int chosen, const char *name)
         warn("this translator.library has no languages: ", name);
         return;
     }
-    if (!load_accent(accent_of(chosen))) {
+    if (!bts_speech_installed(TranslatorBase, chosen)) {
         warn("this language is not installed, so English: ", name);
         chosen = BTS_ENGLISH;
     }

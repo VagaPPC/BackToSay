@@ -1,0 +1,275 @@
+==~ Open SPEAK:, [hello world]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  wrote 11 0
+  translate length 11 room 2040 [hello world] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO WORLD]
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [hel] + [lo world\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  wrote 3 0
+  translate length 11 room 2040 [hello world] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO WORLD]
+  wrote 9 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [Hi. How are you? Fine! End\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 3 room 2040 [Hi.] -> 0
+  write length 3 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HI.]
+  translate length 12 room 2040 [How are you?] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HOW ARE YOU?]
+  translate length 5 room 2040 [Fine!] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [FINE!]
+  translate length 3 room 2040 [End] -> 0
+  write length 3 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [END]
+  wrote 27 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words wo]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 1019 room 2040 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words] -> 0
+  write length 1019 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS]
+  wrote 2000 0
+  translate length 980 room 2040 [words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words words wo] -> 0
+  write length 980 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WORDS WO]
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [Perch\xe9 no? \xe4\xf6\xfc\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 10 room 2040 [Perch\xe9 no?] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xe9 NO?]
+  translate length 3 room 2040 [\xe4\xf6\xfc] -> 0
+  write length 3 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\xe4\xf6\xfc]
+  wrote 15 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:OPT/F/S200, [hello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 200 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 6 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt, [hello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 6 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/, [hello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 6 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [opt/f\x0ahello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 12 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [hello opt/f there\x0aopt/s200\x0aagain\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 17 room 2040 [hello opt/f there] -> 0
+  write length 17 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO OPT/F THERE]
+  translate length 5 room 2040 [again] -> 0
+  write length 5 rate 200 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [AGAIN]
+  wrote 33 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [OPT/F\x0ahello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 12 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [op] + [t/f\x0ahello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  wrote 2 0
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 10 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/a1, [/HEH4LOW.\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  write length 9 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [/HEH4LOW.]
+  wrote 10 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/d1, [one. two\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 4 room 2040 [one.] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ONE.]
+  translate length 3 room 2040 [two] -> 0
+  write length 3 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [TWO]
+  wrote 9 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [opt/a1\x0a/HEH4LOW.\x0aopt/a0\x0ahello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  write length 9 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [/HEH4LOW.]
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 30 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/lit, [ciao\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 4 room 2040 [ciao] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO]
+  wrote 5 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/lit, [ciao\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  loadaccent italiano -> 1
+  as italiano:  translate length 4 room 2040 [ciao] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO]
+  wrote 5 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/litaliano/f, [ciao\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  loadaccent italiano -> 1
+  as italiano:  translate length 4 room 2040 [ciao] -> 0
+  write length 4 rate 150 pitch 110 mode 0 sex 1 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [CIAO]
+  wrote 5 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/lpl, [dzie\xf1 dobry\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  loadaccent polski -> 0
+  as english:  translate length 11 room 2040 [dzie\xf1 dobry] -> 0
+  write length 11 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [DZIE\xf1 DOBRY]
+  wrote 12 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [hello\x0aopt/lde\x0ahallo\x0aopt/l\x0ahello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  loadaccent deutsch -> 1
+  as deutsch:  translate length 5 room 2040 [hallo] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HALLO]
+  translate length 5 room 2040 [hello] -> 0
+  write length 5 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO]
+  wrote 32 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [Perch\xc3\xa9 no? \xe2\x80\x9cCitt\xc3\xa0\xe2\x80\x9d\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 10 room 2040 [Perch\xe9 no?] -> 0
+  write length 10 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [PERCH\xe9 NO?]
+  translate length 7 room 2040 ["Citt\xe0"] -> 0
+  write length 7 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 ["CITT\xe0"]
+  wrote 25 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/lel, [\xce\xba\xce\xb1\xce\xb9\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  loadaccent greek -> 1
+  as greek:  translate length 3 room 2040 [\xea\xe1\xe9] -> 0
+  write length 3 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\xea\xe1\xe9]
+  wrote 7 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [<]
+  startup -1 0
+  open 0 209
+==~ Open SPEAK:, [+]
+  startup -1 0
+  open 0 209

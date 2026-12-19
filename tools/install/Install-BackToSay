@@ -2,8 +2,8 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ;
 ; Install-BackToSay: the minimal installer of the beta, for the Commodore
-; Installer 43. It puts our narrator.device, translator.library and Say in
-; the places of the originals, keeps the originals the first time, and can
+; Installer 43. It puts our narrator.device, translator.library, Say and
+; speak-handler in the places of the originals, keeps the originals the first time, and can
 ; put them back. Made into the archive by "make dist", which writes the
 ; version below.
 
@@ -86,6 +86,15 @@
     (set #dest "DEVS:") (P_restore "Devs" "narrator.device")
     (set #dest "LIBS:") (P_restore "Libs" "translator.library")
     (set #dest "SYS:Utilities") (P_restore "Utilities" "Say")
+    ; SPEAK: is ours unless there was one before
+    (if (>= (/ (getversion "L:speak-handler") 65536) 45)
+      (delete "L:speak-handler" (optional "force"))
+    )
+    (if (= (exists (tackon #backup "DOSDrivers/SPEAK")) 0)
+      (delete "DEVS:DOSDrivers/SPEAK" (optional "force"))
+    )
+    (set #dest "L:") (P_restore "L" "speak-handler")
+    (set #dest "DEVS:DOSDrivers") (P_restore "DOSDrivers" "SPEAK")
     (if (exists #backup)
       (run (cat "Delete \"" #backup "\" ALL QUIET FORCE >NIL:"))
     )
@@ -119,6 +128,17 @@
 (P_keep "Devs" "DEVS:" "narrator.device")
 (P_keep "Libs" "LIBS:" "translator.library")
 (P_keep "Utilities" "SYS:Utilities" "Say")
+(P_keep "L" "L:" "speak-handler")
+; a mount file has no version: kept if it is there and no copy is kept yet
+(if (AND (exists "DEVS:DOSDrivers/SPEAK")
+         (AND (= (exists (tackon #backup "DOSDrivers/SPEAK")) 0)
+              (< (/ (getversion "L:speak-handler") 65536) 45)))
+  (
+    (makedir (tackon #backup "DOSDrivers") (infos))
+    (copyfiles (source "DEVS:DOSDrivers") (dest (tackon #backup "DOSDrivers"))
+               (choices "SPEAK") (nogauge))
+  )
+)
 (complete 20)
 
 ; Every beta is version 45.0, the build number is only in the text, and
@@ -177,6 +197,21 @@
     (choices "Say.info")
     (nogauge))
 )
+(P_drop "L:speak-handler")
+(copylib
+  (prompt "Installing speak-handler, for SPEAK:")
+  (help @copylib-help)
+  (source (tackon #files "L/speak-handler"))
+  (dest "L:"))
+(copyfiles
+  (prompt "Installing the mount file of SPEAK:")
+  (help @copyfiles-help)
+  (source (tackon #files "DOSDrivers"))
+  (dest "DEVS:DOSDrivers")
+  (choices "SPEAK")
+  (nogauge))
+; at once, without a restart, unless a SPEAK: is mounted already
+(run "Mount >NIL: SPEAK: FROM DEVS:DOSDrivers/SPEAK")
 ; BackToSay-Debug of the first trials: the preferences turn the log on now
 (delete "SYS:Tools/BackToSay-Debug" (optional "force"))
 (delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))

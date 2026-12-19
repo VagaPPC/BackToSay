@@ -951,7 +951,109 @@ speaks them as text.
              Test:   say_oracle.c, the questions with CHARSET= and the files
                      utf8.txt, latin1.txt; tests/host/test_detect.c
 
-SPEAK: opt/ options including o0/o1, a0/a1, d0/d1, new l<code> (opt/lit).
+SPEAK: was asked the questions of tests/compat/speak_oracle.c: speak-handler
+37.4 runs in vamos with the fakes of fake_speech.h, and the program sends the
+packets that dos.library sends, starting one handler for each Open. Its
+answers are in tests/compat/expected/speak-37.4.txt; ours where they differ on
+purpose ("==~") in speak-ours.txt. Test of every rule: make test-vamos-device
+(build/vamos/speak.ok), tests/host/test_speak.c, and make oracle [local].
+
+    SPK-001  Each Open of SPEAK: starts its own handler; the mount file keeps
+             no task. 37.4 opens translator.library (any version) and
+             narrator.device unit 0 before it answers the startup packet;
+             ours opens them when the Open comes, after: dos.library keeps
+             its list of devices locked until the startup is answered, and
+             our narrator.device starts a worker that reads LIBS: and ENV:
+             (on the Vampire, AmigaOS 3.1/3.9, the whole system stopped).
+             The order of those lines is the only difference in the answers
+             of speak_oracle.c. The name opened gives the options: after the first ":",
+             "opt" in any case, then the end or "/", then the options;
+             another name (SPEAK:hello) has none. Every option starts from
+             the factory values of narrator.device. The file handle is
+             interactive (fh_Port -1), as in 37.4.
+             Source: oracle 37.4
+             Test:   speak_oracle.c, "SPEAK:hello", "SPEAK:opt/f"
+
+    SPK-002  The options are letters, "/" between them or not: m male, f
+             female, r robot, n natural, sNNN rate (40 to 400), pNNN pitch
+             (65 to 320); a number out of range, or a letter of no option,
+             changes nothing ("opt/fr" is f and r). Unlike 37.4, capitals
+             count for every option (37.4 takes F but not S200), and "opt"
+             alone changes nothing (37.4 gives a female voice).
+             Source: oracle 37.4; our decision for the capitals and "opt"
+             Test:   speak_oracle.c, the questions with opt/
+
+    SPK-003  The voice is the voice of narrator.device: the request keeps
+             its factory volume, sample rate and mouths, old size (88
+             bytes), unit 0, flags 0, as in 37.4.
+             Source: oracle 37.4
+             Test:   speak_oracle.c, every write
+
+    SPK-004  Every Write is answered with its length, after what it
+             completes has been spoken; Close after the rest. Reading, or
+             opening to update, fails with ERROR_ACTION_NOT_KNOWN and the
+             handler ends; so does any other packet before the Open (a
+             Lock), since nothing would end that handler; after the Open,
+             other packets fail and the file stays open.
+             Source: oracle 37.4
+             Test:   speak_oracle.c, "[<]", "[+]"
+
+    SPK-005  Text is spoken a sentence at a time: up to ".", "!" or "?"
+             followed by a blank, the punctuation kept; also up to the end
+             of a Write that ends a line, up to Close, or, for a sentence of
+             more than 1024 bytes, up to its last word that fits. 37.4
+             speaks each Write by itself, so that text written in pieces
+             is cut inside words, drops the last character of each Write and
+             one character every 510, and drops ".", "!"; ours does not.
+             Source: our decision, 2026-12-19
+             Test:   speak_oracle.c, "[hel] + [lo world]", "Hi. How are
+                     you?"; test_speak.c
+
+    SPK-006  d0 (the default): a line feed or a carriage return inside a
+             sentence is a space; d1: it ends the sentence.
+             Source: oracle 37.4; readme of Fritsch's speak-handler 39.1
+             Test:   speak_oracle.c, "opt/d1", "opt/d0"
+
+    SPK-007  o1: a line of the text that starts with "opt/", in any case,
+             sets the options of SPK-002, SPK-008, SPK-009 for what comes
+             after it, up to a blank; the whole line is not spoken. o0, the
+             default: the line is text. 37.4 looks only at the start of a
+             Write and drops all of it; ours looks at every line, as the
+             readme of Fritsch's handler says.
+             Source: our decision, 2026-12-19 (readme of Fritsch's 39.1)
+             Test:   speak_oracle.c, the questions with opt/o1
+
+    SPK-008  a1: the text is phonemes, given to narrator.device without
+             translator.library; a0, the default: it is text.
+             Source: oracle 37.4
+             Test:   speak_oracle.c, "opt/a1"
+
+    SPK-009  l<name>, ours: the language of the text, a name of TRN-017 (lit,
+             litaliano, ldeutsch), spoken with TranslateAs() if
+             LoadAccent() says it is installed, in English if it is not; "l"
+             alone goes back to Translate(), which recognises the language
+             (TRN-022). With a translator.library older than 42, Translate().
+             Source: our decision (plan, "SPEAK:")
+             Test:   speak_oracle.c, "opt/lit", "opt/lpl"
+
+    SPK-010  A handler that cannot open narrator.device or
+             translator.library answers the Open with ERROR_OBJECT_NOT_FOUND
+             and ends.
+             Source: our decision
+             Test:   none yet (vamos always has both)
+
+    SPK-011  Letters above 127 are spoken: a text that holds UTF-8
+             sequences of more than one byte is turned into the 8-bit set
+             of its language, as Say does (SAY-014); 37.4 makes them spaces.
+             Source: our decision, 2026-12-19
+             Test:   speak_oracle.c, "Perch\xe9", the UTF-8 question
+
+    SPK-012  Several Opens may speak at the same time: each handler keeps
+             all it needs for itself, and narrator.device puts their
+             requests in turn.
+             Source: our decision
+             Test:   by reading (src/speak/common/handler.c has no globals
+                     but SysBase)
 
 ## 10. Unit 1 and new functions
 

@@ -22,10 +22,10 @@ Install
 Double-click Install-BackToSay. It copies:
   DEVS:narrator.device, LIBS:translator.library, LIBS:backtosay.library
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
-  data), SYS:Utilities/Say, SYS:Prefs/BackToSay
-  and its translations in LOCALE:Catalogs/.
-The first time, the original narrator.device, translator.library and Say
-are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
+  data), SYS:Utilities/Say, L:speak-handler and DEVS:DOSDrivers/SPEAK,
+  SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/.
+The first time, the original narrator.device, translator.library, Say and
+SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
 installation.
 
 Uninstall
@@ -40,7 +40,25 @@ The options of the original: -m male, -f female, -r robot, -n natural,
 -s40 to -s400 speed, -p65 to -p320 pitch (number right after the letter),
 -x a file to read. With no text it reads a pipe or a redirected file
 (Say <file); from Workbench it opens a window where each line typed is
-spoken. Ctrl-C stops it.
+spoken. Ctrl-C stops it. Besides those, Say takes:
+  LANG=italiano      the language of the text after it (it, fr, deutsch...)
+  VOICE=it-female    a voice of the preferences: its language and sex
+  CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
+                     a text in UTF-8 is recognised by itself
+A language that is not installed is spoken in English, with return code 5.
+
+SPEAK:
+------
+What is written to SPEAK: is spoken, a sentence at a time:
+  Echo >SPEAK: "Hello"        Type ReadMe.txt TO SPEAK:
+Options go in the name, after opt/: SPEAK:opt/f/s160/p100
+  m f r n     male, female, robot, natural
+  s40..s400   speed;  p65..p320  pitch
+  lit         the language of the text (lit, ldeutsch, lfr...);
+              without it the language of the voice, or the one recognised
+  d1          a line feed ends a sentence (d0, the default: it is a space)
+  o1          a line that starts with opt/ changes the options
+  a1          the text is phonemes
 
 Preferences
 -----------
@@ -62,15 +80,6 @@ The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as VOICE=it-female, RATE.it-female=170,
 PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON: without MUI it
 can be changed with any editor. The effect is shown, but not yet in use.
-
-Say
----
-Besides the options of the original (-m -f -r -n -s -p -x), Say takes:
-  LANG=italiano      the language of the text after it (it, fr, deutsch...)
-  VOICE=it-female    a voice of the preferences: its language and sex
-  CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
-                     a text in UTF-8 is recognised by itself
-A language that is not installed is spoken in English, with return code 5.
 
 Languages
 ---------

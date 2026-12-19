@@ -183,7 +183,14 @@ in ENV:BackToSay/ (ENVARC: copy).
       UTF-8 sequences of more than one byte, unless CHARSET= says
       otherwise; the Cyrillic table comes with Russian, after 1.0. Done
       2026-12-19 (SAY-012 to SAY-014, TRN-022, U1-009, U1-010);
-   5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit;
+   5. SPEAK:, one mount, Fritsch options o, a, d, language with opt/lit.
+      Decided 2026-12-19, after the answers of speak-handler 37.4
+      (tests/compat/speak_oracle.c): whole sentences, spoken when they are
+      complete or at Close, which reply when they have been spoken; the
+      bugs of 37.4 are not copied (last character of each Write, one
+      character in 510, letters above 127, "opt" alone female); options
+      in the text (o1) at the start of each line, as Fritsch's readme says;
+      opt/l<language> with the names of LANG=, and UTF-8 recognised;
    6. effects: Robot first, then the others, measured, with the warning on
       slow CPUs;
    8. Say from Workbench: MUI window with status, phonemes, mouth, DEMO;

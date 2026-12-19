@@ -1,0 +1,7 @@
+/* BackToSay: SPEAK:, what is written to it is spoken. Options in the
+ * name: SPEAK:opt/f/s160/lit (see the ReadMe). Each Open starts its own
+ * handler, so there is no task here. */
+Handler   = L:speak-handler
+StackSize = 8192
+Priority  = 5
+GlobVec   = -1

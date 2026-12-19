@@ -286,7 +286,10 @@ $(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator
 $(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c src/core/accents.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
-$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/say/common/*.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+$(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/say/common/speech.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/say/common/*.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
+# speak-handler: SPEAK:, no C library (src/speak/common/handler.c).
+$(B)/os3/speak-handler: src/speak/os3/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/charsets.c src/libc/common/string.c $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/speak_stream.h src/core/languages.h src/core/accents.h src/core/charsets.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # BTSCheck: for the installer, what the processor has.
 $(B)/os3/BTSCheck: src/installer/os3/check.c src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
@@ -307,7 +310,7 @@ $(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) too
 PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
 $(B)/os3/BackToSay: src/prefs/common/prefs.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/debug_log.c $(wildcard src/core/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
-MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
+MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/speak-handler $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
@@ -462,6 +465,17 @@ $(B)/vamos/say.ok: $(O)/say_oracle $(B)/os3/Say tests/compat/expected/say-37.4.t
 	diff -u <($(SAY_SAME) tests/compat/expected/say-37.4.txt) <($(SAY_NORM) $(@:.ok=.out) | $(SAY_SAME))
 	diff -u tests/compat/expected/say-ours.txt <($(SAY_NORM) $(@:.ok=.out) | $(SAY_OURS))
 	touch $@
+# Our speak-handler, with the same fakes (speak_oracle.c): the answers of
+# 37.4, and ours where they differ on purpose. Ours opens the library and
+# the device after the startup, 37.4 before (SPK-001): those lines are
+# compared without their place.
+SPK_ORDER := grep -vE '^  open (translator.library version 0|narrator.device unit 0 flags 0)$$'
+
+$(B)/vamos/speak.ok: $(O)/speak_oracle $(B)/os3/speak-handler tests/compat/expected/speak-37.4.txt tests/compat/expected/speak-ours.txt | need-vamos
+	timeout 300 $(VAMOS_TASKS) -V org:$(B)/os3 -- $< org:speak-handler < /dev/null > $(@:.ok=.out) 2> $(@:.ok=.log) || { tail -n 5 $(@:.ok=.log); exit 1; }
+	diff -u <($(SAY_SAME) tests/compat/expected/speak-37.4.txt | $(SPK_ORDER)) <($(SAY_SAME) $(@:.ok=.out) | $(SPK_ORDER))
+	diff -u tests/compat/expected/speak-ours.txt <($(SAY_OURS) $(@:.ok=.out))
+	touch $@
 # The debug log (src/core/debug_log.h): ENV:BackToSay/Debug turns it on, as
 # the preferences write it, the tests of our narrator.device pass the same
 # with it on, and the texts are in it only with TEXT.
@@ -523,8 +537,8 @@ $(B)/vamos/languages.ok: $(O)/test_text $(O)/test_accents $(B)/os3/narrator.devi
 	grep -qF 'so in English' $(LANGDIR)/out/nopl.log
 	@cat $(LANGDIR)/all.out
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/languages.ok
-	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4)"
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/speak.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/languages.ok
+	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4, $$(grep -c '^== ' $(B)/vamos/speak.out) to SPEAK: as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
 	@echo "test-vamos: passed ($(words $(TEXTS)) texts in $(words $(LANGS)) languages, $(words $(VARIANTS)) variants)"
@@ -638,6 +652,9 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
 	cp -r $(BE)/Languages $(DIST)/BackToSay/Files/Libs/BackToSay/
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
+	mkdir -p $(DIST)/BackToSay/Files/L $(DIST)/BackToSay/Files/DOSDrivers
+	cp $(B)/os3/speak-handler $(DIST)/BackToSay/Files/L/
+	cp tools/install/SPEAK $(DIST)/BackToSay/Files/DOSDrivers/
 	mkdir -p $(DIST)/BackToSay/Files/Prefs
 	cp $(B)/os3/BackToSay $(DIST)/BackToSay/Files/Prefs/
 	cp -r $(B)/prefs/Catalogs $(DIST)/BackToSay/Files/
