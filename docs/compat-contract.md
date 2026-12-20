@@ -1025,7 +1025,10 @@ speaks them as text.
              return codes of the Shell do not change. The window runs at
              priority 1: above the worker when it is ahead (0), below it
              when it is behind (10), so that the mouth follows the voice and
-             the voice never waits for the window.
+             the voice never waits for the window. The menu has Guide (since
+             2026-12-20), which opens the manual of the package,
+             HELP:<language>/BackToSay.guide, in MultiView; the preferences
+             have it too.
              Source: our decision, 2026-12-19 (plan step 8)
              Test:   none automatic (vamos has no MUI): tried on the Vampire,
                      where the mouth follows the voice; in Amiberry it may

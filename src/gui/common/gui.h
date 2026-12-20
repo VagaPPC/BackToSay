@@ -63,6 +63,11 @@ void gui_sample(int voice, char *to, int room);
  * and kept in app. */
 void gui_about(Object *app, Object *parent);
 
+/* Opens the manual, HELP:<language>/BackToSay.guide (or LOCALE:Help/), in
+ * MultiView without waiting: the first language of the Locale preferences
+ * that has it, else English; a requester over parent if there is none. */
+void gui_guide(Object *app, Object *parent);
+
 /* After the application is disposed of: frees the class of the ball. */
 void gui_end(void);
 

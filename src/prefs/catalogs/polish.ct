@@ -346,3 +346,9 @@ Głosu
 MSG_SAY_NO_COMMAND
 Bez polecenia
 ;
+MSG_MENU_GUIDE
+Podręcznik...
+;
+MSG_NO_GUIDE
+Podręcznik nie jest zainstalowany:\n%s
+;

@@ -28,7 +28,9 @@ see COPYING.MUI).
   `make timing` (`TIMING` in `local.mk`)
 - `make V=1` shows every command. Paths of this computer (`ESPEAK_SRC`,
   `JOBS`) go in `local.mk`, ignored by git.
-- Still to come: `make dist` (release archive, Linux only)
+- The manual, docs/guide/<language>.md made into AmigaGuide in
+  `build/guide`: `make guides` (also part of `make check`)
+- Release archive, Linux only: `make dist` (`DIRTY=1` for a trial)
 
 Compiler versions (read from the binaries on 2026-12-17; after an SDK update run
 `$(M68K_CC) --version`, `$(OS4_CC) --version` and `$(MOS_CC) --version` again

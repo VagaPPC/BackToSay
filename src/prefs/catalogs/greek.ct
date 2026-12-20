@@ -347,3 +347,9 @@ MSG_SAY_OWN_EFFECT
 MSG_SAY_NO_COMMAND
 Καμία εντολή
 ;
+MSG_MENU_GUIDE
+Οδηγός...
+;
+MSG_NO_GUIDE
+Το εγχειρίδιο δεν είναι εγκατεστημένο:\n%s
+;

@@ -25,7 +25,9 @@ Double-click Install-BackToSay. It copies:
   DEVS:narrator.device, LIBS:translator.library, LIBS:backtosay.library
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
   data), SYS:Utilities/Say, L:speak-handler and DEVS:DOSDrivers/SPEAK,
-  SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/.
+  SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/, and the
+  manual in HELP:english/ and HELP:italiano/ (menu Guide of Say and of the
+  preferences).
 It asks which languages to install: English always, the language of the
 Locale preferences ticked, and also those of an earlier installation. Start it again to add or remove languages.
 The first time, the original narrator.device, translator.library, Say and
@@ -68,7 +70,8 @@ written by hand, or with an empty text, come before the text; typing in the
 text again makes Speak say the text. With "The text is
 phonemes" on, the text field itself is spoken as phonemes, to try them.
 A text file dropped on the window is read; Say can also be the default tool
-of text icons. The menu has the About window of BackToSay.
+of text icons. The menu has the manual (Guide) and the About window of
+BackToSay.
 In an emulator such as Amiberry the mouth may move behind the voice: the
 emulator cannot always give the window the time it needs. On a real Amiga
 it follows the voice.

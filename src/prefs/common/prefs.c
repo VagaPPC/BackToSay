@@ -69,7 +69,7 @@ struct Library *MUIMasterBase;
 #define SAVED_DIR "ENVARC:BackToSay"
 #define TEST_ROOM 400
 
-enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_ABOUT,
+enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_GUIDE, ID_ABOUT,
        ID_ABOUT_MUI, ID_DEFAULTS, ID_LAST_SAVED, ID_RESTORE, ID_QUIT,
        ID_VOICE, ID_APPLY };
 
@@ -373,6 +373,7 @@ static const char *effects[BTS_EFFECTS + 1];
 static const char *const units[] = { "0", "1", "2", "3", NULL };
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
+    { NM_ITEM, NULL, 0, 0, 0, (APTR)ID_GUIDE },
     { NM_ITEM, NULL, (STRPTR)"?", 0, 0, (APTR)ID_ABOUT },
     { NM_ITEM, NULL, 0, 0, 0, (APTR)ID_ABOUT_MUI },
     { NM_ITEM, NM_BARLABEL, 0, 0, 0, 0 },
@@ -387,7 +388,8 @@ static struct NewMenu menu[] = {
 static Object *make_app(void)
 {
     static const long menu_text[] = {
-        MSG_MENU_PROJECT, MSG_MENU_ABOUT, MSG_MENU_ABOUT_MUI, 0,
+        MSG_MENU_PROJECT, MSG_MENU_GUIDE, MSG_MENU_ABOUT, MSG_MENU_ABOUT_MUI,
+        0,
         MSG_MENU_QUIT, MSG_MENU_EDIT, MSG_MENU_DEFAULTS, MSG_MENU_LAST_SAVED,
         MSG_MENU_RESTORE };
     static const long effect_text[BTS_EFFECTS] = {
@@ -572,6 +574,9 @@ static void run(void)
             break;
         case ID_VOICE:
             voice_changed();
+            break;
+        case ID_GUIDE:
+            gui_guide(app, window);
             break;
         case ID_ABOUT:
             gui_about(app, window);

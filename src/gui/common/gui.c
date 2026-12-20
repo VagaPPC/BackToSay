@@ -11,6 +11,7 @@
  */
 
 #include <dos/dos.h>
+#include <dos/dostags.h>
 #include <graphics/gfxbase.h>
 #include <intuition/intuition.h>
 #include <libraries/iffparse.h>
@@ -437,6 +438,71 @@ static void make_about(Object *app)
     if (thanks_button != NULL && thanks_window != NULL)
         DoMethod(thanks_button, MUIM_Notify, MUIA_Pressed, FALSE,
                  (IPTR)thanks_window, 3, MUIM_Set, MUIA_Window_Open, TRUE);
+}
+
+/* Whether a file is there, with no "insert volume" requester when HELP:
+ * is not assigned. */
+static int file_exists(const char *name)
+{
+    struct Process *me = (struct Process *)FindTask(NULL);
+    APTR window = me->pr_WindowPtr;
+    BPTR lock;
+
+    me->pr_WindowPtr = (APTR)-1;
+    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    me->pr_WindowPtr = window;
+    if (lock == 0)
+        return 0;
+    UnLock(lock);
+    return 1;
+}
+
+void gui_guide(Object *app, Object *parent)
+{
+    char name[96], command[128];
+    struct Locale *locale = LocaleBase != NULL ? OpenLocale(NULL) : NULL;
+    struct TagItem tags[] = {
+        { SYS_Input, 0 },
+        { SYS_Output, 0 },
+        { SYS_Asynch, TRUE },
+        { TAG_DONE, 0 }
+    };
+    /* HELP: is LOCALE:Help on a standard system; the installer uses
+     * LOCALE:Help when HELP: is not assigned */
+    static const char *const places[] = { "HELP:", "LOCALE:Help/" };
+    int i, at, found = 0;
+
+    /* the drawers have the names of the Locale languages, as those of
+     * LOCALE:Catalogs */
+    for (at = 0; at < 2 && !found; at++) {
+        for (i = 0; locale != NULL && i < 10 && !found; i++)
+            if (locale->loc_PrefLanguages[i] != NULL) {
+                snprintf(name, sizeof(name), "%s%s/BackToSay.guide",
+                         places[at],
+                         (const char *)locale->loc_PrefLanguages[i]);
+                found = file_exists(name);
+            }
+        if (!found) {
+            snprintf(name, sizeof(name), "%senglish/BackToSay.guide",
+                     places[at]);
+            found = file_exists(name);
+        }
+    }
+    if (locale != NULL)
+        CloseLocale(locale);
+    if (!found) {
+        MUI_Request(app, parent, 0, (STRPTR)S(MSG_MENU_GUIDE),
+                    (STRPTR)S(MSG_OK), (STRPTR)S(MSG_NO_GUIDE), (IPTR)name);
+        return;
+    }
+    snprintf(command, sizeof(command), "SYS:Utilities/MultiView \"%s\"",
+             name);
+    tags[0].ti_Data = (ULONG)Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    tags[1].ti_Data = (ULONG)Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+    if (SystemTagList((CONST_STRPTR)command, tags) == -1) {
+        Close((BPTR)tags[0].ti_Data);
+        Close((BPTR)tags[1].ti_Data);
+    }
 }
 
 void gui_about(Object *app, Object *parent)

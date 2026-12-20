@@ -57,6 +57,13 @@
 ; that fails may stop the others; ? in place of the accented letters keeps
 ; this script ASCII. The names locale.library wants, then the English names
 ; of the trials before build 34.
+; The manual, in HELP: as programs look for it; HELP: is LOCALE:Help on
+; a standard system, assigned in the Startup-sequence.
+(set #help (if (exists "HELP:" (noreq)) "HELP:" "LOCALE:Help"))
+(procedure P_no_guide #name
+  (delete (tackon (tackon #help #name) "BackToSay.guide") (optional "force"))
+  (run (cat "Delete >NIL: \"" (tackon #help #name) "\" QUIET")))
+
 (procedure P_drawer #name
   (run (cat "Delete >NIL: LOCALE:Catalogs/" #name " QUIET")))
 (procedure P_drawers
@@ -94,6 +101,8 @@
       (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
               (optional "force")))
     (P_drawers)
+    (P_no_guide "english")
+    (P_no_guide "italiano")
     ; the icon only if it was ours: there was no Say before
     (if (= (exists (tackon #backup "Utilities/Say")) 0)
       (delete "SYS:Utilities/Say.info" (optional "force"))
@@ -308,6 +317,13 @@
   (help @copyfiles-help)
   (source (tackon #files "Catalogs"))
   (dest "LOCALE:Catalogs")
+  (all)
+  (nogauge))
+(copyfiles
+  (prompt "Installing the manual")
+  (help @copyfiles-help)
+  (source (tackon #files "Help"))
+  (dest #help)
   (all)
   (nogauge))
 ; a preferences file with the default values, unless there is one: without

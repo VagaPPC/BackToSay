@@ -105,7 +105,7 @@ $1:
 -include $(wildcard $1/*.d)
 endef
 
-.PHONY: help check test-host test-host-crash test-host-texts test-host-unit \
+.PHONY: help check guides test-host test-host-crash test-host-texts test-host-unit \
         test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench dist dist-src data-host data-os3 clean source need-68k \
         need-vamos platform-os3 platform-os4 platform-mos FORCE
 help:
@@ -118,7 +118,7 @@ need-68k:
 need-vamos:
 	@command -v "$(VAMOS)" >/dev/null || { echo "vamos not found: '$(VAMOS)' (pip install 'amitools[vamos]', then set VAMOS)" >&2; exit 1; }
 
-check: test-host test-vamos os3-all
+check: test-host test-vamos os3-all guides
 
 # ---------------------------------------------------------------- host ----
 # tool: plain build that compiles the voice data. host: sanitizers, for tests.
@@ -664,13 +664,21 @@ bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_
 # GitHub.
 VERSION := $(shell sed -n 's/^\#define BTS_VERSION \([0-9]*\)$$/\1/p' src/version.h).$(shell sed -n 's/^\#define BTS_REVISION \([0-9]*\)$$/\1/p' src/version.h)
 DIST := $(B)/dist
+# The manual, from Markdown (.claude/rules/help.md): one per language of
+# docs/guide, in the drawer of HELP: named as its catalog drawer.
+GUIDE_LANGUAGES := $(basename $(notdir $(wildcard docs/guide/*.md)))
+GUIDE_VERSION = $(VERSION) ($(shell date +%d.%m.%Y))
+$(B)/guide/%.guide: docs/guide/%.md tools/guide/md2guide.py
+	@mkdir -p $(@D)
+	$(Q)python3 tools/guide/md2guide.py $< $@ "$(GUIDE_VERSION)"
+guides: $(GUIDE_LANGUAGES:%=$(B)/guide/%.guide)
 # The preferences file with the default values, for the installer: written
 # on Linux by the code the library reads it with.
 DEFAULT_PREFS_SRC := tools/install/default_prefs.c src/core/prefs.c src/core/effect_names.c src/core/languages.c src/core/narrator_params.c
 $(B)/host/default_prefs: $(DEFAULT_PREFS_SRC) $(wildcard src/core/*.h)
 	@mkdir -p $(@D)
 	$(Q)$(CC) -std=c99 -Wall -Wextra -Werror -o $@ $(DEFAULT_PREFS_SRC) -lm
-dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs
+dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
 	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
 	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
 	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
@@ -695,6 +703,14 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/def
 	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
 	  mkdir -p "$(DIST)/BackToSay/Files/Catalogs/$$name" && \
 	  cp $(B)/prefs/Catalogs/$$ct/BackToSay.catalog "$(DIST)/BackToSay/Files/Catalogs/$$name/" || exit 1; \
+	done
+	@# the manuals: english as it is, the others in the drawer of their
+	@# catalog (italiano)
+	for g in $(GUIDE_LANGUAGES); do \
+	  if [ $$g = english ]; then name=english; else \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$g.ct | iconv -f UTF-8 -t LATIN1); fi && \
+	  mkdir -p "$(DIST)/BackToSay/Files/Help/$$name" && \
+	  cp $(B)/guide/$$g.guide "$(DIST)/BackToSay/Files/Help/$$name/BackToSay.guide" || exit 1; \
 	done
 	mkdir -p $(DIST)/BackToSay/Developer/include/devices
 	cp include/devices/narrator_bts.h $(DIST)/BackToSay/Developer/include/devices/

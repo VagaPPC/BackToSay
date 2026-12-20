@@ -367,3 +367,9 @@ MSG_HELPTXT_NARRATOR
 MSG_HELPTXT_ESPEAK
 \ebFonemi di espeak-ng\en\nNel testo, i fonemi di espeak-ng tra [[ e ]] vengono detti come fonemi della lingua del testo. Alcuni comuni:\na e i o u  vocali    @  vocale debole\n:  lunga (i: sì)     '  accento dopo\n,  accento debole    _  pausa breve\ntS cena   dZ gelo    S  scena  Z  garage\nT  thin   D  this    N  sing   j  ieri\nEsempio: Diciamo [[tS'ao]] a tutti.\nOgni lingua ha simboli suoi: vedi docs/phonemes.md nella documentazione di espeak-ng, su GitHub.
 ;
+MSG_MENU_GUIDE
+Guida...
+;
+MSG_NO_GUIDE
+Il manuale non è installato:\n%s
+;

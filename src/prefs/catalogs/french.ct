@@ -346,3 +346,9 @@ De la voix
 MSG_SAY_NO_COMMAND
 Aucune commande
 ;
+MSG_MENU_GUIDE
+Guide...
+;
+MSG_NO_GUIDE
+Le manuel n'est pas installé :\n%s
+;

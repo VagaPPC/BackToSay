@@ -374,3 +374,9 @@ MSG_HELPTXT_NARRATOR (121//)
 MSG_HELPTXT_ESPEAK (122//)
 \ebPhonemes of espeak-ng\en\nIn the text, the phonemes of espeak-ng between [[ and ]] are spoken as phonemes of the language of the text. Some common ones:\na e i o u  vowels    @  weak vowel\n:  long (i: see)     '  stress after it\n,  weaker stress     _  short pause\ntS chin   dZ jam     S  shoe   Z  vision\nT  thin   D  this    N  sing   j  yes\nExample: Say [[h@l'oU]] to everyone.\nEach language has symbols of its own: see docs/phonemes.md in the documentation of espeak-ng, on GitHub.
 ;
+MSG_MENU_GUIDE (123//)
+Guide...
+;
+MSG_NO_GUIDE (124//)
+The manual is not installed:\n%s
+;

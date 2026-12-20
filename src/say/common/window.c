@@ -68,7 +68,8 @@ extern struct Library *TranslatorBase; /* say.c */
 #define MOUTH_W 96
 #define MOUTH_H 64
 
-enum { ID_SPEAK = 1, ID_STOP, ID_HELP, ID_PREFS, ID_ABOUT, ID_ABOUT_MUI,
+enum { ID_SPEAK = 1, ID_STOP, ID_HELP, ID_PREFS, ID_GUIDE, ID_ABOUT,
+       ID_ABOUT_MUI,
        ID_QUIT, ID_SWITCH, ID_VOICE, ID_PHONEMES, ID_PH_EDITED,
        ID_TEXT_EDITED, ID_ACTIVE,
        ID_EFFECT, ID_HELP_CLOSE };
@@ -770,6 +771,7 @@ static struct Hook drop_hook = { { NULL, NULL }, (ULONG (*)())dropped, NULL,
 
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
+    { NM_ITEM, NULL, 0, 0, 0, (APTR)ID_GUIDE },
     { NM_ITEM, NULL, (STRPTR)"?", 0, 0, (APTR)ID_ABOUT },
     { NM_ITEM, NULL, 0, 0, 0, (APTR)ID_ABOUT_MUI },
     { NM_ITEM, NM_BARLABEL, 0, 0, 0, 0 },
@@ -864,8 +866,9 @@ static Object *mouth_box(void)
 
 static Object *make_app(void)
 {
-    static const long menu_text[] = { MSG_MENU_PROJECT, MSG_MENU_ABOUT,
-                                      MSG_MENU_ABOUT_MUI, 0, MSG_MENU_QUIT };
+    static const long menu_text[] = { MSG_MENU_PROJECT, MSG_MENU_GUIDE,
+                                      MSG_MENU_ABOUT, MSG_MENU_ABOUT_MUI, 0,
+                                      MSG_MENU_QUIT };
     Object *speak_b, *stop_b, *help_b, *prefs_b;
     size_t i;
     int at = 0;
@@ -1103,6 +1106,9 @@ static void run(void)
             break;
         case ID_VOICE:
             voice_values();
+            break;
+        case ID_GUIDE:
+            gui_guide(app, window);
             break;
         case ID_ABOUT:
             gui_about(app, window);

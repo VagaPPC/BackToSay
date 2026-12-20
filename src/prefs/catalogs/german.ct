@@ -346,3 +346,9 @@ Der Stimme
 MSG_SAY_NO_COMMAND
 Kein Befehl
 ;
+MSG_MENU_GUIDE
+Anleitung...
+;
+MSG_NO_GUIDE
+Das Handbuch ist nicht installiert:\n%s
+;
