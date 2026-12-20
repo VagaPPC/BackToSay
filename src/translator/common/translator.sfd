@@ -1,0 +1,22 @@
+==id $Id: translator.sfd 45.0 (20.12.2026) $
+* BackToSay - free speech stack for Amiga systems
+* SPDX-License-Identifier: GPL-3.0-or-later
+*
+* translator.library: the single source of its functions (amiga-abi
+* skill). Translate() as in the library of Commodore; TranslateAs(),
+* LoadAccent() and SetAccent() in the slots of Devitt's 42 and 43
+* (contract, section 7). Ours come after them; never move a slot.
+==base _TranslatorBase
+==basetype struct Library *
+==libname translator.library
+==bias 30
+==public
+==include <exec/libraries.h>
+LONG Translate(CONST_STRPTR in, LONG length, STRPTR out, LONG room)
+	(a0,d0,a1,d1)
+==version 42
+LONG TranslateAs(CONST_STRPTR in, LONG length, STRPTR out, LONG room,
+	CONST_STRPTR accent) (a0,d0,a1,d1,a2)
+LONG LoadAccent(CONST_STRPTR accent) (a0)
+LONG SetAccent(CONST_STRPTR accent) (a0)
+==end

@@ -26,7 +26,12 @@
 
 struct bts_prefs prefs;
 int system_language = -1;
+#ifdef __amigaos4__
+struct Library *LocaleBase;
+struct LocaleIFace *ILocale;
+#else
 struct LocaleBase *LocaleBase;
+#endif
 static ULONG checked;
 static char last[BTS_PREFS_ROOM]; /* the file as it was read last */
 
@@ -37,17 +42,27 @@ static void read_locale(void)
     struct Locale *locale;
     int i, found = -1;
 
-    LocaleBase = (struct LocaleBase *)OpenLibrary((CONST_STRPTR)"locale.library",
-                                                  38);
+    LocaleBase = (void *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
     if (LocaleBase == NULL)
         return;
+#ifdef __amigaos4__
+    ILocale = (struct LocaleIFace *)GetInterface(LocaleBase,
+                                                 (CONST_STRPTR)"main", 1, NULL);
+    locale = ILocale != NULL ? OpenLocale(NULL) : NULL;
+#else
     locale = OpenLocale(NULL);
+#endif
     for (i = 0; locale != NULL && i < 10 && found < 0; i++)
         if (locale->loc_PrefLanguages[i] != NULL)
             found = bts_language_of_locale(
                 (const char *)locale->loc_PrefLanguages[i]);
     if (locale != NULL)
         CloseLocale(locale);
+#ifdef __amigaos4__
+    if (ILocale != NULL)
+        DropInterface((struct Interface *)ILocale);
+    ILocale = NULL;
+#endif
     CloseLibrary((struct Library *)LocaleBase);
     LocaleBase = NULL;
     if (found != system_language)

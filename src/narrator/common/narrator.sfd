@@ -1,0 +1,17 @@
+==id $Id: narrator.sfd 45.0 (20.12.2026) $
+* BackToSay - free speech stack for Amiga systems
+* SPDX-License-Identifier: GPL-3.0-or-later
+*
+* narrator.device: the single source of its entry points (amiga-abi
+* skill). BeginIO and AbortIO are those of every device, after Open,
+* Close, Expunge and the reserved slot, which each system writes itself.
+==base _NarratorBase
+==basetype struct Library *
+==libname narrator.device
+==bias 30
+==public
+==include <exec/libraries.h>
+==include <exec/io.h>
+VOID BeginIO(struct IORequest * io) (a1)
+LONG AbortIO(struct IORequest * io) (a1)
+==end

@@ -155,70 +155,15 @@ static ULONG lib_nothing(void)
     return 0;
 }
 
-static LONG lib_attach(register struct bts_base *base __asm("a6"))
-{
-    return bts_attach(base);
-}
+/* The gates from backtosay.sfd: 68k registers to the C functions of
+ * src/backtosay/common/entries.c. */
+#include "backtosay_os3_gates.c"
 
-static void lib_begin(register struct bts_base *base __asm("a6"),
-                      register struct IOStdReq *io __asm("a1"))
-{
-    bts_begin(base, io);
-}
-
-static LONG lib_abort(register struct bts_base *base __asm("a6"),
-                      register struct IOStdReq *io __asm("a1"))
-{
-    return bts_abort(base, io);
-}
-
-static LONG lib_translate(register struct bts_base *base __asm("a6"),
-                          register const char *in __asm("a0"),
-                          register LONG length __asm("d0"),
-                          register char *out __asm("a1"),
-                          register LONG room __asm("d1"),
-                          register struct bts_accent_state *accent __asm("a2"))
-{
-    return bts_translate_call(base, in, length, out, room, accent, -1);
-}
-
-static LONG lib_language(register struct bts_base *base __asm("a6"),
-                         register LONG language __asm("d0"))
-{
-    if (language < 0 || language >= BTS_LANGUAGES)
-        return 0;
-    return bts_translate_call(base, NULL, 0, NULL, 0, NULL, (int)language);
-}
-
-/* A line of Say for the debug log; private: a text of the user. */
-static void lib_log(register struct bts_base *base __asm("a6"),
-                    register const char *line __asm("a0"),
-                    register LONG private __asm("d0"))
-{
-    Forbid();
-    bts_note(base, private ? NOTE_SAY_TEXT : NOTE_SAY, 0, 0, NULL, line);
-    Permit();
-}
-
-static void lib_reload(register struct bts_base *base __asm("a6"))
-{
-    Forbid();
-    base->reload = 1;
-    if (base->worker != NULL)
-        Signal(&base->worker->pr_Task, BTS_WAKE);
-    Permit();
-}
-
-static LONG lib_speed(register struct bts_base *base __asm("a6"))
-{
-    return base->speed;
-}
-
-static const APTR functions[] = {
-    (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
-    (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
-    (APTR)lib_log, (APTR)lib_reload, (APTR)lib_language, (APTR)lib_speed,
-    (APTR)-1
+static const CONST_APTR functions[] = {
+    (CONST_APTR)lib_open, (CONST_APTR)lib_close, (CONST_APTR)lib_expunge,
+    (CONST_APTR)lib_nothing,
+#include "backtosay_table.h"
+    (CONST_APTR)-1
 };
 
 const APTR init_table[] = {

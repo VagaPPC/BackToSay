@@ -13,8 +13,13 @@ see COPYING.MUI).
 - Full check (must pass before finishing any task and before every push): `make check`
 - Build one target: `make PLATFORM=os3` (`mos` in Phase 5).
   One 68020 variant: `make os3 OPT=O2|Os FPU=0|1`
-- AmigaOS 4, native PPC: `make os4` (Phase 4, step 0: ttsbench only, built
-  by `make check` too); the bench drawer for the X5000: `make bench-os4`
+- AmigaOS 4, native PPC: `make os4` (ttsbench, backtosay.library,
+  narrator.device, translator.library; built by `make check` too); the
+  bench drawer for the X5000: `make bench-os4`; the drawer of the native
+  device asked by the 68k tests: `make try-os4`, then, with the drawer
+  back in build/try-os4, `make try-os4-results`
+- Library and device functions: `src/<component>/common/<name>.sfd`, made
+  into tables, gates and OS4 interfaces by sfdc at build time
 - espeak-ng on Linux with sanitizers: `make test-host` (one file: `make test-host T=tests/host/<name>.c`)
 - 68k tests with vamos, phonemes and audio against Linux: `make test-vamos`;
   only the tests of `tests/host`, which must also pass there: `make test-vamos-unit`

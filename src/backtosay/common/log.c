@@ -40,10 +40,11 @@ static void stamp(char *to, int room)
     struct DateStamp now;
 
     DateStamp(&now);
-    snprintf(to, (size_t)room, "%02ld:%02ld:%02ld.%02ld",
-             now.ds_Minute / 60, now.ds_Minute % 60,
-             now.ds_Tick / TICKS_PER_SECOND,
-             now.ds_Tick % TICKS_PER_SECOND * 100 / TICKS_PER_SECOND);
+    /* The bounds are those of a day; the compiler cannot know them. */
+    snprintf(to, (size_t)room, "%02d:%02d:%02d.%02d",
+             (int)(now.ds_Minute / 60 % 24), (int)(now.ds_Minute % 60),
+             (int)(now.ds_Tick / TICKS_PER_SECOND % 60),
+             (int)(now.ds_Tick % TICKS_PER_SECOND * 100 / TICKS_PER_SECOND));
 }
 
 void log_line(const char *format, ...)
@@ -69,12 +70,26 @@ const char *log_task_of(const struct IOStdReq *io)
     task = port->mp_SigTask;
     if (task == NULL || task->tc_Node.ln_Name == NULL)
         return "?";
-    return task->tc_Node.ln_Name;
+    return (const char *)task->tc_Node.ln_Name;
 }
 
+#ifdef __amigaos4__
 static const char *cpu(void)
 {
-    const UWORD f = SysBase->AttnFlags;
+    CONST_STRPTR model = NULL;
+
+    GetCPUInfoTags(GCIT_ModelString, &model, TAG_DONE);
+    return model != NULL ? (const char *)model : "PowerPC";
+}
+
+static const char *fpu(void)
+{
+    return "in the CPU";
+}
+#else
+static const char *cpu(void)
+{
+    const UWORD f = ((struct ExecBase *)SysBase)->AttnFlags;
 
     if (f & (1 << 10))
         return "68080";
@@ -91,7 +106,7 @@ static const char *cpu(void)
 
 static const char *fpu(void)
 {
-    const UWORD f = SysBase->AttnFlags;
+    const UWORD f = ((struct ExecBase *)SysBase)->AttnFlags;
 
     if (f & AFF_FPU40)
         return "in the CPU";
@@ -101,6 +116,7 @@ static const char *fpu(void)
         return "68881";
     return "none";
 }
+#endif
 
 /* Version of a library or device in memory, without opening it. */
 static void version_of(struct List *list, const char *name)
@@ -129,6 +145,7 @@ static void version_of(struct List *list, const char *name)
 
 static void header(void)
 {
+    struct ExecBase *const exec = (struct ExecBase *)SysBase;
     struct Library *v = OpenLibrary((CONST_STRPTR)"version.library", 0);
     struct DateStamp now;
     char date[LEN_DATSTRING] = "";
@@ -142,23 +159,25 @@ static void header(void)
     DateToStr(&dt);
     LOG("---- BackToSay debug log on, %s, settings: %s", date, raw);
     LOG("backtosay.library " BTS_VERSION_TEXT ", for %s",
-#ifdef __HAVE_68881__
+#if defined(__amigaos4__)
+        "PowerPC"
+#elif defined(__HAVE_68881__)
         "an FPU"
 #else
         "no FPU"
 #endif
     );
     LOG("Kickstart %d.%d, Workbench %d.%d, CPU %s, FPU %s",
-        SysBase->LibNode.lib_Version, SysBase->LibNode.lib_Revision,
+        exec->LibNode.lib_Version, exec->LibNode.lib_Revision,
         v ? v->lib_Version : 0, v ? v->lib_Revision : 0, cpu(), fpu());
     if (v != NULL)
         CloseLibrary(v);
     LOG("memory free: chip %lu, fast %lu, largest block %lu",
         (unsigned long)AvailMem(MEMF_CHIP), (unsigned long)AvailMem(MEMF_FAST),
         (unsigned long)AvailMem(MEMF_ANY | MEMF_LARGEST));
-    version_of(&SysBase->DeviceList, "narrator.device");
-    version_of(&SysBase->LibList, "translator.library");
-    version_of(&SysBase->DeviceList, "ahi.device");
+    version_of(&exec->DeviceList, "narrator.device");
+    version_of(&exec->LibList, "translator.library");
+    version_of(&exec->DeviceList, "ahi.device");
     LOG("texts in the log: %s", settings.text ? "yes (TEXT)" : "no");
 }
 
@@ -295,14 +314,23 @@ void log_flush(void)
         return;
     fh = Open((CONST_STRPTR)settings.file, MODE_READWRITE);
     if (fh != 0) {
+#ifdef __amigaos4__
+        ChangeFilePosition(fh, 0, OFFSET_END);
+        size = (LONG)GetFilePosition(fh);
+#else
         Seek(fh, 0, OFFSET_END);
         size = Seek(fh, 0, OFFSET_CURRENT);
+#endif
         if (size > 0 && size + pending.used > settings.size) {
             char old[BTS_LOG_FILE_ROOM + 4];
 
             Close(fh);
             snprintf(old, sizeof(old), "%s.old", settings.file);
+#ifdef __amigaos4__
+            Delete((CONST_STRPTR)old);
+#else
             DeleteFile((CONST_STRPTR)old);
+#endif
             Rename((CONST_STRPTR)settings.file, (CONST_STRPTR)old);
             fh = Open((CONST_STRPTR)settings.file, MODE_NEWFILE);
         }

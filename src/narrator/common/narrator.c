@@ -77,6 +77,15 @@ static void fill_in(struct narrator_rb *io)
     }
 }
 
+static void free_unit(struct bts_unit *own)
+{
+#ifdef __amigaos4__
+    FreeVec(own);
+#else
+    FreeMem(own, sizeof(*own));
+#endif
+}
+
 LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
                    ULONG unit)
 {
@@ -85,12 +94,18 @@ LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
 
     if (unit != 0 && unit != BTS_NARRATOR_TEXT_UNIT) /* NAR-002, U1-001 */
         return ND_UnitErr;
+    /* The worker of backtosay.library reads it too: shared memory. */
+#ifdef __amigaos4__
+    own = AllocVecTags(sizeof(*own), AVT_Type, MEMF_SHARED,
+                       AVT_ClearWithValue, 0, TAG_DONE);
+#else
     own = AllocMem(sizeof(*own), MEMF_PUBLIC | MEMF_CLEAR);
+#endif
     if (own == NULL)
         return ND_NoMem;
     error = open_engine(base);
     if (error != 0) {
-        FreeMem(own, sizeof(*own));
+        free_unit(own);
         return error;
     }
     own->number = (UWORD)unit;
@@ -102,7 +117,7 @@ LONG narrator_open(struct narrator_base *base, struct narrator_rb *io,
 void narrator_close(struct narrator_base *base, struct narrator_rb *io)
 {
     if (io != NULL) {
-        FreeMem(io->message.io_Unit, sizeof(struct bts_unit));
+        free_unit((struct bts_unit *)io->message.io_Unit);
         io->message.io_Unit = NULL;
     }
     if (base->lib.lib_OpenCnt == 0)

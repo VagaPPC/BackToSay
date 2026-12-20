@@ -13,6 +13,7 @@
 #define BACKTOSAY_NARRATOR_H
 
 #include <devices/narrator.h>
+#include <dos/dos.h>
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
 

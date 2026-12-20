@@ -28,7 +28,7 @@ void bts_note(struct bts_base *base, int kind, UWORD command, LONG error,
 {
     const UWORD next = (base->note_in + 1) % BTS_NOTES;
     struct bts_note *n;
-    const char *who = FindTask(NULL)->tc_Node.ln_Name;
+    const char *who = (const char *)FindTask(NULL)->tc_Node.ln_Name;
     int i;
 
     if (!base->log_on)
@@ -289,14 +289,23 @@ LONG bts_abort(struct bts_base *base, struct IOStdReq *io)
 static LONG start_worker(struct bts_base *base)
 {
     struct Task *me = FindTask(NULL);
+#ifdef __amigaos4__
+    struct Library *DOSBase;
+    struct DOSIFace *IDOS; /* the one of the C library is not open here */
+#else
     struct DosLibrary *DOSBase;
+#endif
     struct TagItem tags[] = {
         { NP_Entry, (ULONG)bts_worker },
         { NP_Name, (ULONG)"BackToSay" },
         { NP_StackSize, STACK },
         { NP_Priority, BTS_HIGH },
         { NP_CurrentDir, 0 },
+#ifdef __amigaos4__
+        { NP_ProgramDir, 0 },
+#else
         { NP_HomeDir, 0 },
+#endif
         { NP_CopyVars, FALSE },
         { NP_ConsoleTask, 0 },
         { NP_WindowPtr, (ULONG)-1 }, /* never ask for a disk */
@@ -305,10 +314,17 @@ static LONG start_worker(struct bts_base *base)
 
     if (me->tc_Node.ln_Type != NT_PROCESS) /* dos.library needs one */
         return IOERR_OPENFAIL;
-    DOSBase = (struct DosLibrary *)OpenLibrary((CONST_STRPTR) "dos.library",
-                                               39);
+    DOSBase = (void *)OpenLibrary((CONST_STRPTR) "dos.library", 39);
     if (DOSBase == NULL)
         return IOERR_OPENFAIL;
+#ifdef __amigaos4__
+    IDOS = (struct DOSIFace *)GetInterface(DOSBase, (CONST_STRPTR)"main", 1,
+                                           NULL);
+    if (IDOS == NULL) {
+        CloseLibrary(DOSBase);
+        return IOERR_OPENFAIL;
+    }
+#endif
     bts_reset_data(base);
     base->starter = me;
     base->stopped = 0;
@@ -321,6 +337,9 @@ static LONG start_worker(struct bts_base *base)
     }
     while (base->state == BTS_STARTING)
         Wait(SIGF_SINGLE);
+#ifdef __amigaos4__
+    DropInterface((struct Interface *)IDOS);
+#endif
     CloseLibrary((struct Library *)DOSBase);
     return base->start_error;
 }

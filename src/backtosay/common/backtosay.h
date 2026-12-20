@@ -61,6 +61,81 @@ struct bts_counters {
     ULONG holes;
 };
 
+#ifdef __amigaos4__
+/* AmigaOS 4: through the interface "main" made by sfdc from backtosay.sfd.
+ * The caller holds the library open, so its main interface stays. The
+ * methods are libcall: the compiler passes the interface itself. */
+#include <exec/interfaces.h>
+#include <interfaces/backtosay.h>
+
+static inline struct BackToSayIFace *bts_iface(struct Library *base)
+{
+    return (struct BackToSayIFace *)((struct ExtendedLibrary *)(
+        (UBYTE *)base + base->lib_PosSize))->MainIFace;
+}
+
+static inline LONG bts_call(struct Library *base, LONG lvo,
+                            struct IORequest *io)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    switch (lvo) {
+    case BTS_LVO_ATTACH:
+        return i->Attach();
+    case BTS_LVO_BEGIN:
+        i->Begin((struct IOStdReq *)io);
+        return 0;
+    case BTS_LVO_ABORT:
+        return i->Abort((struct IOStdReq *)io);
+    }
+    return 0;
+}
+
+static inline LONG bts_call_translate(struct Library *base, CONST_STRPTR in,
+                                      LONG length, STRPTR out, LONG room,
+                                      struct bts_accent_state *accent)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    return i->Translate(in, length, out, room, accent);
+}
+
+static inline LONG bts_call_language(struct Library *base, LONG language)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    return i->Language(language);
+}
+
+static inline void bts_call_log(struct Library *base, CONST_STRPTR line,
+                                LONG private)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    i->Log(line, private);
+}
+
+/* The library of AmigaOS 4 has had Speed() since its first build. */
+static inline int bts_has_speed(const struct Library *base)
+{
+    (void)base;
+    return 1;
+}
+
+static inline LONG bts_call_speed(struct Library *base)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    return i->Speed();
+}
+
+static inline void bts_call_reload(struct Library *base)
+{
+    struct BackToSayIFace *const i = bts_iface(base);
+
+    i->Reload();
+}
+#else
 static inline LONG bts_call(struct Library *base, LONG lvo,
                             struct IORequest *io)
 {
@@ -133,5 +208,7 @@ static inline void bts_call_reload(struct Library *base)
     __asm volatile("jsr -60(%%a6)" : : "a"(a6)
                    : "d0", "d1", "a0", "a1", "cc", "memory");
 }
+
+#endif /* __amigaos4__ */
 
 #endif

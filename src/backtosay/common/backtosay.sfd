@@ -1,0 +1,27 @@
+==id $Id: backtosay.sfd 45.0 (20.12.2026) $
+* BackToSay - free speech stack for Amiga systems
+* SPDX-License-Identifier: GPL-3.0-or-later
+*
+* backtosay.library: the engine, private to BackToSay. The single source
+* of its functions (amiga-abi skill): tables, gates and 68k stubs of every
+* system are made from it by sfdc at build time. New functions go at the
+* end; never move or reuse a slot. What each one does: backtosay.h.
+==base _BackToSayBase
+==basetype struct Library *
+==libname backtosay.library
+==bias 30
+==private
+==include <exec/libraries.h>
+==include <exec/io.h>
+==include <core/accents.h>
+LONG Attach() ()
+VOID Begin(struct IOStdReq * io) (a1)
+LONG Abort(struct IOStdReq * io) (a1)
+LONG Translate(CONST_STRPTR in, LONG length, STRPTR out, LONG room,
+	struct bts_accent_state * accent) (a0,d0,a1,d1,a2)
+VOID Log(CONST_STRPTR line, LONG text) (a0,d0)
+VOID Reload() ()
+LONG Language(LONG language) (d0)
+==version 45
+LONG Speed() ()
+==end

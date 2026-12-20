@@ -13,6 +13,7 @@
 #ifndef BACKTOSAY_TRANSLATOR_H
 #define BACKTOSAY_TRANSLATOR_H
 
+#include <dos/dos.h>
 #include <exec/libraries.h>
 #include <exec/semaphores.h>
 

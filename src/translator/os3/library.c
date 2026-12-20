@@ -25,7 +25,7 @@ static const char id[] = "translator.library " BTS_VERSION_TEXT "\r\n";
 static const char version[] __attribute__((used)) =
     "$VER: translator.library " BTS_VERSION_TEXT;
 extern const APTR init_table[];
-static const APTR functions[];
+static const CONST_APTR functions[];
 
 static const struct Resident resident __attribute__((used)) = {
     RTC_MATCHWORD, (struct Resident *)&resident, (APTR)(&resident + 1),
@@ -127,43 +127,15 @@ static ULONG lib_nothing(void)
     return 0;
 }
 
-static LONG lib_translate(register struct translator_base *base __asm("a6"),
-                          register CONST_STRPTR in __asm("a0"),
-                          register LONG length __asm("d0"),
-                          register STRPTR out __asm("a1"),
-                          register LONG room __asm("d1"))
-{
-    return translator_translate(base, in, length, out, room);
-}
+/* The gates from translator.sfd: 68k registers to the C functions of
+ * src/translator/common/entries.c. */
+#include "translator_os3_gates.c"
 
-static LONG lib_translate_as(register struct translator_base *base __asm("a6"),
-                             register CONST_STRPTR in __asm("a0"),
-                             register LONG length __asm("d0"),
-                             register STRPTR out __asm("a1"),
-                             register LONG room __asm("d1"),
-                             register CONST_STRPTR accent __asm("a2"))
-{
-    return translator_translate_as(base, in, length, out, room, accent);
-}
-
-static LONG lib_load_accent(register struct translator_base *base __asm("a6"),
-                            register CONST_STRPTR accent __asm("a0"))
-{
-    return translator_load_accent(base, accent);
-}
-
-static LONG lib_set_accent(register struct translator_base *base __asm("a6"),
-                           register CONST_STRPTR accent __asm("a0"))
-{
-    return translator_set_accent(base, accent);
-}
-
-/* Devitt's slots after Translate(): TranslateAs -36, LoadAccent -42,
- * SetAccent -48 (his translator.fd). Ours come after them. */
-static const APTR functions[] = {
-    (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
-    (APTR)lib_translate, (APTR)lib_translate_as, (APTR)lib_load_accent,
-    (APTR)lib_set_accent, (APTR)-1
+static const CONST_APTR functions[] = {
+    (CONST_APTR)lib_open, (CONST_APTR)lib_close, (CONST_APTR)lib_expunge,
+    (CONST_APTR)lib_nothing,
+#include "translator_table.h"
+    (CONST_APTR)-1
 };
 
 const APTR init_table[] = {

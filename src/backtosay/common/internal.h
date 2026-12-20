@@ -150,7 +150,7 @@ struct translation {
     volatile int done;
 };
 
-#define FIRST(list) ((void *)((struct List *)(list))->lh_Head)
+#define FIRST(list) ((void *)((struct MinList *)(list))->mlh_Head)
 #define NEXT(node) ((void *)((struct Node *)(node))->ln_Succ)
 #define IS_NODE(node) (((struct Node *)(node))->ln_Succ != NULL)
 

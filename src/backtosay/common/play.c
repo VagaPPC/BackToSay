@@ -42,6 +42,9 @@ static struct {
 } slot[2];
 
 struct Device *TimerBase;
+#ifdef __amigaos4__
+struct TimerIFace *ITimer;
+#endif
 static struct timerequest timer; /* the alarm for the next event */
 static struct MsgPort *port;
 static int timer_open, ahi_open;
@@ -74,6 +77,24 @@ int play_start(void)
         return 0;
     timer_open = 1;
     TimerBase = timer.tr_node.io_Device;
+#ifdef __amigaos4__
+    ITimer = (struct TimerIFace *)GetInterface((struct Library *)TimerBase,
+                                               (CONST_STRPTR)"main", 1, NULL);
+    if (ITimer == NULL)
+        return 0;
+    ticks_per_s = ReadEClock(&clock);
+    port = AllocSysObjectTags(ASOT_PORT, TAG_DONE);
+    if (port == NULL)
+        return 0;
+    timer.tr_node.io_Message.mn_ReplyPort = port;
+    timer.tr_node.io_Message.mn_Length = sizeof(timer);
+    slot[0].io = AllocSysObjectTags(ASOT_IOREQUEST, ASOIOR_ReplyPort, port,
+                                    ASOIOR_Size, sizeof(struct AHIRequest),
+                                    TAG_DONE);
+    slot[1].io = AllocSysObjectTags(ASOT_IOREQUEST, ASOIOR_ReplyPort, port,
+                                    ASOIOR_Size, sizeof(struct AHIRequest),
+                                    TAG_DONE);
+#else
     ticks_per_s = ReadEClock(&clock);
     port = CreateMsgPort();
     if (port == NULL)
@@ -82,6 +103,7 @@ int play_start(void)
     timer.tr_node.io_Message.mn_Length = sizeof(timer);
     slot[0].io = CreateIORequest(port, sizeof(struct AHIRequest));
     slot[1].io = CreateIORequest(port, sizeof(struct AHIRequest));
+#endif
     return slot[0].io != NULL && slot[1].io != NULL;
 }
 
@@ -112,9 +134,18 @@ static void set_alarm(long at, long samples)
 void play_end(void)
 {
     clear_alarm();
-    DeleteIORequest(slot[0].io);
-    DeleteIORequest(slot[1].io);
+#ifdef __amigaos4__
+    FreeSysObject(ASOT_IOREQUEST, slot[0].io);
+    FreeSysObject(ASOT_IOREQUEST, slot[1].io);
+    FreeSysObject(ASOT_PORT, port);
+    if (ITimer != NULL)
+        DropInterface((struct Interface *)ITimer);
+    ITimer = NULL;
+#else
+    DeleteIORequest((struct IORequest *)slot[0].io);
+    DeleteIORequest((struct IORequest *)slot[1].io);
     DeleteMsgPort(port);
+#endif
     if (timer_open)
         CloseDevice((struct IORequest *)&timer);
 }

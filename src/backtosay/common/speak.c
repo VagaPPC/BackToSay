@@ -542,7 +542,7 @@ static int has_dictionary(int language)
 
     snprintf(name, sizeof(name), DATA "/espeak-ng-data/%s_dict",
              bts_languages[language].code);
-    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    lock = Lock((CONST_STRPTR)name, SHARED_LOCK);
     if (lock == 0)
         return 0;
     UnLock(lock);
@@ -722,7 +722,8 @@ static void translate_all(void)
             bts_log_text(out, sizeof(out), t->out,
                          t->room > 0 ? (long)strlen(t->out) : 0, log_text);
             LOG("Translate from \"%s\", %ld characters, room %ld: %ld%s",
-                t->caller->tc_Node.ln_Name ? t->caller->tc_Node.ln_Name : "?",
+                t->caller->tc_Node.ln_Name
+                    ? (const char *)t->caller->tc_Node.ln_Name : "?",
                 (long)t->length, (long)t->room, (long)result,
                 failed ? ", no memory for the voice" : "");
             LOG("  in %s", text);

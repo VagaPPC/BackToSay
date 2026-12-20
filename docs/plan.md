@@ -260,7 +260,17 @@ in ENV:BackToSay/ (ENVARC: copy).
       run on the X5000;
    1. backtosay.library, narrator.device and translator.library native,
       with the 68k entry points of the amiga-abi skill, so that the old 68k
-      programs speak on OS4; AHI 6;
+      programs speak on OS4; AHI 6. Built 2026-12-20: the functions of the
+      three in src/<component>/common/<name>.sfd, from which sfdc (68k
+      toolchain) makes tables, gates, interface and 68k stubs at build
+      time (decided: sfdc, not a generator of ours); the OS3 glue uses them
+      too, with the vamos tests unchanged; the offsets written by hand in
+      backtosay.h are checked against the .sfd at make check. On OS4 each
+      opening of translator.library is a library of its own made with
+      CreateLibrary (TRN-016); narrator.device writes its two 68k doors by
+      hand, as sfdc's look for a main interface that a device has not.
+      `make try-os4` and `make try-os4-results`. Still to do: the run on
+      the X5000;
    2. Say and SPEAK: native;
    3. the preferences and the window of Say in MUI, the Guide menu;
    4. the installer: one archive for OS3 and OS4, the installer picks the

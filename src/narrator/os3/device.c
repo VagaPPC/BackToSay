@@ -100,21 +100,15 @@ static ULONG dev_nothing(void)
     return 0;
 }
 
-static void dev_begin(register struct narrator_base *base __asm("a6"),
-                      register struct IORequest *io __asm("a1"))
-{
-    bts_call(base->engine, BTS_LVO_BEGIN, io);
-}
+/* The gates from narrator.sfd: 68k registers to the C functions of
+ * src/narrator/common/entries.c. */
+#include "narrator_os3_gates.c"
 
-static LONG dev_abort(register struct narrator_base *base __asm("a6"),
-                      register struct IORequest *io __asm("a1"))
-{
-    return bts_call(base->engine, BTS_LVO_ABORT, io);
-}
-
-static const APTR functions[] = {
-    (APTR)dev_open, (APTR)dev_close, (APTR)dev_expunge, (APTR)dev_nothing,
-    (APTR)dev_begin, (APTR)dev_abort, (APTR)-1
+static const CONST_APTR functions[] = {
+    (CONST_APTR)dev_open, (CONST_APTR)dev_close, (CONST_APTR)dev_expunge,
+    (CONST_APTR)dev_nothing,
+#include "narrator_table.h"
+    (CONST_APTR)-1
 };
 
 const APTR init_table[] = {

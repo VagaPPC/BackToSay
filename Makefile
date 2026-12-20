@@ -107,7 +107,7 @@ endef
 
 .PHONY: help check guides test-host test-host-crash test-host-texts test-host-unit \
         test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench bench-os4 dist dist-src data-host data-os3 clean source need-68k \
-        need-vamos need-os4 os4 platform-os3 platform-os4 platform-mos FORCE
+        need-vamos need-os4 os4 try-os4 try-os4-results platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
 
@@ -120,7 +120,7 @@ need-os4:
 need-vamos:
 	@command -v "$(VAMOS)" >/dev/null || { echo "vamos not found: '$(VAMOS)' (pip install 'amitools[vamos]', then set VAMOS)" >&2; exit 1; }
 
-check: test-host test-vamos os3-all guides $(if $(wildcard $(OS4_CC)),os4)
+check: $(B)/gen/lvo.ok test-host test-vamos os3-all guides $(if $(wildcard $(OS4_CC)),os4)
 
 # ---------------------------------------------------------------- host ----
 # tool: plain build that compiles the voice data. host: sanitizers, for tests.
@@ -245,6 +245,44 @@ $(B)/host/unit/libc-ours.out: tests/host/test_libc.c tests/host/check.h tests/ho
 	$(@:.out=) > $@
 	$(B)/host/unit/test_libc | grep -v '^files' | diff -u - $@
 
+# ---------------------------------------------------------------- sfd ----
+# The single source of every function of our library and devices (amiga-abi
+# skill): src/<component>/common/<name>.sfd. sfdc, in the 68k toolchain,
+# makes from it at build time what each system needs; never edit those
+# files. Only our functions: the open, close and expunge of each system are
+# written once in its glue, as sfdc's own versions of them do not compile
+# (a stray comma in the prototype of LibInit).
+SFDC := $(M68K_TC)/bin/sfdc
+GEN   = $(B)/gen
+define sfd
+$(GEN)/$1_table.h: $2 | $(GEN)
+	$(Q)$(SFDC) --quiet --mode=functable --gateprefix=gate_ -o $$@ $$<
+$(GEN)/$1_proto.h: $2 | $(GEN)
+	$(Q)$(SFDC) --quiet --mode=libproto --libarg=first --libprefix=lib_ -o $$@ $$<
+$(GEN)/$1_os3_gates.c: $2 | $(GEN)
+	$(Q)$(SFDC) --quiet --mode=gatestubs --libarg=first --gateprefix=gate_ --libprefix=lib_ -o $$@ $$<
+$(GEN)/$1_os4_gates.c: $2 $(GEN)/os4/proto/$1.h $(GEN)/os4/clib/$1_protos.h $(GEN)/os4/interfaces/$1.h | $(GEN)
+	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=gatestubs --libarg=first --gateprefix=gate_ --libprefix=lib_ -o $$@ $$<
+$(GEN)/os4/proto/$1.h: $2
+	@mkdir -p $$(@D)
+	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=proto -o $$@ $$<
+$(GEN)/os4/clib/$1_protos.h: $2
+	@mkdir -p $$(@D)
+	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=clib -o $$@ $$<
+$(GEN)/os4/interfaces/$1.h: $2
+	@mkdir -p $$(@D)
+	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=interface -o $$@ $$<
+endef
+$(eval $(call sfd,backtosay,src/backtosay/common/backtosay.sfd))
+$(eval $(call sfd,translator,src/translator/common/translator.sfd))
+$(eval $(call sfd,narrator,src/narrator/common/narrator.sfd))
+$(GEN):
+	mkdir -p $@
+# The 68k callers jump to the offsets of backtosay.h, written by hand.
+$(GEN)/lvo.ok: tools/abi/check_lvo.py src/backtosay/common/backtosay.sfd src/backtosay/common/backtosay.h | $(GEN)
+	$(Q)python3 $^
+	@touch $@
+
 # ----------------------------------------------------------------- os3 ----
 # Never -ffast-math: it makes gcc emit fcos and fetox (see docs/espeak-libc.md).
 VARIANTS  := O2-soft O2-fpu Os-soft Os-fpu
@@ -292,23 +330,23 @@ $(B)/bts_build.h: FORCE
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
 MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/common $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
-LIBRARY := os3/library common/queue common/speak common/play common/events common/log common/settings
+LIBRARY := os3/library common/entries common/queue common/speak common/play common/events common/log common/settings
 define modules
-$(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
+$(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_os3_gates.c Makefile | $(B)/os3/$1 source
 	@mkdir -p $$(@D)
-	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) $$(MODFLAGS) -MD -MP -c -o $$@ $$<
+	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) $$(MODFLAGS) -I$(GEN) -MD -MP -c -o $$@ $$<
 -include $(wildcard $(B)/os3/$1/lib_*/*.d)
 $(B)/os3/$1/backtosay.library: $(LIBRARY:%=$(B)/os3/$1/lib_%.o) $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(call libcobjects,$(B)/os3/$1)
 	$(call nofloatcalls,$1,$$^)
 	$(Q)$(M68K_CC) $(call cpu,$1) -nostdlib -s -o $$@ $$^ -lgcc
 endef
 $(foreach v,$(VARIANTS),$(eval $(call modules,$v)))
-$(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -nostdlib -s -o $@ $(filter %.c,$^) -lgcc
+$(B)/os3/narrator.device: src/narrator/os3/device.c src/narrator/common/entries.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/narrator_table.h $(GEN)/narrator_proto.h $(GEN)/narrator_os3_gates.c Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -I$(GEN) -nostdlib -s -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
 # translator.library: the accent names of src/core, and from our libc only
 # the string functions they call (--gc-sections drops the rest).
-$(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
+$(B)/os3/translator.library: src/translator/os3/library.c src/translator/common/entries.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/translator_table.h $(GEN)/translator_proto.h $(GEN)/translator_os3_gates.c Makefile | $(B)/os3/O2-soft
+	$(Q)$(M68K_CC) -O2 $(CPU_soft) $(MODFLAGS) -Isrc/translator/common -I$(GEN) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
 # Say: a command, no C library (src/say/common/say.c).
 $(B)/os3/Say: src/say/os3/start.c src/say/common/say.c src/say/common/speech.c src/say/common/window.c src/gui/common/gui.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/prefs.c src/core/effects.c src/core/effect_names.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c $(wildcard src/say/common/*.h src/gui/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -Isrc/core -Isrc/gui/common -Isrc/say/common -I$(B)/prefs -Wno-int-conversion -Wno-pointer-sign -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga -lgcc
@@ -368,8 +406,28 @@ libc4objects = $(LIBC:%=$1/libc_%.o) $(LIBC4:%=$1/libc4_%.o)
 # symbols help to read a crash on the X5000.
 $(B)/os4/ttsbench: $(B)/os4/libc4_start.o $(call objects,$(B)/os4) $(B)/os4/stubs.o $(B)/os4/ttsbench.o $(call libc4objects,$(B)/os4)
 	$(Q)$(OS4_CC) -nostdlib -nostartfiles -o $@ $^ -lgcc
-os4: need-os4 $(B)/os4/ttsbench
-	@ls -l $(B)/os4/ttsbench | awk '{print $$5, $$NF}'
+# backtosay.library: the same parts as on OS3, with the glue of OS4
+# (interfaces and 68k entry points from backtosay.sfd). Old timeval names in
+# timer.device requests, as on OS3. Not stripped, as ttsbench.
+OS4LIBRARY := os4/library $(filter-out os3/library,$(LIBRARY))
+OS4MODFLAGS = $(OURWARN) -Wno-pointer-sign -include $(B)/bts_build.h -fno-strict-aliasing -D__USE_OLD_TIMEVAL__ -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/engine/os4 -Isrc/libc/common -I$(GEN) -I$(GEN)/os4 $(OS4LIBC)
+$(B)/os4/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_os4_gates.c Makefile | $(B)/os4 source
+	@mkdir -p $(@D)
+	$(Q)$(OS4_CC) $(OS4FLAGS) $(OS4MODFLAGS) -MD -MP -c -o $@ $<
+-include $(wildcard $(B)/os4/lib_*/*.d)
+$(B)/os4/backtosay.library: $(OS4LIBRARY:%=$(B)/os4/lib_%.o) $(call objects,$(B)/os4) $(call coreobjects,$(B)/os4) $(call libc4objects,$(B)/os4)
+	$(Q)$(OS4_CC) -nostdlib -nostartfiles -o $@ $^ -lgcc
+# narrator.device and translator.library: small, no C library but the
+# string functions of translator.library, as on OS3. Their glue for OS4
+# keeps the 68k vectors of the old programs.
+OS4DEVFLAGS = $(OS4FLAGS) $(OS4MODFLAGS) -ffunction-sections -nostdlib -nostartfiles -Wl,--gc-sections
+$(B)/os4/narrator.device: src/narrator/os4/device.c src/narrator/common/entries.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/narrator_proto.h $(GEN)/os4/interfaces/backtosay.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
+$(B)/os4/translator.library: src/translator/os4/library.c src/translator/common/entries.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/translator_table.h $(GEN)/translator_proto.h $(GEN)/translator_os4_gates.c $(GEN)/os4/interfaces/backtosay.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -Isrc/translator/common -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
+OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library
+os4: need-os4 $(B)/os4/ttsbench $(OS4MODULES)
+	@ls -l $(B)/os4/ttsbench $(OS4MODULES) | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
 # $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
@@ -632,6 +690,32 @@ $(foreach o,$(ORACLE),$(eval $(call original,$(word 1,$(subst :, ,$o)),$(word 2,
 oracle: need-68k
 	@test -n '$(ORACLE)' || { echo "set ORACLE in local.mk: KIND:VERSION:FILE of the original files" >&2; exit 1; }
 	@echo "oracle: passed ($(words $(ORACLE)) original files)"
+
+# The native narrator.device, translator.library and backtosay.library on
+# the X5000, in build/try-os4: the 68k oracle programs ask them through
+# their 68k vectors (not test_narrator: its fake AHI and timer.device go
+# into the lists of the system), ttsbench-os4 measures the native engine, and
+# our Say for OS3 speaks. tools/try/RunTryOS4 writes the results to files;
+# with the drawer back here, try-os4-results compares them as the vamos
+# tests do.
+TRY4 := $(B)/try-os4
+try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle $(O)/translator_oracle $(O)/narrator_timing $(B)/os3/Say $(B)/$(DATA_BE)/.ready
+	mkdir -p $(TRY4)/Devs $(TRY4)/Libs $(TRY4)/Data/BackToSay/espeak-ng-data
+	cp $(B)/os4/narrator.device $(TRY4)/Devs/
+	cp $(B)/os4/translator.library $(B)/os4/backtosay.library $(TRY4)/Libs/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(TRY4)/Data/BackToSay/espeak-ng-data/
+	cp -r $(BE)/Languages $(TRY4)/Data/BackToSay/
+	cp $(B)/os4/ttsbench $(TRY4)/ttsbench-os4
+	cp $(O)/narrator_oracle $(O)/translator_oracle $(O)/narrator_timing $(B)/os3/Say $(TRY4)/
+	cp tests/texts/en-medium.txt tools/try/RunTryOS4 $(TRY4)/
+	@echo "On the X5000: CD to the drawer try-os4, then Execute RunTryOS4"
+try-os4-results:
+	@test -f $(TRY4)/results-os4.txt || { echo "no $(TRY4)/results-os4.txt: run RunTryOS4 on the X5000 first" >&2; exit 1; }
+	cat $(TRY4)/results-os4.txt
+	diff -u <(grep -vE '$(OURS)' tests/compat/expected/narrator-37.7.txt) <(tr -d '\r' < $(TRY4)/answers-os4.txt | grep -vE '^#|$(OURS)')
+	diff -u <(grep -vE '$(TRN_OURS)' tests/compat/expected/translator-37.1.txt) <(tr -d '\r' < $(TRY4)/translator-os4.txt | grep -vE '^#|$(TRN_OURS)')
+	! grep '^bug' $(TRY4)/translator-os4.txt
+	@echo "try-os4-results: the 68k programs get the answers of AmigaOS 3"
 
 # Our narrator.device on an Amiga with AHI, in build/try: its timing, the speed
 # of its voices and the original Say, if SAY in local.mk names the drawer that
