@@ -280,9 +280,6 @@ _Texte
 MSG_SPEAK
 _Parler
 ;
-MSG_DEMO
-Dé_mo
-;
 MSG_PREFERENCES
 Pré_férences...
 ;
@@ -336,9 +333,6 @@ Activé : Parler et Entrée disent le texte comme phonèmes, tels que\nnarrator.
 ;
 MSG_HELP_APPLY
 Utilise les réglages tout de suite, comme Utiliser, et garde la fenêtre ouverte.
-;
-MSG_SAY_COMMANDS
-Ou tapez-les : \\robot, \\default, \\italiano (une langue),\n\\{ et \\} autour de la partie à changer.
 ;
 MSG_HELP_SAY_EFFECT
 Écrit l'effet là où se trouve le curseur, dans le texte ou dans les\nphonèmes si vous y écriviez ; le tourner encore change cette même commande.\nÀ partir de là, il est dit avec cet effet.

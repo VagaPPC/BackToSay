@@ -1002,7 +1002,10 @@ speaks them as text.
                      utf8.txt, latin1.txt; tests/host/test_detect.c
 
     SAY-015  The window of Say, ours, in MUI (or Zune): a text, Speak, Stop,
-             Demo (the sample of the voice's language pack), Preferences,
+             Help (since 2026-12-20 in place of Demo: a window that sums up
+             the use, the commands and the phonemes of narrator.device and
+             of espeak-ng, also with the Help key; the sample of each
+             language stays in the Test of the preferences), Preferences,
              the voice, rate and pitch, the phonemes of what is said
              (translator.library) and a mouth moved by the shapes of
              narrator.device (NAR-033). It speaks through unit 1. The

@@ -68,14 +68,16 @@ extern struct Library *TranslatorBase; /* say.c */
 #define MOUTH_W 96
 #define MOUTH_H 64
 
-enum { ID_SPEAK = 1, ID_STOP, ID_DEMO, ID_PREFS, ID_ABOUT, ID_ABOUT_MUI,
+enum { ID_SPEAK = 1, ID_STOP, ID_HELP, ID_PREFS, ID_ABOUT, ID_ABOUT_MUI,
        ID_QUIT, ID_SWITCH, ID_VOICE, ID_PHONEMES, ID_PH_EDITED,
        ID_TEXT_EDITED, ID_ACTIVE,
-       ID_EFFECT };
+       ID_EFFECT, ID_HELP_CLOSE };
 
 static Object *app, *window, *text, *voice, *use_prefs, *rate, *pitch,
     *phonemes, *status, *mouth, *as_phonemes;
 static Object *typing; /* the field the effect list writes in */
+static Object *help_window; /* made the first time it is asked for */
+static char *help_text;     /* its text, freed after the application */
 static Object *effect;
 static const char *effect_entries[BTS_EFFECTS + 3];
 /* The command the list wrote last, which its next change replaces while
@@ -780,6 +782,57 @@ static Object *button(long id)
     return MUI_MakeObject(MUIO_Button, (IPTR)S(id));
 }
 
+static void returns(Object *o, ULONG attribute, ULONG value, ULONG id);
+
+/* SAY-015: the Help window, a summary of the Say part of the AmigaGuide
+ * (.claude/rules/help.md): use, commands, the phonemes of the narrator and
+ * those of espeak-ng. A fixed font, so that the tables line up. */
+static void open_help(void)
+{
+    static const long parts[] = { MSG_HELPTXT_USE, MSG_HELPTXT_COMMANDS,
+                                  MSG_HELPTXT_NARRATOR, MSG_HELPTXT_ESPEAK };
+    Object *close_b;
+    size_t i, n = 0;
+
+    if (help_window == NULL) {
+        for (i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
+            n += strlen(S(parts[i])) + 2;
+        if (help_text == NULL)
+            help_text = AllocVec(n + 1, MEMF_ANY);
+        if (help_text == NULL)
+            return;
+        help_text[0] = 0;
+        for (i = 0; i < sizeof(parts) / sizeof(parts[0]); i++) {
+            strcat(help_text, S(parts[i]));
+            strcat(help_text, "\n\n");
+        }
+        close_b = button(MSG_CLOSE);
+        help_window = MUI_NewObject(MUIC_Window,
+            MUIA_Window_Title, (IPTR)S(MSG_HELP_WINDOW),
+            MUIA_Window_ID, MAKE_ID('S', 'A', 'Y', 'H'),
+            MUIA_Window_Height, MUIV_Window_Height_Visible(60),
+            MUIA_Window_RootObject, (IPTR)MUI_NewObject(MUIC_Group,
+                MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Listview,
+                    MUIA_Listview_Input, FALSE,
+                    MUIA_Listview_List, (IPTR)MUI_NewObject(MUIC_Floattext,
+                        MUIA_Frame, MUIV_Frame_ReadList,
+                        MUIA_Font, MUIV_Font_Fixed,
+                        MUIA_Floattext_Text, (IPTR)help_text,
+                        TAG_DONE),
+                    TAG_DONE),
+                MUIA_Group_Child, (IPTR)close_b,
+                TAG_DONE),
+            TAG_DONE);
+        if (help_window == NULL)
+            return;
+        DoMethod(app, OM_ADDMEMBER, (IPTR)help_window);
+        DoMethod(help_window, MUIM_Notify, MUIA_Window_CloseRequest, TRUE,
+                 (IPTR)app, 2, MUIM_Application_ReturnID, ID_HELP_CLOSE);
+        returns(close_b, MUIA_Pressed, FALSE, ID_HELP_CLOSE);
+    }
+    set(help_window, MUIA_Window_Open, TRUE);
+}
+
 static Object *label(long id)
 {
     return MUI_MakeObject(MUIO_Label, (IPTR)S(id), MUIO_Label_DoubleFrame);
@@ -813,7 +866,7 @@ static Object *make_app(void)
 {
     static const long menu_text[] = { MSG_MENU_PROJECT, MSG_MENU_ABOUT,
                                       MSG_MENU_ABOUT_MUI, 0, MSG_MENU_QUIT };
-    Object *speak_b, *stop_b, *demo_b, *prefs_b;
+    Object *speak_b, *stop_b, *help_b, *prefs_b;
     size_t i;
     int at = 0;
 
@@ -856,7 +909,7 @@ static Object *make_app(void)
                             (IPTR)effect_entries);
     speak_b = button(MSG_SPEAK);
     stop_b = button(MSG_STOP);
-    demo_b = button(MSG_DEMO);
+    help_b = button(MSG_HELP_BUTTON);
     prefs_b = button(MSG_PREFERENCES);
     if (text == NULL || voice == NULL || use_prefs == NULL || rate == NULL ||
         pitch == NULL || phonemes == NULL || as_phonemes == NULL ||
@@ -904,9 +957,7 @@ static Object *make_app(void)
                     MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Group,
                         MUIA_Group_Horiz, TRUE,
                         MUIA_Group_Child, (IPTR)effect,
-                        MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
-                            MUIA_Font, MUIV_Font_Tiny,
-                            MUIA_Text_Contents, (IPTR)S(MSG_SAY_COMMANDS),
+                        MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Rectangle,
                             TAG_DONE),
                         TAG_DONE),
                     TAG_DONE),
@@ -915,7 +966,7 @@ static Object *make_app(void)
                     MUIA_Group_SameSize, TRUE,
                     MUIA_Group_Child, (IPTR)speak_b,
                     MUIA_Group_Child, (IPTR)stop_b,
-                    MUIA_Group_Child, (IPTR)demo_b,
+                    MUIA_Group_Child, (IPTR)help_b,
                     MUIA_Group_Child, (IPTR)prefs_b, TAG_DONE),
                 /* the voice, and the mouth on its right */
                 MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Group,
@@ -960,7 +1011,11 @@ static Object *make_app(void)
     returns(phonemes, MUIA_String_Contents, MUIV_EveryTime, ID_PH_EDITED);
     returns(text, MUIA_String_Contents, MUIV_EveryTime, ID_TEXT_EDITED);
     returns(stop_b, MUIA_Pressed, FALSE, ID_STOP);
-    returns(demo_b, MUIA_Pressed, FALSE, ID_DEMO);
+    returns(help_b, MUIA_Pressed, FALSE, ID_HELP);
+    set(help_b, MUIA_ShortHelp, (IPTR)S(MSG_HELP_HELP));
+    /* the Help key opens the same window */
+    DoMethod(window, MUIM_Notify, MUIA_Window_InputEvent, (IPTR)"help",
+             (IPTR)app, 2, MUIM_Application_ReturnID, ID_HELP);
     returns(prefs_b, MUIA_Pressed, FALSE, ID_PREFS);
     returns(use_prefs, MUIA_Selected, MUIV_EveryTime, ID_SWITCH);
     returns(voice, MUIA_Cycle_Active, MUIV_EveryTime, ID_VOICE);
@@ -1033,17 +1088,13 @@ static void run(void)
             stop();
             set(status, MUIA_Text_Contents, (IPTR)S(MSG_READY));
             break;
-        case ID_DEMO: {
-            static char sample[600];
-            const int v = get_value(use_prefs, MUIA_Selected)
-                              ? prefs.voice
-                              : voices.voice[get_value(voice,
-                                                       MUIA_Cycle_Active)];
-
-            gui_sample(v, sample, sizeof(sample));
-            speak_text(sample);
+        case ID_HELP:
+            open_help();
             break;
-        }
+        case ID_HELP_CLOSE:
+            if (help_window != NULL)
+                set(help_window, MUIA_Window_Open, FALSE);
+            break;
         case ID_PREFS:
             open_prefs();
             break;
@@ -1197,7 +1248,9 @@ static void gui_process(void)
         /* its objects are gone: stop() and shape() must not touch them */
         window = text = voice = use_prefs = rate = pitch = phonemes =
             status = mouth = as_phonemes = typing = effect = wrote_in =
-                NULL;
+                help_window = NULL;
+        FreeVec(help_text);
+        help_text = NULL;
     }
     app = NULL;
     close_speech();

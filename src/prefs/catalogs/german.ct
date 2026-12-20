@@ -280,9 +280,6 @@ Te_xt
 MSG_SPEAK
 _Sprechen
 ;
-MSG_DEMO
-_Demo
-;
 MSG_PREFERENCES
 _Einstellungen...
 ;
@@ -336,9 +333,6 @@ An: Sprechen und Eingabetaste sprechen den Text als Phoneme, wie\nnarrator.devic
 ;
 MSG_HELP_APPLY
 Benutzt die Einstellungen sofort, wie Benutzen, und lässt das Fenster offen.
-;
-MSG_SAY_COMMANDS
-Oder tippen Sie: \\robot, \\default, \\italiano (eine Sprache),\n\\{ und \\} um den Teil, der sich ändert.
 ;
 MSG_HELP_SAY_EFFECT
 Schreibt den Effekt an die Stelle des Cursors, in den Text oder in die\nPhoneme, wenn Sie dort geschrieben haben; weiterdrehen ändert denselben\nBefehl. Ab dort wird mit diesem Effekt gesprochen.

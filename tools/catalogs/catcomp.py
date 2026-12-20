@@ -151,12 +151,12 @@ def codes(s):
 # The controls of each window that has keys; the preferences have every
 # string that is in no other window. A string may be in more than one.
 WINDOWS = {
-    "Say": {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_STOP", "MSG_DEMO",
+    "Say": {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_STOP", "MSG_HELP_BUTTON",
             "MSG_PREFERENCES", "MSG_PREFS_VOICE", "MSG_VOICE", "MSG_RATE",
             "MSG_PITCH", "MSG_PHONEMES", "MSG_TEXT_PHONEMES", "MSG_SAY_EFFECT"},
     "About": {"MSG_THANKS_BUTTON", "MSG_CLOSE"},
 }
-ONLY_ELSEWHERE = {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_DEMO", "MSG_PREFERENCES",
+ONLY_ELSEWHERE = {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_HELP_BUTTON", "MSG_PREFERENCES",
                   "MSG_PREFS_VOICE", "MSG_THANKS_BUTTON", "MSG_CLOSE",
                   "MSG_TEXT_PHONEMES", "MSG_SAY_EFFECT"}
 

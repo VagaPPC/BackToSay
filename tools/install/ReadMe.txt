@@ -52,8 +52,9 @@ Ctrl-C stops it. Besides those, Say takes:
   EFFECT=robot       the effect of the text after it (see Effects)
 A language that is not installed is spoken in English, with return code 5.
 
-The window of Say: type a text and press Return or Speak. Demo says the
-sample of the voice's language. With "Voice of the preferences" on, Say
+The window of Say: type a text and press Return or Speak. Help, or the
+Help key, opens a window with the commands and the phonemes of
+narrator.device and espeak-ng. With "Voice of the preferences" on, Say
 speaks as most programs do, with the voice and effect of the preferences;
 off, with the voice, rate and pitch chosen in the window. The Effect
 list writes \robot, \alien... where the cursor is, in the text or in the

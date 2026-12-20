@@ -280,9 +280,6 @@ Te_kst
 MSG_SPEAK
 _Mów
 ;
-MSG_DEMO
-_Demo
-;
 MSG_PREFERENCES
 _Ustawienia...
 ;
@@ -336,9 +333,6 @@ Włączone: Mów i Enter wymawiają tekst jako fonemy, tak jak przyjmuje je\nnar
 ;
 MSG_HELP_APPLY
 Używa ustawień od razu, jak Użyj, i zostawia okno otwarte.
-;
-MSG_SAY_COMMANDS
-Albo wpisz: \\robot, \\default, \\italiano (język),\n\\{ i \\} wokół zmienianej części.
 ;
 MSG_HELP_SAY_EFFECT
 Wpisuje efekt w miejscu kursora, w tekście lub w fonemach, jeśli\ntam pisałeś; ponowna zmiana zmienia to samo polecenie.\nOd tego miejsca mówi z tym efektem.

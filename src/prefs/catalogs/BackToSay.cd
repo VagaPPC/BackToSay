@@ -287,9 +287,6 @@ _Text
 MSG_SPEAK (91//)
 _Speak
 ;
-MSG_DEMO (92//)
-_Demo
-;
 MSG_PREFERENCES (93//)
 Pr_eferences...
 ;
@@ -344,9 +341,6 @@ On: Speak and Return say the text as phonemes, as narrator.device\ntakes them, w
 MSG_HELP_APPLY (110//)
 Uses the settings now, as Use does, and keeps the window open.
 ;
-MSG_SAY_COMMANDS (111//)
-Or type them: \\robot, \\default, \\italiano (a language),\n\\{ and \\} around the part they change.
-;
 MSG_HELP_SAY_EFFECT (112//)
 Writes the effect where the cursor is, in the text or in the phonemes\nif you were writing there; turning it again changes that same command.\nFrom there on it is said with that effect.
 ;
@@ -358,4 +352,25 @@ Voice's own
 ;
 MSG_SAY_NO_COMMAND (115//)
 No command
+;
+MSG_HELP_BUTTON (116//)
+He_lp
+;
+MSG_HELP_WINDOW (117//)
+Say: help
+;
+MSG_HELP_HELP (118//)
+How to use Say, the commands in the text and the phonemes.\nThe whole manual is in the Guide of the menu.
+;
+MSG_HELPTXT_USE (119//)
+\ebSay\en\nType a text and press Return or Speak. Its phonemes appear under it: change them and press Return, or Speak, to hear them as written. With "The text is phonemes" on, the text itself is spoken as phonemes.\nWith "Voice of the preferences" on, Say speaks as most programs do, with the voice and effect of the preferences; off, with the voice, rate and pitch chosen here. Drop a text file on the window to hear it.
+;
+MSG_HELPTXT_COMMANDS (120//)
+\ebCommands in the text and the phonemes\en\nThe Effect list writes them where the cursor is; they can be typed too.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     an effect, from there on\n\\none      no effect\n\\default   the effect of the voice again\n\\italiano  a language, from there on\n          (\\english, \\deutsch... in the text)\n\\{ ... \\}  only the part between them\nExample: Hello \\robot I am a robot \\default and now I am not.\nPrograms write the same commands with the character 7F (hex) before the \\.
+;
+MSG_HELPTXT_NARRATOR (121//)
+\ebPhonemes of narrator.device\en\nThe phonemes of the Amiga narrator, always spoken by an English voice. Spaces separate the words.\nVowels\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nVowel and consonant\nIL UL bottle  IM UM bottom  IN UN button\nConsonants\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nSpecial\nDX short T (butter)  LX L after a vowel\nRX R after a vowel   Q  glottal stop\nQX a silent moment\nStress: a digit after a vowel, LX or RX: 1-2 weak, 3-6 normal, 7-9 strong.\nPunctuation: space ( ) between words, - short pause, comma pause, . or # end of a sentence, ? question.\nExample: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK (122//)
+\ebPhonemes of espeak-ng\en\nIn the text, the phonemes of espeak-ng between [[ and ]] are spoken as phonemes of the language of the text. Some common ones:\na e i o u  vowels    @  weak vowel\n:  long (i: see)     '  stress after it\n,  weaker stress     _  short pause\ntS chin   dZ jam     S  shoe   Z  vision\nT  thin   D  this    N  sing   j  yes\nExample: Say [[h@l'oU]] to everyone.\nEach language has symbols of its own: see docs/phonemes.md in the documentation of espeak-ng, on GitHub.
 ;

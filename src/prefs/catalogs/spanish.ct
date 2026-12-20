@@ -280,9 +280,6 @@ Te_xto
 MSG_SPEAK
 _Hablar
 ;
-MSG_DEMO
-_Demo
-;
 MSG_PREFERENCES
 Pre_ferencias...
 ;
@@ -336,9 +333,6 @@ Activo: Hablar e Intro dicen el texto como fonemas, tal como los toma\nnarrator.
 ;
 MSG_HELP_APPLY
 Usa los ajustes ahora, como Usar, y deja la ventana abierta.
-;
-MSG_SAY_COMMANDS
-O escríbelos: \\robot, \\default, \\italiano (un idioma),\n\\{ y \\} alrededor de la parte que cambia.
 ;
 MSG_HELP_SAY_EFFECT
 Escribe el efecto donde está el cursor, en el texto o en los fonemas\nsi estabas escribiendo allí; al girarlo de nuevo cambia ese mismo comando.\nDesde ahí se dice con ese efecto.

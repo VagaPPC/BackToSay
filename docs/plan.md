@@ -221,7 +221,11 @@ in ENV:BackToSay/ (ENVARC: copy).
       Effect list, cycling as in the preferences, that writes \robot in the
       field where the cursor is and replaces it while turning, the field
       showing the text of what was chosen and typed,
-      EFFECT= from the Shell (SAY-016);
+      EFFECT= from the Shell (SAY-016); then a Help button in place of
+      Demo opens a window that sums up use, commands and phonemes (in the
+      catalog, English and Italian), the Help key too; the Guide menu will
+      open a localized AmigaGuide of the whole package, from Markdown
+      (.claude/rules/help.md); the window stays within 640 pixels;
    9. installer: language packs, MUI check, SPEAK: mount. Decided
       2026-12-19: the languages are chosen in the installer, English
       always, ticked the language of the Locale (BTSCheck LANGUAGE, since
