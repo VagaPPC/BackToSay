@@ -68,8 +68,10 @@ LONG translator_translate_as(struct translator_base *base, CONST_STRPTR in,
             out[0] = 0;
         return 0;
     }
-    if (language >= 0)
+    if (language >= 0) { /* NAR-089: the effect chosen stays */
         bts_accent_start(&state, language);
+        state.effect = state.effect_before = base->accent.effect;
+    }
     return bts_call_translate(base->engine, in, length, out, room, &state);
 }
 
@@ -95,9 +97,12 @@ LONG translator_load_accent(struct translator_base *base, CONST_STRPTR accent)
 LONG translator_set_accent(struct translator_base *base, CONST_STRPTR accent)
 {
     const int language = installed(base, accent);
+    int effect;
 
     if (language < 0)
         return 0;
+    effect = base->accent.effect; /* NAR-089: the effect chosen stays */
     bts_accent_start(&base->accent, language);
+    base->accent.effect = base->accent.effect_before = effect;
     return 1;
 }

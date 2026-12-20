@@ -58,7 +58,7 @@ static void names(void)
     int i;
 
     for (i = 0; i < BTS_EFFECTS; i++)
-        same(bts_effects[i].name, bts_effect_find(bts_effects[i].name), i);
+        same(bts_effect_names[i], bts_effect_find(bts_effect_names[i]), i);
     same("find: any case", bts_effect_find("RockStar"), BTS_EFFECT_ROCK);
     same("find: unknown", bts_effect_find("laser"), BTS_EFFECT_NONE);
     same("find: only a beginning", bts_effect_find("rock"), BTS_EFFECT_NONE);
@@ -111,7 +111,7 @@ static void filter(void)
         bts_filter_start(&f, &bts_effects[i], 22050);
         bts_filter_run(&f, buffer, N / 3); /* in pieces, as the worker */
         bts_filter_run(&f, buffer + N / 3, N - N / 3);
-        printf("%s: %08lx\n", bts_effects[i].name, fnv(buffer, N));
+        printf("%s: %08lx\n", bts_effect_names[i], fnv(buffer, N));
     }
     /* the gate of warrior cuts the quiet end */
     vowel();

@@ -344,3 +344,18 @@ On: Speak and Return say the text as phonemes, as narrator.device\ntakes them, w
 MSG_HELP_APPLY (110//)
 Uses the settings now, as Use does, and keeps the window open.
 ;
+MSG_SAY_COMMANDS (111//)
+Or type them: \\robot, \\default, \\italiano (a language),\n\\{ and \\} around the part they change.
+;
+MSG_HELP_SAY_EFFECT (112//)
+Writes the effect where the cursor is, in the text or in the phonemes\nif you were writing there; turning it again changes that same command.\nFrom there on it is said with that effect.
+;
+MSG_SAY_EFFECT (113//)
+Effe_ct
+;
+MSG_SAY_OWN_EFFECT (114//)
+Voice's own
+;
+MSG_SAY_NO_COMMAND (115//)
+No command
+;

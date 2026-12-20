@@ -29,8 +29,18 @@ enum {
     BTS_EFFECTS
 };
 
+/* An effect no in-text command chose: that of the request and of the
+ * preferences (NAR-088). */
+#define BTS_EFFECT_OWN (-1)
+
+/* The words of the preferences file and of the in-text commands, in the
+ * order above (effect_names.c). */
+extern const char *const bts_effect_names[BTS_EFFECTS];
+
+/* The effect of a word, any case; -1 if it is none. */
+int bts_effect_of_name(const char *name);
+
 struct bts_effect {
-    const char *name; /* the word in the preferences file */
     /* the voice */
     int pitch_permille;  /* of the pitch the voice speaks at */
     int range_permille;  /* of its intonation; 0: one tone */
@@ -56,7 +66,8 @@ struct bts_effect {
 
 extern const struct bts_effect bts_effects[BTS_EFFECTS];
 
-/* The effect named by a word of the preferences, any case; NONE if none. */
+/* The effect named by a word of the preferences, any case; NONE if none
+ * (effect_names.c). */
 int bts_effect_find(const char *name);
 
 /* How much longer the synthesis takes with the heavy halves of an effect,

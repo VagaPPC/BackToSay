@@ -19,8 +19,11 @@
 #include <proto/translator.h>
 
 #include "../../backtosay/common/backtosay.h"
+#include "../../core/accents.h"
 #include "../../core/charsets.h"
+#include "../../core/effects.h"
 #include "../../core/languages.h"
+#include "../../version.h"
 #include "say.h"
 #include "speech.h"
 #include "window.h"
@@ -304,13 +307,15 @@ static void warn(const char *what, const char *value)
     warned = 1;
 }
 
-/* LANG=, VOICE=, CHARSET=: the length of the keyword, 0 if a is none. */
+/* LANG=, VOICE=, CHARSET=, EFFECT=: the length of the keyword, 0 if a is
+ * none. */
 static int keyword(const char *a)
 {
-    static const char *const keys[] = { "LANG=", "VOICE=", "CHARSET=" };
+    static const char *const keys[] = { "LANG=", "VOICE=", "CHARSET=",
+                                        "EFFECT=" };
     int k, i;
 
-    for (k = 0; k < 3; k++) {
+    for (k = 0; k < 4; k++) {
         for (i = 0; keys[k][i] && (a[i] & ~32) == (keys[k][i] & ~32); i++)
             ;
         if (keys[k][i] == 0)
@@ -337,10 +342,48 @@ static void choose_language(int chosen, const char *name)
     language = chosen;
 }
 
+/* SAY-016: EFFECT=name, an in-text command (NAR-089) given once to our
+ * translator.library, which keeps it for the texts after it and puts it in
+ * their phonemes. */
+static void choose_effect(const char *value)
+{
+    char command[40], out[8];
+    const LONG n = length_of(value);
+    int i;
+
+    if (bts_effect_of_name(value) < 0) {
+        const char *d = BTS_EFFECT_OWN_NAME;
+
+        for (i = 0; d[i] != 0 && (value[i] | 32) == d[i]; i++)
+            ;
+        if (d[i] != 0 || value[i] != 0) {
+            warn("unknown effect ", value);
+            return;
+        }
+    }
+    if (TranslatorBase->lib_Version < BTS_VERSION) {
+        warn("this translator.library has no effects: ", value);
+        return;
+    }
+    if (n > (LONG)sizeof(command) - 3)
+        return;
+    command[0] = BTS_COMMAND;
+    command[1] = '\\';
+    for (i = 0; i < n; i++)
+        command[2 + i] = value[i];
+    command[2 + n] = 0;
+    bts_speech_translate(TranslatorBase, -1, (CONST_STRPTR)command, n + 2,
+                         (STRPTR)out, sizeof(out));
+}
+
 static void use_keyword(const char *a)
 {
     const char *value = a + keyword(a);
 
+    if ((a[0] | 32) == 'e') {
+        choose_effect(value);
+        return;
+    }
     if ((a[0] | 32) == 'l') {
         const int chosen = bts_language_of_accent(value);
 
@@ -548,7 +591,8 @@ LONG say_main(char *line, LONG length, struct WBStartup *wb)
             else if (count == 0)
                 say_text("Usage: Say [-m|-f] [-r|-n] [-s<speed>] "
                          "[-p<pitch>] [LANG=<language>] [VOICE=<voice>] "
-                         "[CHARSET=<set>] [-x <file>] [text]\n");
+                         "[CHARSET=<set>] [EFFECT=<effect>] [-x <file>] "
+                         "[text]\n");
         }
     }
     if (rc == 0 && stopped)

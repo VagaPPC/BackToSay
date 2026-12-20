@@ -208,6 +208,33 @@
   close narrator.device
   close translator.library
   rc 5
+==~ Say EFFECT=robot hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 7 room 8 [\x7f\robot] -> 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say effect=Default hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 9 room 8 [\x7f\Default] -> 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say EFFECT=opera hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 5
 ==~ Say LANG=pl CHARSET=utf-8 Å¼Ã³Åw
   open narrator.device unit 0 flags 0
   open translator.library version 0

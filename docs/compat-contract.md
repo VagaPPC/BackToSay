@@ -457,6 +457,33 @@ What the fields do to the voice:
              by ear by the owner with `make effects`
              Test:   tests/host/test_effects.c, tests/host/test_prefs.c
 
+    NAR-089  Effects in the text, ours: the in-text commands of TRN-018
+             also take the words of NAR-088 (none, robot, ... child) and
+             default. 7F \robot changes the effect from there on, as
+             7F \italiano changes the language: for good outside every
+             scope, until 7F } inside one; a scope brings back language and
+             effect together. default brings back the effect of the request
+             and of the preferences (NAR-088); none is no effect at all. A
+             command wins over the preferences and over robotic mode (whose
+             one tone stays); child is the boy or girl of NAR-084 of any
+             request. Language names come first: no effect is named like
+             one of our languages. The commands work in the text of unit 1
+             (U1-008), in Translate() (TRN-018), and in the phonemes of
+             unit 0: there a 7F command is no longer a wrong symbol, each
+             part between commands is read as before, and a write with no
+             7F, as every old program sends, is read exactly as before.
+             Translate() writes 7F \name into its phonemes where the
+             effect changes, so that unit 0 says them with it; TranslateAs()
+             and SetAccent() keep the effect chosen. Each write starts with
+             the effect of its request.
+             Source: our decision, 2026-12-20 (the owner: effects from the
+             text and the phonemes, shown in Say)
+             Test:   tests/host/test_accents.c (effects); tests/vamos/
+                     test_accents.c, "unit 0: the effect of the phonemes",
+                     "Translate() keeps the effect in the phonemes", "unit 1:
+                     the effect of the text", "unit 1: default is the
+                     request's own"
+
 ## 5. Error codes
 
 | Code | Name | When | Rule |
@@ -858,7 +885,8 @@ fake narrator.device and translator.library that print every call; the
 answers are in tests/compat/expected/say-37.4.txt (its messages replaced by
 "(message)") and, where ours differ on purpose, say-ours.txt. Test of every
 rule: make test-vamos-device, and make oracle [local] for the original. The
-keywords LANG= VOICE= CHARSET= are ours (SAY-012 to SAY-014): the original
+keywords LANG= VOICE= CHARSET= EFFECT= are ours (SAY-012 to SAY-014,
+SAY-016): the original
 speaks them as text.
 
     SAY-001  Arguments that are not options are joined, each followed by one
@@ -1000,6 +1028,33 @@ speaks them as text.
                      where the mouth follows the voice; in Amiberry it may
                      lag behind
 
+    SAY-016  Effects in Say, ours (NAR-089). From the Shell, EFFECT=name,
+             one argument, the keyword in any case, gives our
+             translator.library the command 7F \name once, which it keeps
+             for the text after it; an unknown name, or a translator.library
+             older than 45, gives a message and return code 5, as SAY-012.
+             In the window, an Effect list (no command, the effects of
+             NAR-088, default) writes its command, \robot, where the cursor
+             is in the field last typed in (the text if none), as if it had
+             been typed: the field always shows, as text, what was chosen
+             and typed. Turning the list again replaces that command in
+             place while the field and its cursor are as it left them; "no
+             command" takes it away; after typing or moving the cursor, the
+             next change writes a new command. In the
+             fields, where 7F cannot be typed, \name of a language, of an
+             effect or default, \{ and \} become the commands of TRN-018 and
+             NAR-089 when they are spoken; a \ before anything else stays
+             text. The phonemes shown write the commands the same way, and
+             they speak as they are, so that unit 0 finds the text they
+             came from (TRN-019). A line next to the list says what else can
+             be typed.
+             Source: our decision, 2026-12-20 (the owner: a cycling list as
+             in the preferences, replacing in place, and the field shows the
+             text of what was chosen and typed; \robot without 7F)
+             Test:   tests/compat/say_oracle.c, "EFFECT=robot hello",
+                     "effect=Default hello", "EFFECT=opera hello"; the window
+                     by hand (vamos has no MUI)
+
 SPEAK: was asked the questions of tests/compat/speak_oracle.c: speak-handler
 37.4 runs in vamos with the fakes of fake_speech.h, and the program sends the
 packets that dos.library sends, starting one handler for each Open. Its
@@ -1109,7 +1164,7 @@ purpose ("==~") in speak-ours.txt. Test of every rule: make test-vamos-device
 Our own contract for new programs: text, language, voice, effect, in-text
 commands (one format based on Devitt's), SSML in expert mode, phonemes of
 any language between [[ ]]. The interface is `include/devices/narrator_bts.h`.
-Still to come: effects, SSML, Cyrillic.
+Effects in the text: NAR-089. Still to come: SSML, Cyrillic.
 
     U1-001   Unit 1 opens as unit 0 does (NAR-001, NAR-003 to NAR-005) and
              takes the same commands: writes, reads, stop, start, flush,

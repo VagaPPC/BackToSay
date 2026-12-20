@@ -198,7 +198,7 @@ static void shown(struct bts_prefs *p)
     p->factory = get_value(factory, MUIA_Selected) != 0;
     p->detect = get_value(detect, MUIA_Selected) != 0;
     i = (int)get_value(effect, MUIA_Cycle_Active);
-    strcpy(p->effect, bts_effects[i >= 0 && i < BTS_EFFECTS ? i : 0].name);
+    strcpy(p->effect, bts_effect_names[i >= 0 && i < BTS_EFFECTS ? i : 0]);
 }
 
 static void load(const char *name)

@@ -15,64 +15,42 @@
 /* The values are a first guess, to be tuned by ear with the WAV files of
  * `make effects` and then on the Vampire. */
 const struct bts_effect bts_effects[BTS_EFFECTS] = {
-    /*  name  pitch range flut stretch throat echo amp rough klatt breath
+    /*  pitch range flut stretch throat echo amp rough klatt breath
      *  ring % hold bits drive gain lowpass gate */
-    { "none", 1000, 1000, 0, 100, 1000, 0, 0, -1, 0, 0, 0, 0, 1, 16, 0, 100,
+    { 1000, 1000, 0, 100, 1000, 0, 0, -1, 0, 0, 0, 0, 1, 16, 0, 100,
       0, 0 },
     /* one tone, multiplied by a low hum: a machine */
-    { "robot", 1000, 0, 0, 105, 1000, 12, 30, 0, 0, 0, 55, 60, 1, 16, 0, 130,
+    { 1000, 0, 0, 105, 1000, 12, 30, 0, 0, 0, 55, 60, 1, 16, 0, 130,
       0, 0 },
     /* the formant synthesizer of the early speech chips, coarse */
-    { "retro", 950, 400, 0, 110, 1000, 0, 0, 0, 1, 0, 0, 0, 3, 6, 0, 190, 0,
+    { 950, 400, 0, 110, 1000, 0, 0, 0, 1, 0, 0, 0, 3, 6, 0, 190, 0,
       0 },
     /* high, small and buzzing */
-    { "alien", 1500, 1500, 6, 95, 1250, 30, 25, 0, 0, 0, 170, 45, 1, 16, 0,
+    { 1500, 1500, 6, 95, 1250, 30, 25, 0, 0, 0, 170, 45, 1, 16, 0,
       140, 0, 0 },
     /* light and airy, in a hall */
-    { "elvish", 1300, 1300, 0, 115, 1100, 90, 45, -1, 0, 35, 0, 0, 1, 16, 0,
+    { 1300, 1300, 0, 115, 1100, 90, 45, -1, 0, 35, 0, 0, 1, 16, 0,
       60, 0, 0 },
     /* deep, rough, loud and abrupt: the gate cuts the end of every word, as
      * if each one had an exclamation mark; the low pass takes the metal of
      * the clipping */
-    { "warrior", 620, 1700, 0, 85, 860, 0, 0, 5, 0, 0, 0, 0, 1, 16, 190, 60,
+    { 620, 1700, 0, 85, 860, 0, 0, 5, 0, 0, 0, 0, 1, 16, 190, 60,
       90, 2500 },
     /* very low and slow, breathing, from far away: a dark low pass, a growl
      * and a slow eerie tremble */
-    { "grave", 450, 500, 8, 165, 840, 240, 70, 5, 0, 60, 25, 20, 1, 16, 0,
+    { 450, 500, 8, 165, 840, 240, 70, 5, 0, 60, 25, 20, 1, 16, 0,
       125, 60, 0 },
     /* slow, flat, sleepy and a little hoarse, muffled */
-    { "monday", 760, 180, 0, 160, 960, 0, 0, 2, 0, 15, 0, 0, 1, 16, 150, 60,
+    { 760, 180, 0, 160, 960, 0, 0, 2, 0, 15, 0, 0, 1, 16, 150, 60,
       70, 0 },
     /* wide melody, hoarse: rough, driven, some breath; no echo, the
      * owner heard it as reverb */
-    { "rockstar", 880, 1700, 0, 95, 980, 0, 0, 7, 0, 25, 0, 0, 1, 16, 260,
+    { 880, 1700, 0, 95, 980, 0, 0, 7, 0, 25, 0, 0, 1, 16, 260,
       35, 140, 0 },
     /* nothing here: bts_prefs_convert() asks for a boy or a girl (NAR-084) */
-    { "child", 1000, 1000, 0, 100, 1000, 0, 0, -1, 0, 0, 0, 0, 1, 16, 0, 100,
+    { 1000, 1000, 0, 100, 1000, 0, 0, -1, 0, 0, 0, 0, 1, 16, 0, 100,
       0, 0 },
 };
-
-static int lower(int c)
-{
-    return c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c;
-}
-
-int bts_effect_find(const char *name)
-{
-    int i;
-
-    for (i = 0; i < BTS_EFFECTS; i++) {
-        const char *a = name, *b = bts_effects[i].name;
-
-        while (*a != 0 && lower(*a) == *b) {
-            a++;
-            b++;
-        }
-        if (*a == 0 && *b == 0)
-            return i;
-    }
-    return BTS_EFFECT_NONE;
-}
 
 int bts_effect_cost(const struct bts_effect *e)
 {

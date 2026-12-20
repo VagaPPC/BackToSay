@@ -49,12 +49,18 @@ Ctrl-C stops it. Besides those, Say takes:
   VOICE=it-female    a voice of the preferences: its language and sex
   CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
                      a text in UTF-8 is recognised by itself
+  EFFECT=robot       the effect of the text after it (see Effects)
 A language that is not installed is spoken in English, with return code 5.
 
 The window of Say: type a text and press Return or Speak. Demo says the
 sample of the voice's language. With "Voice of the preferences" on, Say
 speaks as most programs do, with the voice and effect of the preferences;
-off, with the voice, rate and pitch chosen in the window. The mouth moves
+off, with the voice, rate and pitch chosen in the window. The Effect
+list writes \robot, \alien... where the cursor is, in the text or in the
+phonemes: from there on it is said with that effect. Turning it again
+changes that same command; "No command" takes it away. They can be typed too,
+with \italiano for a language and \{ ... \} to change only a part. The
+mouth moves
 with the speech. The phonemes of what is said are shown under the text:
 change them and press Return or Speak to hear them as written. Phonemes
 written by hand, or with an empty text, come before the text; typing in the
@@ -114,6 +120,12 @@ effect. Retro, Elvish, Beyond the grave, Monday morning and Rock star use
 the slow parts of espeak-ng (the Klatt synthesizer, breath): BackToSay uses them only when it has measured that
 the Amiga still speaks in time with them, and never in the first second
 after a restart; otherwise they come without that part, a little plainer.
+A text can change the effect itself, as it changes the language (see
+translator.library below): the character 7F (hex), then \robot or another
+of the words above, or \default for the effect of the voice; inside
+7F { and 7F } only for that part. This works in texts for translator.library
+and unit 1, and in the phonemes of narrator.device; in the window of Say
+they are typed without the 7F.
 
 Languages
 ---------

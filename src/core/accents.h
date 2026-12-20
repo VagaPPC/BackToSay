@@ -14,11 +14,13 @@
  *
  *   7F \ name   the language named, until the scope ends (or for good,
  *               outside every scope); the name ends at the first character
- *               that is not a letter or a digit, which stays in the text
+ *               that is not a letter or a digit, which stays in the text.
+ *               Ours: a name of an effect (effects.h) changes the effect
+ *               the same way, "default" brings back the request's own
  *   7F {        a scope begins; right after a change it holds that change
  *   7F }        the scope ends: the language from before it comes back
  *
- * Rules: TRN-017, TRN-018. */
+ * Rules: TRN-017, TRN-018, NAR-089. */
 #ifndef BACKTOSAY_ACCENTS_H
 #define BACKTOSAY_ACCENTS_H
 
@@ -31,21 +33,29 @@
  * and our codes. -1: none of ours. */
 int bts_language_of_accent(const char *name);
 
+/* The word of the in-text command that brings back the effect of the
+ * request and of the preferences (BTS_EFFECT_OWN). */
+#define BTS_EFFECT_OWN_NAME "default"
+
 /* What the commands have chosen, kept from one call to the next. */
 struct bts_accent_state {
     int language; /* or BTS_ACCENT_DEFAULT */
     int before;   /* the language before the last change */
+    int effect;   /* or BTS_EFFECT_OWN (effects.h) */
+    int effect_before;
     int changed;  /* 1: no text since that change */
     int depth;
     signed char scope[BTS_SCOPES];
+    signed char scope_effect[BTS_SCOPES];
 };
 
 void bts_accent_start(struct bts_accent_state *s, int language);
 
-/* A run of text in one language, with no command inside. */
+/* A run of text in one language and effect, with no command inside. */
 struct bts_segment {
     long start, end;
     int language; /* BTS_ACCENT_DEFAULT turned into fallback */
+    int effect;   /* BTS_EFFECT_OWN: none chosen */
 };
 
 /* The next run from *at, after the commands before it; *at goes past it.

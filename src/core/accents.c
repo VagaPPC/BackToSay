@@ -12,6 +12,7 @@
 
 #include <string.h>
 
+#include "effects.h"
 #include "languages.h"
 
 /* Devitt's own names that are not names of a language: the experimental
@@ -77,6 +78,17 @@ void bts_accent_start(struct bts_accent_state *s, int language)
 {
     memset(s, 0, sizeof(*s));
     s->language = s->before = language;
+    s->effect = s->effect_before = BTS_EFFECT_OWN;
+}
+
+/* 1 if name is word, any case. */
+static int accent_word(const char *name, const char *word)
+{
+    while (*name != 0 && lower(*name) == *word) {
+        name++;
+        word++;
+    }
+    return *name == 0 && *word == 0;
 }
 
 /* One command at text[*at], which is BTS_COMMAND; *at goes past it. */
@@ -87,29 +99,46 @@ static void command(struct bts_accent_state *s, const char *text,
 
     if (i < length && text[i] == '\\') {
         char name[32];
-        int n = 0, language;
+        int n = 0, language, effect = -2;
 
         for (i++; i < length && is_letter(text[i]); i++)
             if (n < (int)sizeof(name) - 1)
                 name[n++] = text[i];
         name[n] = 0;
         language = bts_language_of_accent(name);
-        if (language >= 0) { /* an unknown name changes nothing */
-            if (!s->changed)
+        if (language < 0) { /* NAR-089: else maybe an effect */
+            effect = bts_effect_of_name(name);
+            if (effect < 0 && accent_word(name, BTS_EFFECT_OWN_NAME))
+                effect = BTS_EFFECT_OWN;
+            if (effect < BTS_EFFECT_OWN)
+                effect = -2;
+        }
+        if (language >= 0 || effect != -2) { /* unknown: nothing changes */
+            if (!s->changed) {
                 s->before = s->language;
-            s->language = language;
+                s->effect_before = s->effect;
+            }
+            if (language >= 0)
+                s->language = language;
+            else
+                s->effect = effect;
             s->changed = 1;
         }
     } else if (i < length && text[i] == '{') {
-        if (s->depth < BTS_SCOPES)
+        if (s->depth < BTS_SCOPES) {
             s->scope[s->depth] =
                 (signed char)(s->changed ? s->before : s->language);
+            s->scope_effect[s->depth] =
+                (signed char)(s->changed ? s->effect_before : s->effect);
+        }
         s->depth++;
         s->changed = 0;
         i++;
     } else if (i < length && text[i] == '}') {
-        if (s->depth > 0 && --s->depth < BTS_SCOPES)
+        if (s->depth > 0 && --s->depth < BTS_SCOPES) {
             s->language = s->scope[s->depth];
+            s->effect = s->scope_effect[s->depth];
+        }
         s->changed = 0;
         i++;
     } /* else a lone 7F, which is left out */
@@ -135,6 +164,7 @@ int bts_accent_next(struct bts_accent_state *s, const char *text,
         segment->end = i;
         segment->language =
             s->language == BTS_ACCENT_DEFAULT ? fallback : s->language;
+        segment->effect = s->effect;
         *at = i;
         if (!spaces) {
             s->changed = 0;

@@ -14,6 +14,7 @@
 #include <string.h>
 
 #include "accents.h"
+#include "effects.h"
 #include "languages.h"
 
 static int failed;
@@ -112,10 +113,58 @@ static void commands(void)
     runs("spaces at the end", &s, "a\177\\italiano  ", "en:a|it:  |");
 }
 
+/* NAR-089: the runs with their effect, "language/effect:text|". */
+static void effect_runs(const char *what, struct bts_accent_state *s,
+                        const char *text, const char *expected)
+{
+    char got[400];
+    long at = 0, length = (long)strlen(text);
+    struct bts_segment g;
+    size_t n = 0;
+
+    got[0] = 0;
+    while (bts_accent_next(s, text, length, &at, 0, &g))
+        n += (size_t)snprintf(got + n, sizeof(got) - n, "%s/%s:%.*s|",
+                              bts_languages[g.language].code,
+                              g.effect == BTS_EFFECT_OWN
+                                  ? "own" : bts_effect_names[g.effect],
+                              (int)(g.end - g.start), text + g.start);
+    if (strcmp(got, expected) != 0) {
+        printf("%s: [%s], expected [%s] FAILED\n", what, got, expected);
+        failed = 1;
+    }
+}
+
+static void effects(void)
+{
+    struct bts_accent_state s;
+
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("no effect", &s, "hello", "en/own:hello|");
+    effect_runs("robot for good", &s, "a \177\\robot b",
+                "en/own:a |en/robot: b|");
+    effect_runs("kept to the next call", &s, "c", "en/robot:c|");
+    effect_runs("default", &s, "\177\\Default d", "en/own: d|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("effect in a scope", &s, "a \177\\alien\177{b\177} c",
+                "en/own:a |en/alien:b|en/own: c|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("language and effect, one scope", &s,
+                "\177\\italiano\177\\grave\177{x\177} y",
+                "it/grave:x|en/own: y|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("none is an effect", &s, "\177\\none z", "en/none: z|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("unknown name", &s, "\177\\opera z", "en/own: z|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("no 7F, no command", &s, "\\robot z", "en/own:\\robot z|");
+}
+
 int main(void)
 {
     names();
     commands();
+    effects();
     printf("accents: %s\n", failed ? "FAILED" : "passed");
     return failed;
 }

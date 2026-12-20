@@ -399,11 +399,38 @@ static int next_run(struct job *job)
         return 0;
     bts_text_start(&job->reader, job->source + run.start,
                    run.end - run.start);
-    if (run.language != job->voice.language) {
-        bts_prefs_convert(&prefs, &job->request, run.language,
-                          system_language, &job->voice);
-        LOG("write %lu: now in %s", (unsigned long)job->number,
-            bts_languages[run.language].code);
+    if (run.language != job->voice.language || run.effect != job->effect) {
+        bts_prefs_convert_effect(&prefs, &job->request, run.language,
+                                 system_language, run.effect, &job->voice);
+        LOG("write %lu: now in %s, effect %s", (unsigned long)job->number,
+            bts_languages[run.language].code,
+            run.effect == BTS_EFFECT_OWN ? BTS_EFFECT_OWN_NAME
+                                         : bts_effect_names[run.effect]);
+        job->effect = run.effect;
+    }
+    return 1;
+}
+
+/* NAR-089: the next run of the phonemes of a write, between in-text
+ * commands, with the effect they chose; 0: none is left. Without a 7F the
+ * whole write is one run, as it always was. */
+static int next_phoneme_run(struct job *job)
+{
+    struct bts_segment run;
+
+    if (!bts_accent_next(&job->accent, job->source, job->source_length,
+                         &job->at, BTS_ENGLISH, &run))
+        return 0;
+    bts_phonemes_start(&job->phonemes, job->source + run.start,
+                       run.end - run.start);
+    job->run_start = run.start;
+    if (run.effect != job->effect) {
+        bts_prefs_convert_effect(&prefs, &job->request, job->voice.language,
+                                 system_language, run.effect, &job->voice);
+        LOG("write %lu: effect %s", (unsigned long)job->number,
+            run.effect == BTS_EFFECT_OWN ? BTS_EFFECT_OWN_NAME
+                                         : bts_effect_names[run.effect]);
+        job->effect = run.effect;
     }
     return 1;
 }
@@ -461,6 +488,7 @@ static struct job *next_job(void)
     job->text = io->io_Unit != NULL &&
                 ((struct bts_unit *)io->io_Unit)->number == BTS_NARRATOR_TEXT_UNIT;
     job->heard = -1;
+    job->effect = BTS_EFFECT_OWN;
     job->number = ++jobs_taken;
     job->started = play_ticks();
     if (log_enabled) {
@@ -473,8 +501,11 @@ static struct job *next_job(void)
     }
     if (!job->text)
         kept_text(job, io->io_Data, length);
-    if (!job->text) {
-        bts_phonemes_start(&job->phonemes, io->io_Data, length);
+    if (!job->text) { /* NAR-089: runs between commands, read below */
+        job->source = io->io_Data;
+        job->source_length = io->io_Data != NULL ? length : 0;
+        bts_accent_start(&job->accent, BTS_ENGLISH);
+        bts_phonemes_start(&job->phonemes, "", 0);
     } else if (!job->kept) { /* U1-005 */
         job->source = io->io_Data;
         job->source_length =
@@ -492,6 +523,8 @@ static struct job *next_job(void)
         }
         bts_text_start(&job->reader, "", 0);
         next_run(job);
+    } else {
+        next_phoneme_run(job);
     }
     return job;
 }
@@ -570,7 +603,7 @@ static void heavy(struct bts_voice *v)
     heavy_percent = v->heavy ? bts_effect_cost(e) : 100;
     if (!v->heavy && bts_effect_cost(e) > 100 && said != v->effect) {
         LOG("effect %s without its heavy part: %ld ms to make 1024 ms of "
-            "sound%s", e->name, plain_cost,
+            "sound%s", bts_effect_names[v->effect], plain_cost,
             measured < KNOWN ? ", not measured yet" : "");
         said = v->effect;
     } else if (v->heavy) {
@@ -604,7 +637,7 @@ static LONG translate_runs(struct translation *t, int *failed)
     struct bts_segment run;
     int fallback = bts_prefs_language(prefs.voice, system_language);
     long at = 0, stop = -1, length;
-    int other = 0;
+    int other = 0, effect = BTS_EFFECT_OWN;
 
     *failed = 0;
     if (t->room <= 0)
@@ -639,6 +672,13 @@ static LONG translate_runs(struct translation *t, int *failed)
             }
         }
         other |= language != BTS_ENGLISH;
+        /* NAR-089: the phonemes keep the effect, for unit 0 */
+        if (run.effect != effect) {
+            bts_write_command(&w, run.effect == BTS_EFFECT_OWN
+                                      ? BTS_EFFECT_OWN_NAME
+                                      : bts_effect_names[run.effect]);
+            effect = run.effect;
+        }
         stop = bts_translate_more(&w, t->in + run.start, run.end - run.start);
         if (stop >= 0)
             stop += run.start;
@@ -703,10 +743,14 @@ static int wants_pause(const struct job *job)
     static char unused[PIECE];
     struct bts_phonemes rest = job->phonemes;
 
+    int more;
+
     if (job->text)
         return bts_text_more(&job->reader) || runs_left(job);
-    return rest.pos >= rest.sentence_end &&
-           bts_phonemes_next(&rest, unused, sizeof(unused)) == 1;
+    if (rest.pos < rest.sentence_end)
+        return 0;
+    more = bts_phonemes_next(&rest, unused, sizeof(unused));
+    return more == 1 || (more == 0 && runs_left(job));
 }
 
 /* Makes the sound of one sentence, or less if it is long. */
@@ -719,6 +763,8 @@ static void make_piece(struct job *job)
 
     while (job->text && more != 1 && next_run(job))
         more = bts_text_next(&job->reader, text, sizeof(text));
+    while (!job->text && more == 0 && next_phoneme_run(job))
+        more = bts_phonemes_next(&job->phonemes, text, sizeof(text));
 
     if (more != 1) {
         job->made = 1;
@@ -726,9 +772,9 @@ static void make_piece(struct job *job)
             bts_events_end(&job->events, ms(job->samples));
         if (more < 0) { /* what came before the error is spoken (NAR-062) */
             job->error = more;
-            job->actual = -job->phonemes.pos;
+            job->actual = -(job->run_start + job->phonemes.pos);
             LOG("write %lu: %ld %s at byte %ld", (unsigned long)job->number,
-                (long)more, bts_log_error(more), (long)job->phonemes.pos);
+                (long)more, bts_log_error(more), -(long)job->actual);
         }
         return;
     }

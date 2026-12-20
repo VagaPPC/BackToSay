@@ -199,6 +199,37 @@ int main(int argc, char **argv)
     n = speak(&opened0, english);
     CHECK("English is not kept", n > 0);
 
+    /* NAR-089: effects chosen in the text and in the phonemes */
+    {
+        static char plain[] = "/HEH4LOW.", alien[] = "\177\\alien /HEH4LOW.";
+        static char text[] = "hello", alien_text[] = "\177\\alien hello";
+
+        translate(two, alien_text, out);
+        CHECK("Translate() keeps the effect in the phonemes",
+              strncmp(out, "\177\\alien ", 8) == 0);
+        n_text = speak(&opened0, plain);
+        memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+        n = speak(&opened0, alien);
+        CHECK("unit 0: the effect of the phonemes",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        n = speak(&opened0, out);
+        CHECK("unit 0: the phonemes of Translate() with the effect",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        strcpy(opened1.language, "en");
+        n_text = speak(&opened1.nr, text);
+        memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+        n = speak(&opened1.nr, alien_text);
+        CHECK("unit 1: the effect of the text",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        n = speak(&opened1.nr, "\177\\default hello");
+        CHECK("unit 1: default is the request's own",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+    }
+
     /* TRN-022: the detection, where nothing chose the language */
     {
         static char clear[] = "Ciao, sono il nuovo narratore e oggi parlo "

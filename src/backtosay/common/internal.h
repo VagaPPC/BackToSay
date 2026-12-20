@@ -113,6 +113,8 @@ struct job {
     long at;                    /* where the next run starts */
     struct bts_accent_state accent;
     int fallback;               /* the language of BTS_ACCENT_DEFAULT */
+    int effect;                 /* chosen by a command, or BTS_EFFECT_OWN */
+    long run_start;             /* of the run of phonemes being read */
     char *own;                  /* the copy of a text kept, or NULL */
     int utf8;                   /* 1: the text is in UTF-8 (U1-009) */
     int kept;                   /* 1: the text of a Translate() */

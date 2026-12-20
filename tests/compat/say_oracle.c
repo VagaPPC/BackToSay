@@ -233,6 +233,10 @@ int main(int argc, char **argv)
     ask_ours("CHARSET=latin1 -x @utf8.txt", NULL);
     ask_ours("CHARSET=UTF-8 -x @latin1.txt", NULL);
     ask_ours("CHARSET=koi8 hello", NULL);
+    /* SAY-016, ours only: the effect as an in-text command */
+    ask_ours("EFFECT=robot hello", NULL);
+    ask_ours("effect=Default hello", NULL);
+    ask_ours("EFFECT=opera hello", NULL);
     ask_ours("LANG=pl CHARSET=utf-8 \305\274\303\263\305\202w", NULL);
     ask_ours("LANG=el \316\272\316\261\316\271", NULL);
     ask_ours("\"LANG=it\" ciao", NULL);

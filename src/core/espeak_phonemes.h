@@ -37,6 +37,10 @@ int bts_write_phonemes(struct bts_writer *w, const char *espeak);
  * marks; NULL for a pause or an unknown name. */
 const char *bts_narrator_phoneme(const char *espeak, int *is_vowel);
 
+/* An in-text command, 7F \name, between spaces: the effect of the text
+ * goes on in its phonemes (NAR-089). */
+void bts_write_command(struct bts_writer *w, const char *name);
+
 /* Closes a clause with . , or ?; 0 for none. Nothing, if nothing was said. */
 void bts_write_mark(struct bts_writer *w, char mark);
 

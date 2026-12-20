@@ -215,7 +215,13 @@ in ENV:BackToSay/ (ENVARC: copy).
       About shows the VagaPPC logo (LIBS:BackToSay/VagaPPC.iff), the Thanks
       window the boing ball; the preferences get Apply (Use without
       closing) and keep Test; the full thanks list comes from the owner
-      before publishing;
+      before publishing; later (2026-12-20): effects also from the text and the
+      phonemes, with the in-text commands of TRN-018 (7F \robot, NAR-089);
+      the preferences keep their Effect for the old programs, Say gets an
+      Effect list, cycling as in the preferences, that writes \robot in the
+      field where the cursor is and replaces it while turning, the field
+      showing the text of what was chosen and typed,
+      EFFECT= from the Shell (SAY-016);
    9. installer: language packs, MUI check, SPEAK: mount. Decided
       2026-12-19: the languages are chosen in the installer, English
       always, ticked the language of the Locale (BTSCheck LANGUAGE, since

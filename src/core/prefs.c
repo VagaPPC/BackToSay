@@ -253,6 +253,15 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
                        int language, int system_language,
                        struct bts_voice *voice)
 {
+    bts_prefs_convert_effect(p, r, language, system_language, BTS_EFFECT_OWN,
+                             voice);
+}
+
+void bts_prefs_convert_effect(const struct bts_prefs *p,
+                              const struct bts_request *r, int language,
+                              int system_language, int effect,
+                              struct bts_voice *voice)
+{
     struct bts_request mine = *r;
     const int factory = p->factory && r->rate == BTS_DEFAULT_RATE &&
                         r->pitch == BTS_DEFAULT_PITCH &&
@@ -269,10 +278,14 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
                                                    : v->pitch;
         mine.sex = bts_voice_female(entry) ? BTS_SEX_FEMALE : BTS_SEX_MALE;
         /* NAR-088: the Child effect is the boy or girl of NAR-084 */
-        if (r->mode != BTS_MODE_ROBOTIC &&
+        if (r->mode != BTS_MODE_ROBOTIC && effect == BTS_EFFECT_OWN &&
             bts_effect_find(p->effect) == BTS_EFFECT_CHILD)
             mine.sex = mine.sex == BTS_SEX_FEMALE ? BTS_SEX_GIRL : BTS_SEX_BOY;
     }
+    /* NAR-089: Child chosen in the text, for any request */
+    if (effect == BTS_EFFECT_CHILD && mine.sex != BTS_SEX_BOY &&
+        mine.sex != BTS_SEX_GIRL)
+        mine.sex = mine.sex == BTS_SEX_FEMALE ? BTS_SEX_GIRL : BTS_SEX_BOY;
     bts_convert_request(&mine, voice);
     voice->language = language;
     /* 110 Hz chosen in the preferences, not the factory pitch of NAR-072,
@@ -286,4 +299,7 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
      * mode keeps the Robot */
     if (factory && !voice->flat)
         voice->effect = bts_effect_find(p->effect);
+    /* NAR-089: a command in the text wins, robotic mode too */
+    if (effect > BTS_EFFECT_OWN && effect < BTS_EFFECTS)
+        voice->effect = effect;
 }

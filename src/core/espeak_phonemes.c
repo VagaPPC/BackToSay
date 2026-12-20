@@ -123,6 +123,16 @@ static void put_text(struct bts_writer *w, const char *text)
         put(w, *text++);
 }
 
+void bts_write_command(struct bts_writer *w, const char *name)
+{
+    if (w->length > 0)
+        put(w, ' ');
+    put(w, 0x7f);
+    put(w, '\\');
+    put_text(w, name);
+    put(w, ' ');
+}
+
 int bts_write_phonemes(struct bts_writer *w, const char *espeak)
 {
     const char *s = espeak;

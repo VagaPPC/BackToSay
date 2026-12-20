@@ -75,4 +75,12 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
                        int language, int system_language,
                        struct bts_voice *voice);
 
+/* The same with the effect an in-text command chose (NAR-089), over that of
+ * the request and of the preferences; BTS_EFFECT_OWN: none chosen. Child
+ * makes the boy or girl of NAR-084 of any request. */
+void bts_prefs_convert_effect(const struct bts_prefs *p,
+                              const struct bts_request *r, int language,
+                              int system_language, int effect,
+                              struct bts_voice *voice);
+
 #endif

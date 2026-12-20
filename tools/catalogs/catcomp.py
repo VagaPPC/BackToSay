@@ -153,12 +153,12 @@ def codes(s):
 WINDOWS = {
     "Say": {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_STOP", "MSG_DEMO",
             "MSG_PREFERENCES", "MSG_PREFS_VOICE", "MSG_VOICE", "MSG_RATE",
-            "MSG_PITCH", "MSG_PHONEMES", "MSG_TEXT_PHONEMES"},
+            "MSG_PITCH", "MSG_PHONEMES", "MSG_TEXT_PHONEMES", "MSG_SAY_EFFECT"},
     "About": {"MSG_THANKS_BUTTON", "MSG_CLOSE"},
 }
 ONLY_ELSEWHERE = {"MSG_SAY_TEXT", "MSG_SPEAK", "MSG_DEMO", "MSG_PREFERENCES",
                   "MSG_PREFS_VOICE", "MSG_THANKS_BUTTON", "MSG_CLOSE",
-                  "MSG_TEXT_PHONEMES"}
+                  "MSG_TEXT_PHONEMES", "MSG_SAY_EFFECT"}
 
 
 def keys(texts, path):

@@ -43,7 +43,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "../../core/accents.h"
 #include "../../core/charsets.h"
+#include "../../core/effects.h"
 #include "../../core/languages.h"
 #include "../../core/prefs.h"
 #include "gui.h"
@@ -68,10 +70,19 @@ extern struct Library *TranslatorBase; /* say.c */
 
 enum { ID_SPEAK = 1, ID_STOP, ID_DEMO, ID_PREFS, ID_ABOUT, ID_ABOUT_MUI,
        ID_QUIT, ID_SWITCH, ID_VOICE, ID_PHONEMES, ID_PH_EDITED,
-       ID_TEXT_EDITED };
+       ID_TEXT_EDITED, ID_ACTIVE,
+       ID_EFFECT };
 
 static Object *app, *window, *text, *voice, *use_prefs, *rate, *pitch,
     *phonemes, *status, *mouth, *as_phonemes;
+static Object *typing; /* the field the effect list writes in */
+static Object *effect;
+static const char *effect_entries[BTS_EFFECTS + 3];
+/* The command the list wrote last, which its next change replaces while
+ * the field and its cursor are as it left them. */
+static Object *wrote_in;
+static long wrote_at, wrote_length, wrote_cursor;
+static char wrote_line[2 * TEXT + 1];
 static struct gui_voices voices;
 static struct bts_prefs prefs;
 static struct MsgPort *port;
@@ -274,6 +285,62 @@ static int speaking(void)
     return busy[0] || busy[1] || ph_busy;
 }
 
+/* SAY-016: what is typed in the window, \robot, \italiano, \{ and \},
+ * becomes the in-text commands of TRN-018 and NAR-089, which start with
+ * 7F, a character no field can take. A \ before anything else is text. */
+static void to_commands(const char *in, char *out, long room)
+{
+    long n = 0;
+
+    while (*in != 0 && n < room - 1) {
+        if (in[0] == '\\' && (in[1] == '{' || in[1] == '}')) {
+            if (n + 2 >= room)
+                break;
+            out[n++] = BTS_COMMAND;
+            out[n++] = in[1];
+            in += 2;
+            continue;
+        }
+        if (in[0] == '\\') {
+            char name[32];
+            int k = 0;
+
+            while (k < (int)sizeof(name) - 1 &&
+                   ((in[1 + k] >= 'a' && in[1 + k] <= 'z') ||
+                    (in[1 + k] >= 'A' && in[1 + k] <= 'Z') ||
+                    (in[1 + k] >= '0' && in[1 + k] <= '9') ||
+                    (in[1 + k] & 0xff) >= 0xc0)) {
+                name[k] = in[1 + k];
+                k++;
+            }
+            name[k] = 0;
+            if (k > 0 && n + 1 < room - 1 &&
+                (bts_language_of_accent(name) >= 0 ||
+                 bts_effect_of_name(name) >= 0 ||
+                 strcmp(name, BTS_EFFECT_OWN_NAME) == 0))
+                out[n++] = BTS_COMMAND;
+        }
+        out[n++] = *in++;
+    }
+    out[n] = 0;
+}
+
+/* The other way, for the phonemes shown: 7F \name as \name, 7F { as \{. */
+static void from_commands(char *s)
+{
+    char *to = s;
+
+    for (; *s != 0; s++) {
+        if ((*s & 0xff) == BTS_COMMAND) {
+            if (s[1] == '{' || s[1] == '}')
+                *to++ = '\\';
+            continue;
+        }
+        *to++ = *s;
+    }
+    *to = 0;
+}
+
 /* The voice of a write: the factory request, so that the voice and effect
  * of the preferences speak (NAR-075, NAR-088), or the one chosen here. */
 static void fill(struct bts_narrator_rb *r, const char *data, long length)
@@ -316,6 +383,7 @@ static void show_phonemes(const char *data, long length)
                              (CONST_STRPTR)data, length, (STRPTR)shown,
                              SHOWN);
     shown[SHOWN] = 0;
+    from_commands(shown);
     /* no notification: only what is typed there makes them "mine" */
     SetAttrs(phonemes, MUIA_NoNotify, TRUE, MUIA_String_Contents,
              (IPTR)shown, TAG_DONE);
@@ -481,11 +549,10 @@ static void stop(void)
 
 static void speak_text(const char *s)
 {
-    static char copy[TEXT + 1];
+    static char copy[2 * TEXT + 1];
 
     stop();
-    strncpy(copy, s, TEXT);
-    copy[TEXT] = 0;
+    to_commands(s, copy, sizeof(copy));
     queued = copy;
     queued_left = (long)strlen(copy);
     if (queued_left == 0)
@@ -502,8 +569,7 @@ static void speak_phonemes(const char *s)
     stop();
     if (!ph_opened || s == NULL || s[0] == 0)
         return;
-    strncpy(ph_text, s, SHOWN);
-    ph_text[SHOWN] = 0;
+    to_commands(s, ph_text, sizeof(ph_text));
     ph_io->rate = mine ? (UWORD)get_value(rate, MUIA_Numeric_Value) : DEFRATE;
     ph_io->pitch = mine ? (UWORD)get_value(pitch, MUIA_Numeric_Value)
                         : DEFPITCH;
@@ -563,6 +629,59 @@ static void replies(void)
 }
 
 /* ------------------------------------------------------------ window --- */
+
+/* SAY-016: the Effect list writes its command, \robot, where the cursor
+ * is in the field last typed in (the text if none), as if it had been
+ * typed, so that the field shows what was chosen and typed. Turning the
+ * list again replaces that command in place, while the field and its
+ * cursor are as it left them; "no command" takes it away. name NULL: no
+ * command. */
+static void write_command(const char *name)
+{
+    static char line_of[2 * TEXT + 1];
+    Object *field = typing == phonemes ? phonemes : text;
+    const long room = field == phonemes ? SHOWN : TEXT;
+    const char *now = (const char *)get_value(field, MUIA_String_Contents);
+    long length, pos, cut, n;
+
+    if (now == NULL)
+        now = "";
+    length = (long)strlen(now);
+    pos = (long)get_value(field, MUIA_String_BufferPos);
+    if (pos < 0 || pos > length)
+        pos = length;
+    cut = 0;
+    if (field == wrote_in && pos == wrote_cursor &&
+        strcmp(now, wrote_line) == 0) { /* the last one, in place */
+        pos = wrote_at;
+        cut = wrote_length;
+    } else if (name == NULL) {
+        return;
+    }
+    n = pos;
+    memcpy(line_of, now, (size_t)pos);
+    if (name != NULL) {
+        if (length - cut + (long)strlen(name) + 3 > room)
+            return; /* no room in the field */
+        if (n > 0 && line_of[n - 1] != ' ')
+            line_of[n++] = ' ';
+        line_of[n++] = '\\';
+        strcpy(line_of + n, name);
+        n += (long)strlen(name);
+        if (pos + cut == length || now[pos + cut] != ' ')
+            line_of[n++] = ' ';
+    }
+    strcpy(line_of + n, now + pos + cut);
+    set(field, MUIA_String_Contents, (IPTR)line_of);
+    set(field, MUIA_String_BufferPos, n);
+    set(window, MUIA_Window_ActiveObject, (IPTR)field);
+    ph_mine = field == phonemes; /* the one typed in last (SAY-015) */
+    wrote_in = name != NULL ? field : NULL;
+    wrote_at = pos;
+    wrote_length = n - pos;
+    wrote_cursor = n;
+    strcpy(wrote_line, line_of);
+}
 
 static void read_prefs(void)
 {
@@ -721,13 +840,29 @@ static Object *make_app(void)
     rate = MUI_MakeObject(MUIO_Slider, (IPTR)S(MSG_RATE), MINRATE, MAXRATE);
     pitch = MUI_MakeObject(MUIO_Slider, (IPTR)S(MSG_PITCH), MINPITCH,
                            MAXPITCH);
+    {
+        static const long effect_text[BTS_EFFECTS + 2] = {
+            MSG_SAY_NO_COMMAND, MSG_EFFECT_NONE, MSG_EFFECT_ROBOT,
+            MSG_EFFECT_RETRO, MSG_EFFECT_ALIEN, MSG_EFFECT_ELVISH,
+            MSG_EFFECT_WARRIOR, MSG_EFFECT_GRAVE, MSG_EFFECT_MONDAY,
+            MSG_EFFECT_ROCK, MSG_EFFECT_CHILD, MSG_SAY_OWN_EFFECT };
+
+        /* no command, the effects in the order of effects.h, default */
+        for (i = 0; i < BTS_EFFECTS + 2; i++)
+            effect_entries[i] = S(effect_text[i]);
+        effect_entries[BTS_EFFECTS + 2] = NULL;
+    }
+    effect = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_SAY_EFFECT),
+                            (IPTR)effect_entries);
     speak_b = button(MSG_SPEAK);
     stop_b = button(MSG_STOP);
     demo_b = button(MSG_DEMO);
     prefs_b = button(MSG_PREFERENCES);
     if (text == NULL || voice == NULL || use_prefs == NULL || rate == NULL ||
-        pitch == NULL || phonemes == NULL || as_phonemes == NULL)
+        pitch == NULL || phonemes == NULL || as_phonemes == NULL ||
+        effect == NULL)
         return NULL;
+    set(effect, MUIA_ShortHelp, (IPTR)S(MSG_HELP_SAY_EFFECT));
     set(as_phonemes, MUIA_ShortHelp, (IPTR)S(MSG_HELP_TEXT_PHONEMES));
     set(phonemes, MUIA_ShortHelp, (IPTR)S(MSG_HELP_PHONEMES));
     set(text, MUIA_ShortHelp, (IPTR)S(MSG_HELP_SAY_TEXT));
@@ -762,6 +897,16 @@ static Object *make_app(void)
                                                  (IPTR)S(MSG_TEXT_PHONEMES),
                                                  MUIO_Label_SingleFrame),
                         MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Rectangle,
+                            TAG_DONE),
+                        TAG_DONE),
+                    /* SAY-016: the effect, written as a command */
+                    MUIA_Group_Child, (IPTR)label(MSG_SAY_EFFECT),
+                    MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Group,
+                        MUIA_Group_Horiz, TRUE,
+                        MUIA_Group_Child, (IPTR)effect,
+                        MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
+                            MUIA_Font, MUIV_Font_Tiny,
+                            MUIA_Text_Contents, (IPTR)S(MSG_SAY_COMMANDS),
                             TAG_DONE),
                         TAG_DONE),
                     TAG_DONE),
@@ -819,6 +964,8 @@ static Object *make_app(void)
     returns(prefs_b, MUIA_Pressed, FALSE, ID_PREFS);
     returns(use_prefs, MUIA_Selected, MUIV_EveryTime, ID_SWITCH);
     returns(voice, MUIA_Cycle_Active, MUIV_EveryTime, ID_VOICE);
+    returns(effect, MUIA_Cycle_Active, MUIV_EveryTime, ID_EFFECT);
+    returns(window, MUIA_Window_ActiveObject, MUIV_EveryTime, ID_ACTIVE);
     DoMethod(window, MUIM_Notify, MUIA_AppMessage, MUIV_EveryTime,
              (IPTR)app, 3, MUIM_CallHook, (IPTR)&drop_hook,
              MUIV_TriggerValue);
@@ -867,6 +1014,14 @@ static void run(void)
         case ID_PH_EDITED:
             ph_mine = 1;
             break;
+        case ID_ACTIVE: { /* the last field typed in */
+            const Object *o =
+                (const Object *)get_value(window, MUIA_Window_ActiveObject);
+
+            if (o == text || o == phonemes)
+                typing = (Object *)o;
+            break;
+        }
         case ID_TEXT_EDITED:
             ph_mine = 0;
             break;
@@ -904,6 +1059,14 @@ static void run(void)
         case ID_ABOUT_MUI:
             DoMethod(app, MUIM_Application_AboutMUI, (IPTR)window);
             break;
+        case ID_EFFECT: {
+            const long e = (long)get_value(effect, MUIA_Cycle_Active) - 1;
+
+            write_command(e < 0 ? NULL
+                          : e < BTS_EFFECTS ? bts_effect_names[e]
+                                            : BTS_EFFECT_OWN_NAME);
+            break;
+        }
         }
         if (signals != 0) {
             signals = Wait(signals | speech | SIGBREAKF_CTRL_C);
@@ -1033,7 +1196,8 @@ static void gui_process(void)
         MUI_DisposeObject(app);
         /* its objects are gone: stop() and shape() must not touch them */
         window = text = voice = use_prefs = rate = pitch = phonemes =
-            status = mouth = as_phonemes = NULL;
+            status = mouth = as_phonemes = typing = effect = wrote_in =
+                NULL;
     }
     app = NULL;
     close_speech();

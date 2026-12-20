@@ -337,3 +337,18 @@ Attivo: Parla e Invio dicono il testo come fonemi, come li prende\nnarrator.devi
 MSG_HELP_APPLY
 Usa subito le impostazioni, come Usa, e lascia aperta la finestra.
 ;
+MSG_SAY_COMMANDS
+Oppure scrivili: \\robot, \\default, \\italiano (una lingua),\n\\{ e \\} attorno alla parte da cambiare.
+;
+MSG_HELP_SAY_EFFECT
+Scrive l'effetto dove si trova il cursore, nel testo o nei fonemi\nse stavi scrivendo lì; girandolo ancora cambia quello stesso comando.\nDa quel punto viene detto con quell'effetto.
+;
+MSG_SAY_EFFECT
+_Effetto
+;
+MSG_SAY_OWN_EFFECT
+Della voce
+;
+MSG_SAY_NO_COMMAND
+Nessun comando
+;
