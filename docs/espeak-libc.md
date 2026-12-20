@@ -49,7 +49,8 @@ Notes:
 - wchar_t is 32 bits on the three compilers.
 - `char` is signed on 68k and unsigned on OS4 and MorphOS: same source,
   different behaviour if code relies on the sign. Compare phonemes on the
-  three systems.
+  three systems. OS4 is built with `-fsigned-char` (2026-12-20), so that it
+  behaves as the 68k and Linux, where the references are made.
 - gcc for 68k calls `__umoddi3` (64-bit remainder) for `espeak_rand`
   (common.c:390) on every CPU, and also `__muldi3` with -m68060.
 

@@ -13,6 +13,10 @@
  * Speaks a text file with espeak-ng into memory and prints one CSV line per
  * run. The same source runs on Linux, where it checks phonemes and audio
  * length against the 68k builds. */
+#ifdef __amigaos4__
+/* the timerequest of AmigaOS 3, which is all this program needs */
+#define __USE_OLD_TIMEVAL__
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -30,6 +34,9 @@
 #include "bts_libc.h"
 
 struct Device *TimerBase;
+#ifdef __amigaos4__
+struct TimerIFace *ITimer; /* ReadEClock() goes through it */
+#endif
 static struct timerequest timer_req;
 static int timer_open;
 #else
@@ -306,9 +313,17 @@ int main(int argc, char **argv)
     }
     timer_open = 1;
     TimerBase = timer_req.tr_node.io_Device;
+#ifdef __amigaos4__
+    ITimer = (struct TimerIFace *)GetInterface((struct Library *)TimerBase,
+                                               (CONST_STRPTR)"main", 1, NULL);
+#endif
 #endif
     rc = bench(argc, argv);
 #ifdef AMIGA
+#ifdef __amigaos4__
+    if (ITimer)
+        DropInterface((struct Interface *)ITimer);
+#endif
     if (timer_open)
         CloseDevice((struct IORequest *)&timer_req);
 #endif

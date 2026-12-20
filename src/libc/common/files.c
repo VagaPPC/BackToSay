@@ -8,8 +8,14 @@
  * any later version. See COPYING for details.
  */
 
-/* Files and drawers over dos.library, for one process at a time. */
+/* Files and drawers over dos.library, for one process at a time. The same
+ * on every Amiga system but for seeking, deleting and reading drawers:
+ * AmigaOS 4 has other calls for those (__amigaos4__), MorphOS the ones of
+ * AmigaOS 3. */
 #include <dos/dos.h>
+#ifdef __amigaos4__
+#include <dos/dostags.h>
+#endif
 #include <proto/dos.h>
 
 #include <dirent.h>
@@ -29,11 +35,18 @@ struct bts_file {
     unsigned char buffer[BUFFER];
 };
 
+#ifdef __amigaos4__
+struct bts_dir {
+    APTR context; /* of ObtainDirContext() */
+    struct dirent entry;
+};
+#else
 struct bts_dir {
     struct FileInfoBlock info; /* first: it must be at a multiple of 4 */
     BPTR lock;
     struct dirent entry;
 };
+#endif
 
 static struct bts_file out = { .writing = 1 }, err = { .writing = 1 };
 FILE *const bts_stdout = &out, *const bts_stderr = &err;
@@ -215,9 +228,16 @@ int fseek(FILE *f, long offset, int from)
     if (from == SEEK_CUR)
         offset -= f->end - f->next;
     f->next = f->end = 0;
+#ifdef __amigaos4__
+    if (!ChangeFilePosition(f->handle, offset,
+                            from == SEEK_SET   ? OFFSET_BEGINNING
+                            : from == SEEK_CUR ? OFFSET_CURRENT
+                                               : OFFSET_END)) {
+#else
     if (Seek(f->handle, offset, from == SEEK_SET   ? OFFSET_BEGINNING
                                 : from == SEEK_CUR ? OFFSET_CURRENT
                                                    : OFFSET_END) < 0) {
+#endif
         set_errno();
         return -1;
     }
@@ -226,7 +246,11 @@ int fseek(FILE *f, long offset, int from)
 
 long ftell(FILE *f)
 {
+#ifdef __amigaos4__
+    long here = (long)GetFilePosition(f->handle);
+#else
     long here = Seek(f->handle, 0, OFFSET_CURRENT);
+#endif
 
     if (here < 0) {
         set_errno();
@@ -237,7 +261,11 @@ long ftell(FILE *f)
 
 int remove(const char *name)
 {
+#ifdef __amigaos4__
+    if (Delete((CONST_STRPTR)name))
+#else
     if (DeleteFile((CONST_STRPTR)name))
+#endif
         return 0;
     set_errno();
     return -1;
@@ -282,6 +310,57 @@ int printf(const char *format, ...)
     return count;
 }
 
+#ifdef __amigaos4__
+int stat(const char *name, struct stat *info)
+{
+    struct ExamineData *data =
+        ExamineObjectTags(EX_StringNameInput, (ULONG)name, TAG_END);
+
+    if (data == NULL) {
+        set_errno();
+        return -1;
+    }
+    info->st_mode = EXD_IS_DIRECTORY(data) ? S_IFDIR : S_IFREG;
+    info->st_size = data->FileSize < 0 ? 0 : (long)data->FileSize;
+    FreeDosObject(DOS_EXAMINEDATA, data);
+    return 0;
+}
+
+DIR *opendir(const char *name)
+{
+    struct bts_dir *dir = malloc(sizeof(*dir));
+
+    if (dir == NULL)
+        return NULL;
+    dir->context = ObtainDirContextTags(EX_StringNameInput, (ULONG)name,
+                                        EX_DataFields, EXF_NAME | EXF_TYPE,
+                                        TAG_END);
+    if (dir->context == NULL) {
+        set_errno();
+        free(dir);
+        return NULL;
+    }
+    return dir;
+}
+
+struct dirent *readdir(DIR *dir)
+{
+    struct ExamineData *data = ExamineDir(dir->context);
+
+    if (data == NULL)
+        return NULL;
+    snprintf(dir->entry.d_name, sizeof(dir->entry.d_name), "%s",
+             (const char *)data->Name);
+    return &dir->entry;
+}
+
+int closedir(DIR *dir)
+{
+    ReleaseDirContext(dir->context);
+    free(dir);
+    return 0;
+}
+#else
 /* A lock and what there is to know about it. */
 static int examine(const char *name, struct bts_dir *dir)
 {
@@ -345,3 +424,4 @@ int closedir(DIR *dir)
     free(dir);
     return 0;
 }
+#endif

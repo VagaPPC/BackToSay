@@ -64,7 +64,7 @@ CORE   := $(patsubst src/core/%.c,%,$(wildcard src/core/*.c))
 ENGINE := voice_params translate_text follow_events
 UCDS   := case categories ctype proplist scripts tostring
 LIBC   := $(patsubst src/libc/common/%.c,%,$(wildcard src/libc/common/*.c))
-LIBC3  := memory files softfloat
+LIBC3  := memory softfloat
 INCS   := -Isrc/core -Isrc/engine -I$(ESPEAK_SRC)/src/include/compat \
           -I$(ESPEAK_SRC)/src/include -I$(UCD)/include -I$(LIB)
 # -fwrapv: upstream relies on signed integers that wrap around.
@@ -99,15 +99,15 @@ $(ENGINE:%=$1/%.o): $1/%.o: src/engine/%.c src/engine/config.h Makefile | $1 sou
 $1/stubs.o: src/engine/stubs.c Makefile | $1 source
 	$(Q)$2 $3 $(OURWARN) -MD -MP -c -o $$@ $$<
 $1/ttsbench.o: tools/bench/ttsbench.c Makefile | $1 source
-	$(Q)$2 $3 $(OURWARN) -Isrc/libc/os3 -MD -MP -c -o $$@ $$<
+	$(Q)$2 $3 $(OURWARN) -Isrc/libc/common -MD -MP -c -o $$@ $$<
 $1:
 	mkdir -p $$@
 -include $(wildcard $1/*.d)
 endef
 
 .PHONY: help check guides test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench dist dist-src data-host data-os3 clean source need-68k \
-        need-vamos platform-os3 platform-os4 platform-mos FORCE
+        test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench bench-os4 dist dist-src data-host data-os3 clean source need-68k \
+        need-vamos need-os4 os4 platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
 
@@ -115,10 +115,12 @@ source:
 	@test -f $(LIB)/speech.c || { echo "espeak-ng sources not found in '$(ESPEAK_SRC)': add the submodule or set ESPEAK_SRC in local.mk" >&2; exit 1; }
 need-68k:
 	@test -x "$(M68K_CC)" || { echo "68k compiler not found: '$(M68K_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
+need-os4:
+	@test -x "$(OS4_CC)" || { echo "OS4 compiler not found: '$(OS4_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
 need-vamos:
 	@command -v "$(VAMOS)" >/dev/null || { echo "vamos not found: '$(VAMOS)' (pip install 'amitools[vamos]', then set VAMOS)" >&2; exit 1; }
 
-check: test-host test-vamos os3-all guides
+check: test-host test-vamos os3-all guides $(if $(wildcard $(OS4_CC)),os4)
 
 # ---------------------------------------------------------------- host ----
 # tool: plain build that compiles the voice data. host: sanitizers, for tests.
@@ -235,10 +237,11 @@ $(B)/host/phonemes/%.txt: tests/texts/%.txt $(B)/host/ttsbench $(B)/$(DATA_LE)/.
 	$(B)/host/ttsbench -d $(B)/$(DATA_LE) -v $(call voice_of,$*) -f $< -l host > $(@D)/$*.csv
 
 # Our C library once more, on Linux, next to the one of the system: the test
-# must print the same lines with both.
+# must print the same lines with both. files.c and pool.c talk to dos and
+# exec: only on the Amiga.
 $(B)/host/unit/test_libc.ok: $(B)/host/unit/libc-ours.out
 $(B)/host/unit/libc-ours.out: tests/host/test_libc.c tests/host/check.h tests/host/libc_names.h $(wildcard src/libc/common/*.c src/libc/include/*.h src/libc/include/*/*.h) $(B)/host/unit/test_libc Makefile
-	$(Q)$(HOSTCC) -O1 -g $(SAN) $(LIBCFLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(HOSTCC) -print-file-name=include) -include tests/host/libc_names.h -DNO_FILES -Wno-format-security -o $(@:.out=) $< $(filter src/libc/common/%,$^)
+	$(Q)$(HOSTCC) -O1 -g $(SAN) $(LIBCFLAGS) -nostdinc -isystem src/libc/include -isystem $(shell $(HOSTCC) -print-file-name=include) -include tests/host/libc_names.h -DNO_FILES -Wno-format-security -o $(@:.out=) $< $(filter-out src/libc/common/files.c src/libc/common/pool.c,$(filter src/libc/common/%,$^))
 	$(@:.out=) > $@
 	$(B)/host/unit/test_libc | grep -v '^files' | diff -u - $@
 
@@ -275,7 +278,7 @@ $(call rules,$(B)/os3/$1,$(M68K_CC),-$(firstword $(subst -, ,$1)) $(call cpu,$1)
 $(B)/os3/$1/libc_%.o: src/libc/common/%.c Makefile | $(B)/os3/$1
 	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer $(LIBCFLAGS) $(OURLIBC) -MD -MP -c -o $$@ $$<
 $(B)/os3/$1/libc3_%.o: src/libc/os3/%.c Makefile | $(B)/os3/$1
-	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer -fno-toplevel-reorder $(LIBCFLAGS) -Isrc/libc/os3 $(OURLIBC) -MD -MP -c -o $$@ $$<
+	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) -fomit-frame-pointer -fno-toplevel-reorder $(LIBCFLAGS) -Isrc/libc/common $(OURLIBC) -MD -MP -c -o $$@ $$<
 $(B)/os3/$1/ttsbench: $(B)/os3/$1/libc3_start.o $(call objects,$(B)/os3/$1) $(B)/os3/$1/stubs.o $(B)/os3/$1/ttsbench.o $(call libcobjects,$(B)/os3/$1)
 	$(call link,$1,$$@,$$(filter-out %_start.o,$$^))
 endef
@@ -288,7 +291,7 @@ $(B)/bts_build.h: FORCE
 	@mkdir -p $(@D)
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
-MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/os3 $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
+MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/common $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
 LIBRARY := os3/library common/queue common/speak common/play common/events common/log common/settings
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h Makefile | $(B)/os3/$1 source
@@ -339,11 +342,34 @@ MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B
 $(VARIANTS:%=$(B)/os3/%/langopts.o) $(B)/os3/libnix/langopts.o: FILEFLAGS := -fno-peephole2
 
 platform-os3: os3-all
-platform-os4 platform-mos:
-	@echo "PLATFORM=$(PLATFORM) is not available yet (docs/plan.md, Phases 4 and 5)" >&2; exit 1
+platform-os4: os4
+platform-mos:
+	@echo "PLATFORM=$(PLATFORM) is not available yet (docs/plan.md, Phase 5)" >&2; exit 1
 os3: need-68k $(B)/os3/$(VARIANT)/ttsbench $(B)/os3/$(VARIANT)/backtosay.library $(B)/os3/narrator.device $(B)/os3/translator.library
 os3-all: need-68k $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES)
 	@ls -l $(VARIANTS:%=$(B)/os3/%/ttsbench) $(MODULES) | awk '{print $$5, $$NF}'
+
+# ----------------------------------------------------------------- os4 ----
+# Native PowerPC, which always has an FPU: one build, -O2. Our small C
+# library as on OS3, its calls to exec and dos through the interfaces
+# (__USE_INLINE__). -fsigned-char: char is signed on the 68k and on Linux,
+# where the references are made, unsigned here (docs/espeak-libc.md).
+OS4GCCINC := $(if $(wildcard $(OS4_CC)),$(shell $(OS4_CC) -print-file-name=include))
+OS4LIBC    = -nostdinc -isystem src/libc/include -isystem $(OS4GCCINC) -isystem $(OS4_SDKINC) -D__USE_INLINE__
+OS4FLAGS  := -O2 -fsigned-char
+LIBC4     := memory
+$(eval $(call rules,$(B)/os4,$(OS4_CC),$(OS4FLAGS) -Isrc/engine/os4 $(OS4LIBC)))
+$(B)/os4/libc_%.o: src/libc/common/%.c Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4FLAGS) $(LIBCFLAGS) -Isrc/libc/common $(OS4LIBC) -MD -MP -c -o $@ $<
+$(B)/os4/libc4_%.o: src/libc/os4/%.c Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4FLAGS) $(LIBCFLAGS) -Isrc/libc/common $(OS4LIBC) -MD -MP -c -o $@ $<
+libc4objects = $(LIBC:%=$1/libc_%.o) $(LIBC4:%=$1/libc4_%.o)
+# start.c first: _start is where the program begins. Not stripped: the
+# symbols help to read a crash on the X5000.
+$(B)/os4/ttsbench: $(B)/os4/libc4_start.o $(call objects,$(B)/os4) $(B)/os4/stubs.o $(B)/os4/ttsbench.o $(call libc4objects,$(B)/os4)
+	$(Q)$(OS4_CC) -nostdlib -nostartfiles -o $@ $^ -lgcc
+os4: need-os4 $(B)/os4/ttsbench
+	@ls -l $(B)/os4/ttsbench | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
 # $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
@@ -433,7 +459,7 @@ UNITS := $(UNIT:tests/host/%.c=%)
 define unit68k
 $(B)/os3/$1/$2: tests/host/$2.c tests/host/check.h tests/vamos/unit_main.c $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(call libcobjects,$(B)/os3/$1) $(B)/os3/$1/libc3_start.o Makefile
 	$(Q)$(M68K_CC) -O2 $(call cpu,$1) $(OURWARN) $(OURLIBC) -Dmain=test_main -DTESTS_DIR='"project:tests"' -DDATA_DIR='"bts:espeak-ng-data"' -c -o $$@.o $$<
-	$(Q)$(M68K_CC) -O2 $(call cpu,$1) $(OURWARN) -Isrc/libc/os3 $(OURLIBC) -c -o $$@-main.o tests/vamos/unit_main.c
+	$(Q)$(M68K_CC) -O2 $(call cpu,$1) $(OURWARN) -Isrc/libc/common $(OURLIBC) -c -o $$@-main.o tests/vamos/unit_main.c
 	$(call link,$1,$$@,$$@-main.o $$@.o $$(filter-out %_start.o,$$(filter %.o,$$^)))
 $(B)/vamos/unit-$1-$2.ok: $(B)/os3/$1/$2 $(B)/host/unit/$2.ok $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
 	$(call vrun,$(call vcpu,$1),-V bts:$(BE) -V project:$(CURDIR)) $$< > $$(@:.ok=.log) 2>&1 || { tail -n 20 $$(@:.ok=.log); exit 1; }
@@ -656,6 +682,12 @@ bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_
 	cp $(TEXTS:%=tests/texts/%.txt) $(KIT)/texts/
 	cp $(B)/os3/cpuspeed tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
 	@du -sh $(KIT); echo "On the Amiga: CD to this drawer, then Execute RunBench (or RunBenchFPU)"
+# The same drawer for the X5000: native ttsbench and its script, made from
+# RunBenchFPU (tools/bench/os4script.sh), so that the results line up.
+bench-os4: bench need-os4 $(B)/os4/ttsbench tools/bench/os4script.sh
+	cp $(B)/os4/ttsbench $(KIT)/ttsbench-os4
+	sh tools/bench/os4script.sh tools/bench/RunBenchFPU > $(KIT)/RunBenchOS4
+	@du -sh $(KIT); echo "On the X5000: CD to this drawer, then Execute RunBenchOS4"
 
 # ---------------------------------------------------------------- dist ----
 # The archive for testers. Only from a tree with nothing left to commit, except

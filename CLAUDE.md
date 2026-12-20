@@ -11,8 +11,10 @@ see COPYING.MUI).
 ## Commands
 
 - Full check (must pass before finishing any task and before every push): `make check`
-- Build one target: `make PLATFORM=os3` (`os4` in Phase 4, `mos` in Phase 5).
+- Build one target: `make PLATFORM=os3` (`mos` in Phase 5).
   One 68020 variant: `make os3 OPT=O2|Os FPU=0|1`
+- AmigaOS 4, native PPC: `make os4` (Phase 4, step 0: ttsbench only, built
+  by `make check` too); the bench drawer for the X5000: `make bench-os4`
 - espeak-ng on Linux with sanitizers: `make test-host` (one file: `make test-host T=tests/host/<name>.c`)
 - 68k tests with vamos, phonemes and audio against Linux: `make test-vamos`;
   only the tests of `tests/host`, which must also pass there: `make test-vamos-unit`

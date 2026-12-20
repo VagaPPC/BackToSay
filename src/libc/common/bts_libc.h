@@ -21,6 +21,11 @@ int bts_libc_open(void);
 /* Frees everything malloc() gave, also what espeak-ng never frees. */
 void bts_libc_close(void);
 
+/* The exec memory pool of malloc() (pool.c), made and freed by the two
+ * above on every system. */
+int bts_pool_create(void);
+void bts_pool_delete(void);
+
 /* Only in start.c: the deepest use of the stack until now, in bytes. */
 unsigned long bts_stack_used(void);
 

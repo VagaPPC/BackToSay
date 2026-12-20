@@ -247,7 +247,32 @@ in ENV:BackToSay/ (ENVARC: copy).
       mounted at once (done in step 6); the closing greeting is in English
       whatever the Locale, as the owner chose;
    Then the owner's test on the Vampire, and the beta goes to the testers.
-4. OS4 native. 5. MorphOS native. 6. Full installer, release 1.0.
+   Done 2026-12-20, tested on the Vampire. Left for the beta, small: the
+   drawer name of Greek on OS 3.2 (a tester asks), the full Special Boing
+   Thanks list and the author's name.
+4. OS4 native. Steps (decided 2026-12-20), each tried on the X5000 before
+   the next:
+   0. feasibility: our small C library on OS4 (start, memory, files through
+      the interfaces of exec and dos), espeak-ng and ttsbench native PPC,
+      speed and memory on the X5000. Built 2026-12-20: files.c and the
+      pool now in src/libc/common for every Amiga system, only opening and
+      start per system; -fsigned-char; `make bench-os4`. Still to do: the
+      run on the X5000;
+   1. backtosay.library, narrator.device and translator.library native,
+      with the 68k entry points of the amiga-abi skill, so that the old 68k
+      programs speak on OS4; AHI 6;
+   2. Say and SPEAK: native;
+   3. the preferences and the window of Say in MUI, the Guide menu;
+   4. the installer: one archive for OS3 and OS4, the installer picks the
+      files by the version of the system; the voice data, big-endian, once;
+   5. the animated Boing in the About window (rule gui.md), which MorphOS
+      then reuses.
+   Tests: no emulator of OS4 on Linux. `make check` builds OS4 without
+   running it; `make try-os4` makes a drawer with the 68k tests of always
+   (oracle and device questions, run under emulation against the native
+   device: the 68k entry points) and native ones, run on the X5000 with a
+   script that writes one file of results.
+5. MorphOS native. 6. Full installer, release 1.0.
 
 After 1.0: Piper/Wyoming plugin, Russian, AMMX on 68080, singing mode
 (phonemes + note + duration; demos Daisy Bell and Giro giro tondo, public
