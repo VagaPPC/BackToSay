@@ -247,7 +247,9 @@ $(B)/host/unit/libc-ours.out: tests/host/test_libc.c tests/host/check.h tests/ho
 VARIANTS  := O2-soft O2-fpu Os-soft Os-fpu
 VARIANT   := $(OPT)-$(if $(filter 1,$(FPU)),fpu,soft)
 CPU_soft  := -m68020
-CPU_fpu   := -m68020 -m68881
+# -m68020-60: no fmovecr nor fintrz, which the 68040 and 68060 trap and
+# emulate; -mcpu=68020 keeps the libraries of the 68020 with FPU.
+CPU_fpu   := -m68020-60 -m68881 -mcpu=68020
 LIBS_soft  = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020 -L$(M68K_TC)/m68k-amigaos/lib/libm020
 LIBS_fpu   = -L$(M68K_TC)/m68k-amigaos/libnix/lib/libm020/libm881 -L$(M68K_TC)/m68k-amigaos/lib/libm020/libm881
 cpu        = $(CPU_$(lastword $(subst -, ,$1)))
@@ -312,8 +314,9 @@ $(B)/os3/speak-handler: src/speak/os3/start.c src/speak/common/handler.c src/say
 	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # BTSCheck: for the installer, what the processor has and the language of
 # the Locale. check.c first: the program starts at its first instruction.
+# For the 68000: it is the program that must say no on one.
 $(B)/os3/BTSCheck: src/installer/os3/check.c src/core/languages.c src/libc/common/string.c src/core/languages.h src/version.h $(B)/bts_build.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
+	$(Q)$(M68K_CC) -Os -m68000 $(MODFLAGS) -ffunction-sections -nostdlib -s -Wl,--gc-sections -o $@ $(filter %.c,$^) -lgcc
 # The BackToSay preferences: MUI, with the C library of the compiler, since
 # it is a program like any other (src/prefs/common/prefs.c). Its strings come
 # from src/prefs/catalogs; -Wno-int-conversion because the MUI macros put
@@ -661,7 +664,13 @@ bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_
 # GitHub.
 VERSION := $(shell sed -n 's/^\#define BTS_VERSION \([0-9]*\)$$/\1/p' src/version.h).$(shell sed -n 's/^\#define BTS_REVISION \([0-9]*\)$$/\1/p' src/version.h)
 DIST := $(B)/dist
-dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
+# The preferences file with the default values, for the installer: written
+# on Linux by the code the library reads it with.
+DEFAULT_PREFS_SRC := tools/install/default_prefs.c src/core/prefs.c src/core/effect_names.c src/core/languages.c src/core/narrator_params.c
+$(B)/host/default_prefs: $(DEFAULT_PREFS_SRC) $(wildcard src/core/*.h)
+	@mkdir -p $(@D)
+	$(Q)$(CC) -std=c99 -Wall -Wextra -Werror -o $@ $(DEFAULT_PREFS_SRC) -lm
+dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs
 	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
 	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
 	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
@@ -678,6 +687,8 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready
 	cp tools/install/SPEAK $(DIST)/BackToSay/Files/DOSDrivers/
 	mkdir -p $(DIST)/BackToSay/Files/Prefs
 	cp $(B)/os3/BackToSay $(DIST)/BackToSay/Files/Prefs/
+	mkdir -p $(DIST)/BackToSay/Files/Env
+	$(B)/host/default_prefs > $(DIST)/BackToSay/Files/Env/BackToSay.prefs
 	@# each catalog in the drawer of the name locale.library looks for, the
 	@# "## language" of its .ct, in Latin-1 as on the Amiga (français)
 	for ct in $(PREFS_LANGUAGES); do \

@@ -12,11 +12,12 @@
 (set #backup "SYS:Storage/BackToSay-originals")
 (set #files "Files")
 
+; Short: on a screen of 256 lines the box of the user level comes right
+; under it. What it needs is checked below, each with a message.
 (set #intro
   (cat "BackToSay " #version " (beta)\n\n"
-       "A free narrator.device, translator.library and Say, built on espeak-ng, "
-       "for programs that speak with the Amiga narrator.\n\n"
-       "Needs a 68020 or better, AmigaOS 3.x and AHI with unit 0 set up."))
+       "A free narrator.device, translator.library and Say, "
+       "built on espeak-ng."))
 
 (welcome #intro)
 
@@ -50,6 +51,20 @@
       (default 0))
     0))
 
+; The drawers of our catalogs, once empty: Delete without ALL leaves one
+; with catalogs of other programs. Not inside a foreach on the drawers,
+; which must not lose its place in LOCALE:Catalogs. One Delete each: one
+; that fails may stop the others; ? in place of the accented letters keeps
+; this script ASCII. The names locale.library wants, then the English names
+; of the trials before build 34.
+(procedure P_drawer #name
+  (run (cat "Delete >NIL: LOCALE:Catalogs/" #name " QUIET")))
+(procedure P_drawers
+  (P_drawer "italiano") (P_drawer "deutsch") (P_drawer "fran?ais")
+  (P_drawer "espa?ol") (P_drawer "polski") (P_drawer "greek")
+  (P_drawer "italian") (P_drawer "german") (P_drawer "french")
+  (P_drawer "spanish") (P_drawer "polish"))
+
 ; ---------------------------------------------------------------- uninstall
 
 (procedure P_restore #dir #name
@@ -78,6 +93,7 @@
     (foreach "LOCALE:Catalogs" "#?"
       (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
               (optional "force")))
+    (P_drawers)
     ; the icon only if it was ours: there was no Say before
     (if (= (exists (tackon #backup "Utilities/Say")) 0)
       (delete "SYS:Utilities/Say.info" (optional "force"))
@@ -278,6 +294,7 @@
           (= @each-name "polish"))
     (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
             (optional "force"))))
+(P_drawers)
 (copyfiles
   (prompt "Installing the BackToSay preferences")
   (help @copyfiles-help)
@@ -293,6 +310,20 @@
   (dest "LOCALE:Catalogs")
   (all)
   (nogauge))
+; a preferences file with the default values, unless there is one: without
+; MUI it is the file to change by hand
+(if (= (exists "ENVARC:BackToSay/BackToSay.prefs") 0)
+  (copyfiles
+    (source (tackon #files "Env"))
+    (dest "ENVARC:BackToSay")
+    (choices "BackToSay.prefs")
+    (nogauge)))
+(if (= (exists "ENV:BackToSay/BackToSay.prefs") 0)
+  (copyfiles
+    (source "ENVARC:BackToSay")
+    (dest "ENV:BackToSay")
+    (choices "BackToSay.prefs")
+    (nogauge)))
 (complete 100)
 
 ; The old narrator.device may still be in memory: then the greeting comes

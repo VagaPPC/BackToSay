@@ -1180,9 +1180,11 @@ Effects in the text: NAR-089. Still to come: SSML, Cyrillic.
     U1-002   The language of a write is in struct bts_narrator_rb, the
              request of V37 followed by language[8], when flags has
              NDF_BTSIORB (bit 7) and mn_Length covers the whole structure.
-             OpenDevice() clears it when NDF_BTSIORB is set, as it fills the
-             V37 fields for NDF_NEWIORB. The V37 fields still count only with
-             NDF_NEWIORB.
+             OpenDevice() clears it when NDF_BTSIORB is set and mn_Length
+             covers language, as it fills the V37 fields for NDF_NEWIORB; a
+             shorter request with the bit set by chance is never written
+             past its end (reported by a beta tester, 2026-12-20). The V37
+             fields still count only with NDF_NEWIORB.
              Source: our decision, 2026-12-18, after the extension of V37
              Test:   tests/vamos/test_narrator.c, "OpenDevice clears the
                      language"

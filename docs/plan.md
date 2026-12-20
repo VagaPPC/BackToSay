@@ -78,6 +78,14 @@ in ENV:BackToSay/ (ENVARC: copy).
 - RAM: measured; all used languages stay loaded, freed on low memory.
 - Systems below the minimum get the warning but no support; no quality
   compromise.
+- The FPU build has no instruction the 68040 and 68060 emulate (fmovecr,
+  fintrz, reported by a beta tester): -m68020-60 since 2026-12-20. Not
+  measured: the owner decided the speed is enough (a tester runs it even on
+  a 68020, with much CPU). MUI stays needed for Say and the preferences.
+- After the beta (decided 2026-12-20): audio.device when there is no AHI,
+  so that an Amiga without AHI keeps the voice of the original narrator
+  (8 bit, Chip RAM buffers, a new audio part). Until then AHI is needed and
+  the installer says so.
 
 ## Distribution
 

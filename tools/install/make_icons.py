@@ -158,8 +158,7 @@ def main():
     with open(os.path.join(top, "BackToSay", "Install-BackToSay.info"), "wb") as f:
         f.write(with_tooltypes(template, ("APPNAME=BackToSay",
                                           "SCRIPT=Install-BackToSay",
-                                          "MINUSER=EXPERT",
-                                          "LANGUAGE=english")))
+                                          "MINUSER=EXPERT")))
     with open(os.path.join(here, "Say-template.info"), "rb") as f:
         say_icon = f.read()
     # Say's window has a process and a stack of its own

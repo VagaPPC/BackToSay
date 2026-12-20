@@ -13,6 +13,7 @@
 #include <exec/errors.h>
 #include <exec/memory.h>
 #include <proto/exec.h>
+#include <stddef.h> /* offsetof: a header of the compiler, no library */
 
 #include <devices/narrator_bts.h>
 
@@ -64,7 +65,12 @@ static void fill_in(struct narrator_rb *io)
         io->AVbias = io->AFbias = 0;
         io->priority = DEFPRIORITY;
     }
-    if (io->flags & NDF_BTSIORB) { /* U1-002, U1-009 */
+    /* U1-002, U1-009: only inside the request. An old program may leave
+     * the bit set by chance in a request of the size of V37: never write
+     * past what mn_Length says is there. */
+    if ((io->flags & NDF_BTSIORB) &&
+        io->message.io_Message.mn_Length >=
+            offsetof(struct bts_narrator_rb, language) + BTS_LANGUAGE_ROOM) {
         ((struct bts_narrator_rb *)io)->language[0] = 0;
         if (io->message.io_Message.mn_Length >= sizeof(struct bts_narrator_rb))
             ((struct bts_narrator_rb *)io)->charset = BTS_CHARSET_OF_LANGUAGE;

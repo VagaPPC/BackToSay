@@ -666,6 +666,22 @@ static void unit_text(void)
         return;
     }
     CHECK("OpenDevice clears the language", text_open.language[0] == 0);
+    /* U1-002: the bit by chance in a request of V37 size, with a guard
+     * right after it that OpenDevice must not touch */
+    {
+        static struct bts_narrator_rb short_open;
+
+        memset(&short_open, 0, sizeof(short_open));
+        short_open.nr.message.io_Message.mn_ReplyPort = port;
+        short_open.nr.message.io_Message.mn_Length = sizeof(struct narrator_rb);
+        short_open.nr.flags = NDF_NEWIORB | NDF_BTSIORB;
+        strcpy(short_open.language, "zz");
+        CHECK("a short request with the bit opens",
+              dev_open((struct IORequest *)&short_open, 0) == 0);
+        CHECK("OpenDevice writes nothing past a short request",
+              strcmp(short_open.language, "zz") == 0);
+        dev_close((struct IORequest *)&short_open);
+    }
     CHECK("OpenDevice fills the fields", text_open.nr.rate == 150 &&
                                          text_open.nr.F0enthusiasm == 32);
     en_length = say_text("en", ciao, (long)strlen(ciao), &en);
