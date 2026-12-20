@@ -373,3 +373,9 @@ Guida...
 MSG_NO_GUIDE
 Il manuale non è installato:\n%s
 ;
+MSG_SPEED_SLOW
+La voce usa il %ld%% del processore:\nsu questo Amiga può interrompersi ogni tanto.
+;
+MSG_SPEED_PLAIN
+Su questo Amiga l'effetto è un po' più semplice.
+;

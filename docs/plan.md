@@ -72,9 +72,12 @@ in ENV:BackToSay/ (ENVARC: copy).
 - Minimum CPU (decided 2026-12-17, plan B): 68060, Vampire, PiStorm. Measured
   on the Vampire V4 only; 68060 and PiStorm to be confirmed in the beta. Speed
   is measured, not deduced from the CPU type. Better systems may get more.
-- Below the minimum, for example on a fast 68030, the programs start and the
-  installer and Prefs warn that speech may be slow. Figures in
-  `docs/espeak-libc.md`.
+- Below the minimum, for example on a fast 68030, the programs start; the
+  preferences warn, only then, when the plain voice takes more than 80% of
+  the processor as the worker measures it (decided 2026-12-20: measured,
+  not guessed from the CPU; no warning in the installer, which cannot
+  measure before the restart). OS4 and MorphOS: BTS_LVO_SPEED needs its
+  entry there too. Figures in `docs/espeak-libc.md`.
 - RAM: measured; all used languages stay loaded, freed on low memory.
 - Systems below the minimum get the warning but no support; no quality
   compromise.

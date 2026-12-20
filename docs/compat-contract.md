@@ -453,6 +453,10 @@ What the fields do to the voice:
              worker has measured that it still speaks in real time with it
              (80% of the time at most), never before the first second of
              sound is measured; the rest of the effect is always there.
+             The preferences read that measure (BTS_LVO_SPEED of our
+             backtosay.library, since 2026-12-20) and warn only when needed:
+             the plain voice takes more than 80% of the processor, or the
+             chosen effect comes plainer on that Amiga.
              Source: our decision, 2026-12-19 (plan step 6); sounds tuned
              by ear by the owner with `make effects`
              Test:   tests/host/test_effects.c, tests/host/test_prefs.c

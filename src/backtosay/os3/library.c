@@ -105,6 +105,7 @@ static struct bts_base *lib_init(register struct bts_base *base __asm("d0"),
     base->lib.lib_IdString = (APTR)id;
     base->state = BTS_IDLE;
     InitSemaphore(&base->starting);
+    base->speed = -1;
     new_list(&base->writes);
     new_list(&base->jobs);
     new_list(&base->reads);
@@ -208,10 +209,16 @@ static void lib_reload(register struct bts_base *base __asm("a6"))
     Permit();
 }
 
+static LONG lib_speed(register struct bts_base *base __asm("a6"))
+{
+    return base->speed;
+}
+
 static const APTR functions[] = {
     (APTR)lib_open, (APTR)lib_close, (APTR)lib_expunge, (APTR)lib_nothing,
     (APTR)lib_attach, (APTR)lib_begin, (APTR)lib_abort, (APTR)lib_translate,
-    (APTR)lib_log, (APTR)lib_reload, (APTR)lib_language, (APTR)-1
+    (APTR)lib_log, (APTR)lib_reload, (APTR)lib_language, (APTR)lib_speed,
+    (APTR)-1
 };
 
 const APTR init_table[] = {

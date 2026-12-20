@@ -352,3 +352,9 @@ Anleitung...
 MSG_NO_GUIDE
 Das Handbuch ist nicht installiert:\n%s
 ;
+MSG_SPEED_SLOW
+Die Stimme braucht %ld%% des Prozessors:\nauf diesem Amiga kann sie manchmal stocken.
+;
+MSG_SPEED_PLAIN
+Auf diesem Amiga klingt der Effekt etwas einfacher.
+;

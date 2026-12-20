@@ -102,6 +102,9 @@ when nothing else chose it. Old programs that send text through translator.libra
 (Say, AMOS, Wordworth...) read it in the language of that voice, with its
 own sound: choose an English voice for texts in English. Programs that send
 phonemes of their own speak them in English.
+Under Test a warning comes when the voice takes more than 80% of the
+processor on this Amiga, as BackToSay measured it while speaking, or when
+the chosen effect comes plainer there.
 Test speaks with the settings shown, before Use or Save; Cancel puts back
 what was there. Apply uses the settings as Use does and keeps the window
 open; Cancel then goes back to what was applied. A change counts from the

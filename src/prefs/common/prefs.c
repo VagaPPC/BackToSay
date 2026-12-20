@@ -69,12 +69,14 @@ struct Library *MUIMasterBase;
 #define SAVED_DIR "ENVARC:BackToSay"
 #define TEST_ROOM 400
 
-enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_GUIDE, ID_ABOUT,
+enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_EFFECT,
+       ID_GUIDE, ID_ABOUT,
        ID_ABOUT_MUI, ID_DEFAULTS, ID_LAST_SAVED, ID_RESTORE, ID_QUIT,
        ID_VOICE, ID_APPLY };
 
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
-    *factory, *detect, *effect, *test_text, *log_on, *log_file, *log_text;
+    *factory, *detect, *effect, *test_text, *log_on, *log_file, *log_text,
+    *speed;
 
 /* What ENV: held when the program started, for Cancel after Test. */
 static char before[BTS_PREFS_ROOM];
@@ -253,6 +255,42 @@ static void store_log(void)
         tell(MSG_CANT_WRITE, (IPTR)BTS_LOG_VAR);
 }
 
+/* A warning only when it is needed (decided 2026-12-20): the plain voice
+ * takes more than 80% of the processor, as the worker measured it
+ * (BTS_LVO_SPEED), so that it may stop now and then as other programs and
+ * the disk take their share; or the chosen effect comes plainer here
+ * (NAR-088). Nothing before the library has measured: it is not in memory
+ * before something speaks. Always two lines, empty or not, so that the
+ * window keeps its size when a warning comes after Test. */
+static void show_speed(void)
+{
+    struct Library *engine = NULL;
+    LONG ms = -1;
+    char line[240] = "\n";
+    int chosen;
+
+    Forbid();
+    if (FindName(&SysBase->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
+        engine = OpenLibrary((CONST_STRPTR)BTS_LIBRARY, 45);
+    Permit();
+    if (engine != NULL) {
+        if (bts_has_speed(engine))
+            ms = bts_call_speed(engine);
+        CloseLibrary(engine);
+    }
+    if (ms >= 0) {
+        const long share = (ms * 100 + 512) / 1024;
+
+        chosen = (int)get_value(effect, MUIA_Cycle_Active);
+        if (share > 80)
+            snprintf(line, sizeof(line), S(MSG_SPEED_SLOW), share);
+        else if (chosen > 0 && chosen < BTS_EFFECTS &&
+                 !bts_effect_fits(&bts_effects[chosen], ms))
+            snprintf(line, sizeof(line), "%s\n", S(MSG_SPEED_PLAIN));
+    }
+    set(speed, MUIA_Text_Contents, (IPTR)line);
+}
+
 static void show_log(void)
 {
     struct bts_log_settings s;
@@ -422,6 +460,8 @@ static Object *make_app(void)
     test_text = MUI_MakeObject(MUIO_String, (IPTR)S(MSG_TEST_TEXT),
                                TEST_ROOM);
     test_button = button(MSG_TEST);
+    speed = MUI_NewObject(MUIC_Text, MUIA_Text_Contents, (IPTR)"\n",
+                          TAG_DONE);
     stop_button = button(MSG_STOP);
     log_on = check(MSG_LOG_ON, MSG_HELP_LOG);
     log_file = MUI_MakeObject(MUIO_String, (IPTR)S(MSG_LOG_FILE),
@@ -484,6 +524,7 @@ static Object *make_app(void)
                         Child, (IPTR)test_button,
                         Child, (IPTR)stop_button,
                     End,
+                    Child, (IPTR)speed,
                 End,
                 Child, (IPTR)ColGroup(2), GroupFrameT((IPTR)S(MSG_LOG_GROUP)),
                     Child, (IPTR)log_on,
@@ -517,6 +558,8 @@ static Object *make_app(void)
              MUIM_Application_ReturnID, ID_APPLY);
     DoMethod(quit, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_CANCEL);
+    DoMethod(effect, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
+             (IPTR)app, 2, MUIM_Application_ReturnID, ID_EFFECT);
     DoMethod(voice, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
              (IPTR)app, 2, MUIM_Application_ReturnID, ID_VOICE);
     DoMethod(test_button, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
@@ -571,6 +614,10 @@ static void run(void)
             break;
         case ID_STOP:
             stop();
+            show_speed();
+            break;
+        case ID_EFFECT:
+            show_speed();
             break;
         case ID_VOICE:
             voice_changed();
@@ -612,8 +659,10 @@ static void run(void)
                 return;
             }
         }
-        if (speaking && GetMsg(port) != NULL)
+        if (speaking && GetMsg(port) != NULL) {
             speaking = 0;
+            show_speed(); /* Test has just been measured */
+        }
     }
 }
 
@@ -654,6 +703,7 @@ int main(void)
         set(pitch, MUIA_Disabled, get_value(natural, MUIA_Selected));
         set(log_file, MUIA_Disabled, !get_value(log_on, MUIA_Selected));
         set(log_text, MUIA_Disabled, !get_value(log_on, MUIA_Selected));
+        show_speed();
         set(window, MUIA_Window_Open, TRUE);
         if (get_value(window, MUIA_Window_Open)) {
             run();

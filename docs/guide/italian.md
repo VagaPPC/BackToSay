@@ -248,7 +248,10 @@ velocità, l'altezza e il sesso di fabbrica del narrator.
   programmi tengono la voce di fabbrica di narrator.device.
 - **Riconosci la lingua del testo**: vedi [Lingue](#languages).
 - **Prova** dice il testo mostrato con queste impostazioni, prima di Usa o
-  Salva.
+  Salva. Sotto compare un avviso quando serve: la voce usa più dell'80% del
+  processore su questo Amiga, come BackToSay l'ha misurato mentre parlava,
+  e può interrompersi ogni tanto; oppure l'effetto scelto qui è più
+  semplice.
 - **Salva** tiene le impostazioni anche dopo un riavvio, **Usa** fino ad
   allora, **Applica** le usa e lascia la finestra aperta, **Annulla**
   rimette quelle di prima.

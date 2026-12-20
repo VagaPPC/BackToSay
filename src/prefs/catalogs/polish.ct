@@ -352,3 +352,9 @@ Podręcznik...
 MSG_NO_GUIDE
 Podręcznik nie jest zainstalowany:\n%s
 ;
+MSG_SPEED_SLOW
+Głos zajmuje %ld%% procesora:\nna tej Amidze może się czasem przerywać.
+;
+MSG_SPEED_PLAIN
+Na tej Amidze efekt brzmi nieco prościej.
+;

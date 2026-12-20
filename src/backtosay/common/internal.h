@@ -76,6 +76,9 @@ struct bts_base {
      * by Forbid(); the worker takes them. */
     volatile int log_on;
     volatile int reload; /* the preferences wrote new settings */
+    /* BTS_LVO_SPEED: written by the worker only, read by anyone; one
+     * aligned long, so no lock */
+    volatile LONG speed;
     struct bts_note notes[BTS_NOTES];
     UWORD note_in, note_out;
     ULONG notes_lost;

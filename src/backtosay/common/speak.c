@@ -90,6 +90,7 @@ static void learn(int count)
                      : now_plain > plain_cost
                          ? (plain_cost + now_plain) / 2
                          : plain_cost - plain_cost / 4 + now_plain / 4;
+        bts->speed = measured >= KNOWN ? plain_cost : -1;
     }
     if (bts->holes != holes_seen) { /* we were wrong: more margin */
         holes_seen = bts->holes;

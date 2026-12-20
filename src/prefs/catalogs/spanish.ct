@@ -352,3 +352,9 @@ Guía...
 MSG_NO_GUIDE
 El manual no está instalado:\n%s
 ;
+MSG_SPEED_SLOW
+La voz usa el %ld%% del procesador:\nen este Amiga puede cortarse a veces.
+;
+MSG_SPEED_PLAIN
+En este Amiga el efecto suena un poco más simple.
+;

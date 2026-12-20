@@ -244,6 +244,10 @@ factory rate, pitch and sex of the narrator.
   programs keep the factory voice of narrator.device.
 - **Recognise the language of the text**: see [Languages](#languages).
 - **Test** speaks the text shown with these settings, before Use or Save.
+  Under it a warning comes when it is needed: the voice takes more than
+  80% of the processor on this Amiga, as BackToSay measured it while
+  speaking, and may stop now and then; or the chosen effect comes plainer
+  here.
 - **Save** keeps the settings after a restart, **Use** until then,
   **Apply** uses them and keeps the window open, **Cancel** puts back what
   was there before.

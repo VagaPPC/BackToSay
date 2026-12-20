@@ -792,6 +792,18 @@ int main(int argc, char **argv)
         struct bts_counters *bts = (struct bts_counters *)
             FindName(&SysBase->LibList, (STRPTR)BTS_LIBRARY);
         CHECK("holes in the sound", bts != NULL && bts->holes == 0);
+        /* BTS_LVO_SPEED: the clock of vamos has nothing to do with the
+         * sound (see the end of this test), so the value means nothing
+         * here: only that the call answers -1 or a time, 0 included */
+        CHECK("the speed function is there",
+              bts != NULL && bts_has_speed(&bts->lib));
+        if (bts != NULL && bts_has_speed(&bts->lib)) {
+            const LONG speed = bts_call_speed(&bts->lib);
+
+            if (speed != -1 && speed < 0)
+                printf("speed: %ld\n", (long)speed);
+            CHECK("the speed is -1 or a time", speed >= -1);
+        }
     }
     used = worker_stack(0);
     printf("stack used: %ld of %ld\n", used, stack);

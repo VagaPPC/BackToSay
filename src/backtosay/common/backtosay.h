@@ -40,6 +40,11 @@
 /* D0 a language of languages.h: 1 if it is installed (English always), for
  * LoadAccent() and SetAccent(). After BTS_LVO_ATTACH. */
 #define BTS_LVO_LANGUAGE (-66)
+/* The measured speed of this computer: ms to make 1024 ms of the plain
+ * voice, -1 before the worker has measured enough, for the warning of the
+ * preferences. Since build 41 of 45.0: call it only when lib_NegSize
+ * reaches it (bts_has_speed), as earlier trials have no such slot. */
+#define BTS_LVO_SPEED (-72)
 
 /* io_Unit of narrator.device: one for every opening (NAR-001); number is
  * the unit opened, 0 for phonemes or 1 for text (U1-001). */
@@ -104,6 +109,21 @@ static inline void bts_call_log(struct Library *base, CONST_STRPTR line,
 
     __asm volatile("jsr -54(%%a6)" : "+r"(d0), "+a"(a0)
                    : "a"(a6) : "d1", "a1", "cc", "memory");
+}
+
+static inline int bts_has_speed(const struct Library *base)
+{
+    return base->lib_NegSize >= -BTS_LVO_SPEED;
+}
+
+static inline LONG bts_call_speed(struct Library *base)
+{
+    register struct Library *a6 __asm("a6") = base;
+    register LONG d0 __asm("d0");
+
+    __asm volatile("jsr -72(%%a6)" : "=r"(d0) : "a"(a6)
+                   : "d1", "a0", "a1", "cc", "memory");
+    return d0;
 }
 
 static inline void bts_call_reload(struct Library *base)
