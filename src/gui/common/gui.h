@@ -93,6 +93,9 @@ void gui_about(Object *app, Object *parent);
  * that has it, else English; a requester over parent if there is none. */
 void gui_guide(Object *app, Object *parent);
 
+/* boing.c, OS4 and MorphOS: the class of the animated boing. */
+struct MUI_CustomClass *gui_boing_class(void);
+
 /* After the application is disposed of: frees the class of the ball. */
 void gui_end(void);
 

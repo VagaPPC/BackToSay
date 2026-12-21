@@ -37,6 +37,11 @@
 #include <string.h>
 
 #include "ball.h"
+/* OS4 and MorphOS: the animated boing of boing.c, the thanks in another
+ * order at each opening (rule gui.md); the 68k keeps the still ball. */
+#if defined(__amigaos4__) || defined(__MORPHOS__)
+#define GUI_ANIMATED 1
+#endif
 #include "credits.h"
 #include "gui.h"
 #include "prefs.h"
@@ -202,6 +207,7 @@ void gui_pen_free(Object *obj, LONG pen)
         ReleasePen(_screen(obj)->ViewPort.ColorMap, (ULONG)pen);
 }
 
+#ifndef GUI_ANIMATED /* the still ball, 68k */
 struct ball_data {
     LONG red, white; /* pens, -1 if none */
 };
@@ -242,6 +248,8 @@ static void ball_draw(Object *obj, const struct ball_data *d)
         }
     }
 }
+
+#endif
 
 #ifdef __amigaos4__
 struct IntuitionIFace *IIntuition;
@@ -284,6 +292,7 @@ void gui_drop_interfaces(void)
 }
 #endif
 
+#ifndef GUI_ANIMATED /* the still ball, 68k */
 static GUI_DISPATCHER(ball_dispatch)
 {
     struct ball_data *d;
@@ -335,6 +344,8 @@ static GUI_DISPATCHER(ball_dispatch)
     return DoSuperMethodA(cl, obj, msg);
 }
 
+#endif
+
 static struct MUI_CustomClass *ball_class;
 static Object *about_window, *thanks_window;
 static char about_text[1400], thanks_text[800];
@@ -384,31 +395,86 @@ static Object *centred(Object *o)
 static Object *ball_object(void)
 {
     if (ball_class == NULL)
+#ifdef GUI_ANIMATED
+        ball_class = gui_boing_class();
+#else
         ball_class = MUI_CreateCustomClass(NULL, (ClassID)MUIC_Area, NULL,
                                            sizeof(struct ball_data),
                                            (APTR)ball_dispatch);
+#endif
     return ball_class != NULL ? NewObject(ball_class->mcc_Class, NULL, TAG_DONE)
                               : NULL;
 }
 
-static void make_thanks(Object *app)
+/* The nicks and reasons, in thanks_text: in their order, or shuffled. */
+static void thanks_fill(int shuffle)
 {
-    Object *group, *button, *ball = ball_object();
+    enum { COUNT = sizeof(thanks) / sizeof(thanks[0]) };
+    int order[COUNT];
     size_t i, n = 0;
 
-    for (i = 0; i < sizeof(thanks) / sizeof(thanks[0]); i++)
+    for (i = 0; i < COUNT; i++)
+        order[i] = (int)i;
+    if (shuffle) { /* from the clock */
+        struct DateStamp now;
+        ULONG seed;
+
+        DateStamp(&now);
+        seed = (ULONG)now.ds_Tick * 2654435761UL +
+               (ULONG)now.ds_Minute * 40503UL + 1;
+        for (i = COUNT - 1; i > 0; i--) {
+            const size_t k = (size_t)((seed = seed * 1103515245UL + 12345UL)
+                                      >> 16) % (i + 1);
+            const int t = order[i];
+
+            order[i] = order[k];
+            order[k] = t;
+        }
+    }
+    for (i = 0; i < COUNT; i++)
         n += (size_t)snprintf(thanks_text + n, sizeof(thanks_text) - n,
                               "%s\33b%s\33n: %s", i > 0 ? "\n" : "",
-                              thanks[i].nick, S(thanks[i].reason));
+                              thanks[order[i]].nick,
+                              S(thanks[order[i]].reason));
+}
+
+#ifdef GUI_ANIMATED
+static Object *thanks_list;
+
+/* The window opens: the thanks in a new order. */
+static GUI_HOOK(thanks_shuffle, IPTR *)
+{
+    (void)hook;
+    (void)obj;
+    (void)args;
+    thanks_fill(1);
+    set(thanks_list, MUIA_Text_Contents, (IPTR)thanks_text);
+    return 0;
+}
+
+static struct Hook shuffle_hook = { { NULL, NULL },
+                                    (ULONG (*)())thanks_shuffle, NULL, NULL };
+#endif
+
+static void make_thanks(Object *app)
+{
+    Object *group, *button, *list, *ball = ball_object();
+
+    thanks_fill(0);
     thanks_window = MUI_NewObject(MUIC_Window,
         MUIA_Window_Title, (IPTR)S(MSG_THANKS_TITLE),
         MUIA_Window_ID, MAKE_ID('T', 'H', 'N', 'K'),
         MUIA_Window_RootObject, (IPTR)(group = MUI_NewObject(MUIC_Group,
+#ifdef GUI_ANIMATED
+            /* the field grows with the window */
+            ball != NULL ? MUIA_Group_Child : TAG_IGNORE, (IPTR)ball,
+#else
             ball != NULL ? MUIA_Group_Child : TAG_IGNORE,
                 (IPTR)(ball != NULL ? centred(ball) : NULL),
-            MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
+#endif
+            MUIA_Group_Child, (IPTR)(list = MUI_NewObject(MUIC_Text,
                 MUIA_Frame, MUIV_Frame_Text,
-                MUIA_Text_Contents, (IPTR)thanks_text, TAG_DONE),
+                MUIA_Text_Contents, (IPTR)thanks_text, TAG_DONE)),
             TAG_DONE)),
         TAG_DONE);
     if (thanks_window == NULL)
@@ -417,6 +483,13 @@ static void make_thanks(Object *app)
     if (button != NULL)
         DoMethod(group, OM_ADDMEMBER, (IPTR)button);
     closes(thanks_window);
+#ifdef GUI_ANIMATED
+    thanks_list = list;
+    DoMethod(thanks_window, MUIM_Notify, MUIA_Window_Open, TRUE,
+             MUIV_Notify_Self, 2, MUIM_CallHook, (IPTR)&shuffle_hook);
+#else
+    (void)list;
+#endif
     DoMethod(app, OM_ADDMEMBER, (IPTR)thanks_window);
 }
 
@@ -562,4 +635,7 @@ void gui_end(void)
         MUI_DeleteCustomClass(ball_class);
     ball_class = NULL;
     about_window = thanks_window = NULL;
+#ifdef GUI_ANIMATED
+    thanks_list = NULL;
+#endif
 }

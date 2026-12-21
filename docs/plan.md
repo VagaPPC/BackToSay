@@ -307,7 +307,13 @@ in ENV:BackToSay/ (ENVARC: copy).
       of drawers, Mount of SPEAK:) go through a script that ends with 0,
       and SPEAK: is mounted from its DOSDrivers file by its path;
    5. the animated Boing in the About window (rule gui.md), which MorphOS
-      then reuses.
+      then reuses. Done 2026-12-21: src/gui/common/boing.c, the scene of
+      Boing.c of VagaFileManager (the owner's) as a MUI class in the
+      Special Boing Thanks window: ARGB with WritePixelArray on screens of
+      15 bits or more, pens on a palette; the field grows with the window;
+      the thanks shuffled at each opening. The 68k keeps the still ball
+      (decided 2026-12-21). MorphOS: pens only until cybergraphics'
+      WritePixelArray is added in Phase 5. Tried on the X5000.
    Tests: no emulator of OS4 on Linux. `make check` builds OS4 without
    running it; `make try-os4` makes a drawer with the 68k tests of always
    (oracle and device questions, run under emulation against the native
