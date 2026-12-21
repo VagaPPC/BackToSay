@@ -1,15 +1,17 @@
 BackToSay @VERSION@ - beta for testers
 ==========================================
 
-A free narrator.device, translator.library and Say for AmigaOS 3, built on
-espeak-ng. Old programs that speak with the Amiga narrator (AMOS, Wordworth,
+A free narrator.device, translator.library and Say for AmigaOS 3 and
+AmigaOS 4 (native, for the PowerPC), built on espeak-ng. Old programs that speak with the Amiga narrator (AMOS, Wordworth,
 SayToy, scripts that use Say) keep working unchanged, with a new voice.
 They speak English, Italian, French, German, Spanish, Greek or Polish: the
 language of the voice chosen in the preferences.
 
 Needs
 -----
-- A 68020 or better (an FPU makes it faster), AmigaOS 3.0 or newer.
+- AmigaOS 3.0 or newer with a 68020 or better (an FPU makes it faster),
+  or AmigaOS 4.1. On AmigaOS 4 the old 68k programs speak through the
+  native files, under the emulator as always.
 - AHI, with its unit 0 set up in the AHI preferences (another unit can be
   chosen in the BackToSay preferences).
 - MUI 3.8 or newer for the preferences program (or edit its file by hand)
@@ -17,7 +19,8 @@ Needs
   old programs, SPEAK: and Say from the Shell speak without MUI.
 - About 2 MB of free memory while it speaks (a little more for a language
   with a large dictionary).
-- The Commodore Installer 43, in C: (it is on the Install disk of 3.1).
+- The Commodore Installer 43, in C: (it is on the Install disk of 3.1);
+  AmigaOS 4 has its own Installer.
 
 Install
 -------
@@ -28,11 +31,16 @@ Double-click Install-BackToSay. It copies:
   SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/, and the
   manual in HELP:english/ and HELP:italiano/ (menu Guide of Say and of the
   preferences).
+  On AmigaOS 4 the same places get the native files, and LIBS: also gets
+  clib4.library 2.5, which the preferences need, unless a newer one is
+  there; Uninstall leaves it, as other programs use it. Its licences are
+  in Licenses/clib4.
 It asks which languages to install: English always, the language of the
-Locale preferences ticked, and also those of an earlier installation. Start it again to add or remove languages.
+Locale preferences ticked, and also those of an earlier installation.
+Start it again to add or remove languages.
 The first time, the original narrator.device, translator.library, Say and
-SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga after the
-installation.
+SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga
+after the installation.
 
 Uninstall
 ---------

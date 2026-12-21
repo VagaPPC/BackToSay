@@ -298,7 +298,14 @@ in ENV:BackToSay/ (ENVARC: copy).
    4. the installer: one archive for OS3 and OS4, the installer picks the
       files by the version of the system; the voice data, big-endian, once;
       on OS4 clib4.library 2.5 for the preferences, unless a newer one is
-      there;
+      there. Built 2026-12-21: make dist puts the native files in
+      Files/OS4 and the licences of clib4 in Licenses/clib4; the installer
+      takes them when exec is 50 or newer and there is no MOSSYS: (MorphOS
+      has exec 50 too), and skips the check of the 68k processor there.
+      Installed on the X5000 and on AmigaOS 3, 2026-12-21. The Installer
+      of OS4 stops at a Shell command that fails: such commands (Delete
+      of drawers, Mount of SPEAK:) go through a script that ends with 0,
+      and SPEAK: is mounted from its DOSDrivers file by its path;
    5. the animated Boing in the About window (rule gui.md), which MorphOS
       then reuses.
    Tests: no emulator of OS4 on Linux. `make check` builds OS4 without

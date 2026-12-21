@@ -2,35 +2,51 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ;
 ; Install-BackToSay: the minimal installer of the beta, for the Commodore
-; Installer 43. It puts our narrator.device, translator.library, Say and
-; speak-handler in the places of the originals, keeps the originals the first time, and can
-; put them back. Made into the archive by "make dist", which writes the
-; version below.
+; Installer 43 and the Installer of AmigaOS 4. It puts our narrator.device,
+; translator.library, Say and speak-handler in the places of the
+; originals, keeps the originals the first time, and can put them back.
+; One archive for both systems: the native files of AmigaOS 4 are in
+; Files/OS4, everything else is shared. Made into the archive by
+; "make dist", which writes the version below.
 
 (set @app-name "BackToSay")
 (set #version "@VERSION@")
 (set #backup "SYS:Storage/BackToSay-originals")
 (set #files "Files")
+; AmigaOS 4: exec 50 or newer, but MorphOS has exec 50 too, and MOSSYS:
+(set #os4 (AND (>= (/ (getversion) 65536) 50)
+               (= (exists "MOSSYS:" (noreq)) 0)))
+; the programs, libraries and devices of this system
+(set #bin (if #os4 (tackon #files "OS4") #files))
 
 ; Short: on a screen of 256 lines the box of the user level comes right
 ; under it. What it needs is checked below, each with a message.
 (set #intro
   (cat "BackToSay " #version " (beta)\n\n"
        "A free narrator.device, translator.library and Say, "
-       "built on espeak-ng."))
+       "built on espeak-ng"
+       (if #os4 ", native for AmigaOS 4." ".")))
 
 (welcome #intro)
 
 ; ------------------------------------------------------------- the machine
 
-(set #cpu (run (tackon #files "C/BTSCheck")))
-(if (= #cpu 20)
-  (abort "BackToSay needs a 68020 or better: this Amiga has a 68000 or 68010.")
+; the processor only on AmigaOS 3: on AmigaOS 4 BTSCheck would see the
+; 68k of the emulator, and the files are for the PowerPC
+(set #fpu 0)
+(if (= #os4 0)
+  (
+    (set #cpu (run (tackon #files "C/BTSCheck")))
+    (if (= #cpu 20)
+      (abort "BackToSay needs a 68020 or better: this Amiga has a 68000 or "
+             "68010.")
+    )
+    (if (< (/ (getversion) 65536) 39)
+      (abort "BackToSay needs AmigaOS 3.0 or newer.")
+    )
+    (set #fpu (= #cpu 5))
+  )
 )
-(if (< (/ (getversion) 65536) 39)
-  (abort "BackToSay needs AmigaOS 3.0 or newer.")
-)
-(set #fpu (= #cpu 5))
 (if (= (exists "DEVS:ahi.device") 0)
   (message "AHI is not installed: there is no DEVS:ahi.device.\n\n"
            "BackToSay speaks through AHI. Install AHI and set up its unit 0 "
@@ -57,15 +73,30 @@
 ; that fails may stop the others; ? in place of the accented letters keeps
 ; this script ASCII. The names locale.library wants, then the English names
 ; of the trials before build 34.
+; A Shell command whose failure is not ours to stop on: a Delete of a
+; drawer that holds catalogs of other programs, a Mount of a SPEAK: that is
+; there already. The Installer of AmigaOS 4 stops when a command run
+; fails, so it goes in a script that always ends with 0. Its error
+; messages too go to NIL: there, where they have a stream of their own
+; (*>, which AmigaOS 3 has not).
+(set #script "T:BackToSay-command")
+(procedure P_shell #command
+  (delete #script (optional "force" "nofail"))
+  (textfile (dest #script)
+            (append (cat "FailAt 21\n" #command (if #os4 " *>NIL:" "")
+                         "\nQuit 0\n")))
+  (execute #script)
+  (delete #script (optional "force" "nofail")))
+
 ; The manual, in HELP: as programs look for it; HELP: is LOCALE:Help on
 ; a standard system, assigned in the Startup-sequence.
 (set #help (if (exists "HELP:" (noreq)) "HELP:" "LOCALE:Help"))
 (procedure P_no_guide #name
   (delete (tackon (tackon #help #name) "BackToSay.guide") (optional "force"))
-  (run (cat "Delete >NIL: \"" (tackon #help #name) "\" QUIET")))
+  (P_shell (cat "Delete >NIL: \"" (tackon #help #name) "\" QUIET")))
 
 (procedure P_drawer #name
-  (run (cat "Delete >NIL: LOCALE:Catalogs/" #name " QUIET")))
+  (P_shell (cat "Delete >NIL: LOCALE:Catalogs/" #name " QUIET")))
 (procedure P_drawers
   (P_drawer "italiano") (P_drawer "deutsch") (P_drawer "fran?ais")
   (P_drawer "espa?ol") (P_drawer "polski") (P_drawer "greek")
@@ -96,7 +127,7 @@
     (delete "ENV:BackToSay/Debug" (optional "force"))
     (delete "SYS:Prefs/BackToSay" (optional "force"))
     (delete "SYS:Prefs/BackToSay.info" (optional "force"))
-    (run "Delete ENV:BackToSay ENVARC:BackToSay ALL QUIET FORCE >NIL:")
+    (P_shell "Delete ENV:BackToSay ENVARC:BackToSay ALL QUIET FORCE >NIL:")
     (foreach "LOCALE:Catalogs" "#?"
       (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
               (optional "force")))
@@ -107,7 +138,7 @@
     (if (= (exists (tackon #backup "Utilities/Say")) 0)
       (delete "SYS:Utilities/Say.info" (optional "force"))
     )
-    (run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
+    (P_shell "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
     (set #dest "DEVS:") (P_restore "Devs" "narrator.device")
     (set #dest "LIBS:") (P_restore "Libs" "translator.library")
     (set #dest "SYS:Utilities") (P_restore "Utilities" "Say")
@@ -121,7 +152,7 @@
     (set #dest "L:") (P_restore "L" "speak-handler")
     (set #dest "DEVS:DOSDrivers") (P_restore "DOSDrivers" "SPEAK")
     (if (exists #backup)
-      (run (cat "Delete \"" #backup "\" ALL QUIET FORCE >NIL:"))
+      (P_shell (cat "Delete \"" #backup "\" ALL QUIET FORCE >NIL:"))
     )
     (exit "BackToSay is removed, and the original files are back where they "
           "were. Restart the Amiga, so that no BackToSay is left in memory."
@@ -226,25 +257,37 @@
 (copylib
   (prompt "Installing narrator.device")
   (help @copylib-help)
-  (source (tackon #files "Devs/narrator.device"))
+  (source (tackon #bin "Devs/narrator.device"))
   (dest "DEVS:"))
 (copylib
   (prompt "Installing translator.library")
   (help @copylib-help)
-  (source (tackon #files "Libs/translator.library"))
+  (source (tackon #bin "Libs/translator.library"))
   (dest "LIBS:"))
 (complete 40)
 (copylib
-  (prompt (if #fpu
-            "Installing backtosay.library, the engine, for an FPU"
-            "Installing backtosay.library, the engine, without an FPU"))
+  (prompt (if #os4
+            "Installing backtosay.library, the engine, for AmigaOS 4"
+            (if #fpu
+              "Installing backtosay.library, the engine, for an FPU"
+              "Installing backtosay.library, the engine, without an FPU")))
   (help @copylib-help)
-  (source (tackon #files (if #fpu "LibsFPU/backtosay.library"
-                                  "Libs/backtosay.library")))
+  (source (if #os4 (tackon #bin "Libs/backtosay.library")
+                   (tackon #files (if #fpu "LibsFPU/backtosay.library"
+                                           "Libs/backtosay.library"))))
   (dest "LIBS:"))
+; AmigaOS 4: the preferences need clib4.library 2.5 (2 << 16 | 5); a newer
+; one stays. Other programs use it too: Uninstall leaves it.
+(if (AND #os4 (< (getversion "LIBS:clib4.library") 131077))
+  (copylib
+    (prompt "Installing clib4.library 2.5, for the BackToSay preferences")
+    (help @copylib-help)
+    (source (tackon #bin "Libs/clib4.library"))
+    (dest "LIBS:"))
+)
 (complete 50)
 (working "Installing the voice data")
-(run "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
+(P_shell "Delete LIBS:BackToSay ALL QUIET FORCE >NIL:")
 (copyfiles
   (source (tackon #files "Libs/BackToSay"))
   (dest "LIBS:BackToSay")
@@ -265,14 +308,14 @@
 (copyfiles
   (prompt "Installing Say")
   (help @copyfiles-help)
-  (source (tackon #files "Utilities"))
+  (source (tackon #bin "Utilities"))
   (dest "SYS:Utilities")
   (choices "Say")
   (nogauge))
 ; an icon, to start it from Workbench, unless there is one
 (if (= (exists "SYS:Utilities/Say.info") 0)
   (copyfiles
-    (source (tackon #files "Utilities"))
+    (source (tackon #bin "Utilities"))
     (dest "SYS:Utilities")
     (choices "Say.info")
     (nogauge))
@@ -281,7 +324,7 @@
 (copylib
   (prompt "Installing speak-handler, for SPEAK:")
   (help @copylib-help)
-  (source (tackon #files "L/speak-handler"))
+  (source (tackon #bin "L/speak-handler"))
   (dest "L:"))
 (copyfiles
   (prompt "Installing the mount file of SPEAK:")
@@ -290,8 +333,10 @@
   (dest "DEVS:DOSDrivers")
   (choices "SPEAK")
   (nogauge))
-; at once, without a restart, unless a SPEAK: is mounted already
-(run "Mount >NIL: SPEAK: FROM DEVS:DOSDrivers/SPEAK")
+; at once, without a restart, unless a SPEAK: is mounted already. The
+; file of a DOSDrivers drawer has no name in it (the name is that of the
+; file): "Mount SPEAK: FROM" would want a MountList.
+(P_shell "Mount >NIL: DEVS:DOSDrivers/SPEAK")
 ; BackToSay-Debug of the first trials: the preferences turn the log on now
 (delete "SYS:Tools/BackToSay-Debug" (optional "force"))
 (delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
@@ -307,7 +352,7 @@
 (copyfiles
   (prompt "Installing the BackToSay preferences")
   (help @copyfiles-help)
-  (source (tackon #files "Prefs"))
+  (source (tackon #bin "Prefs"))
   (dest "SYS:Prefs")
   (all)
   (nogauge))
@@ -344,12 +389,12 @@
 
 ; The old narrator.device may still be in memory: then the greeting comes
 ; from it, and a restart is needed anyway.
-(run "Avail >NIL: FLUSH")
+(P_shell "Avail >NIL: FLUSH")
 (if (exists "DEVS:ahi.device")
   ; a little slower than 150, and a pause after the first word, so that
   ; it does not come as a surprise; in English whatever the system
   ; language, since the sentence is English (SAY-012)
-  (run "SYS:Utilities/Say -s130 LANG=english Congratulations. BackToSay is installed.")
+  (P_shell "SYS:Utilities/Say -s130 LANG=english Congratulations. BackToSay is installed.")
 )
 
 (exit (cat "BackToSay " #version " is installed.\n\n"

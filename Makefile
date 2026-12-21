@@ -833,7 +833,7 @@ DEFAULT_PREFS_SRC := tools/install/default_prefs.c src/core/prefs.c src/core/eff
 $(B)/host/default_prefs: $(DEFAULT_PREFS_SRC) $(wildcard src/core/*.h)
 	@mkdir -p $(@D)
 	$(Q)$(CC) -std=c99 -Wall -Wextra -Werror -o $@ $(DEFAULT_PREFS_SRC) -lm
-dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
+dist: need-68k need-os4 $(MODULES) $(OS4MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
 	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
 	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
 	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
@@ -870,6 +870,17 @@ dist: need-68k $(MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/def
 	mkdir -p $(DIST)/BackToSay/Developer/include/devices
 	cp include/devices/narrator_bts.h $(DIST)/BackToSay/Developer/include/devices/
 	cp $(B)/os3/BTSCheck $(DIST)/BackToSay/Files/C/
+	@# AmigaOS 4: the native files, which the installer takes in place of
+	@# those above; the voice data, catalogs and manuals are the same.
+	@# clib4.library for the preferences, with its licences (BSD: they go
+	@# with the binary).
+	mkdir -p $(DIST)/BackToSay/Files/OS4/Devs $(DIST)/BackToSay/Files/OS4/Libs $(DIST)/BackToSay/Files/OS4/Utilities $(DIST)/BackToSay/Files/OS4/L $(DIST)/BackToSay/Files/OS4/Prefs $(DIST)/BackToSay/Licenses/clib4
+	cp $(B)/os4/narrator.device $(DIST)/BackToSay/Files/OS4/Devs/
+	cp $(B)/os4/translator.library $(B)/os4/backtosay.library $(OS4_SDK)/clib4/clib4.library $(DIST)/BackToSay/Files/OS4/Libs/
+	cp $(B)/os4/Say $(DIST)/BackToSay/Files/OS4/Utilities/
+	cp $(B)/os4/speak-handler $(DIST)/BackToSay/Files/OS4/L/
+	cp $(B)/os4/BackToSay $(DIST)/BackToSay/Files/OS4/Prefs/
+	cp $(OS4_SDK)/clib4/LICENSE $(OS4_SDK)/clib4/LICENSE-GPL $(OS4_SDK)/clib4/LICENSE-OPENLIBM $(DIST)/BackToSay/Licenses/clib4/
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay
 	sed 's|@VERSION@|$(VERSION) build $(lastword $(subst build, ,$(NAME)))|g' tools/install/ReadMe.txt > $(DIST)/BackToSay/ReadMe.txt

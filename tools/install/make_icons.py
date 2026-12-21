@@ -9,7 +9,8 @@
 # Usage: make_icons.py DIR   writes DIR/BackToSay.info (the drawer),
 #                            DIR/BackToSay/Install-BackToSay.info,
 #                            DIR/BackToSay/Files/Utilities/Say.info and
-#                            DIR/BackToSay/Files/Prefs/BackToSay.info
+#                            DIR/BackToSay/Files/Prefs/BackToSay.info,
+#                            and the same two in Files/OS4 for AmigaOS 4
 #
 # The installer's icon is Install-template.info, the one of the owner's
 # ng-nfs-handler, with our tooltypes in place of its own. Say and the
@@ -161,14 +162,16 @@ def main():
                                           "MINUSER=EXPERT")))
     with open(os.path.join(here, "Say-template.info"), "rb") as f:
         say_icon = f.read()
-    # Say's window has a process and a stack of its own
-    say = os.path.join(top, "BackToSay", "Files", "Utilities", "Say.info")
-    with open(say, "wb") as f:
-        f.write(with_stack(say_icon, 8192))
-    # MUI 5 warns below 32000 bytes of stack
-    prefs = os.path.join(top, "BackToSay", "Files", "Prefs", "BackToSay.info")
-    with open(prefs, "wb") as f:
-        f.write(with_stack(say_icon, 32768))
+    for files in ("Files", os.path.join("Files", "OS4")):
+        # Say's window has a process and a stack of its own
+        say = os.path.join(top, "BackToSay", files, "Utilities", "Say.info")
+        with open(say, "wb") as f:
+            f.write(with_stack(say_icon, 8192))
+        # MUI 5 warns below 32000 bytes of stack
+        prefs = os.path.join(top, "BackToSay", files, "Prefs",
+                             "BackToSay.info")
+        with open(prefs, "wb") as f:
+            f.write(with_stack(say_icon, 32768))
 
 
 if __name__ == "__main__":
