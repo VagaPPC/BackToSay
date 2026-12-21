@@ -16,7 +16,6 @@
 #include <exec/memory.h>
 #include <proto/dos.h>
 #include <proto/exec.h>
-#include <proto/translator.h>
 
 #include "../../backtosay/common/backtosay.h"
 #include "../../core/accents.h"
@@ -25,6 +24,7 @@
 #include "../../core/languages.h"
 #include "../../version.h"
 #include "say.h"
+#include "exec_calls.h"
 #include "speech.h"
 #include "window.h"
 
@@ -34,7 +34,12 @@
 #define WARN 5      /* SAY-012 to SAY-014 */
 #define FAIL 20
 
+#ifdef __amigaos4__
+struct Library *DOSBase; /* so the headers of OS4 name it */
+struct DOSIFace *IDOS;
+#else
 struct DosLibrary *DOSBase;
+#endif
 struct Library *TranslatorBase;
 static struct Library *engine; /* ours, for the debug log; may be missing */
 static char log_line[80];
@@ -499,7 +504,7 @@ static void window(void)
 
 static int open_all(void)
 {
-    port = CreateMsgPort();
+    port = bts_new_port();
     if (port == NULL)
         return 0;
     io[0].message.io_Message.mn_ReplyPort = port;
@@ -533,7 +538,7 @@ static void close_all(void)
         CloseLibrary(engine);
     engine = NULL;
     if (port != NULL)
-        DeleteMsgPort(port);
+        bts_free_port(port);
 }
 
 LONG say_main(char *line, LONG length, struct WBStartup *wb)
@@ -557,12 +562,20 @@ LONG say_main(char *line, LONG length, struct WBStartup *wb)
     log_used = 0;
     io[0].message.io_Device = NULL;
     busy[0] = busy[1] = next = stopped = 0;
-    DOSBase = (struct DosLibrary *)OpenLibrary((STRPTR)"dos.library", 37);
+    DOSBase = (void *)OpenLibrary((STRPTR)"dos.library", 37);
     if (DOSBase == NULL)
         return FAIL;
+#ifdef __amigaos4__
+    IDOS = (struct DOSIFace *)GetInterface((struct Library *)DOSBase,
+                                           (STRPTR)"main", 1, NULL);
+    if (IDOS == NULL) {
+        CloseLibrary((struct Library *)DOSBase);
+        return FAIL;
+    }
+#endif
     if (line != NULL) {
-        arg = AllocVec((length / 2 + 2) * sizeof(char *), MEMF_ANY);
-        text = AllocVec(length + 2, MEMF_ANY);
+        arg = bts_alloc((length / 2 + 2) * sizeof(char *), 0);
+        text = bts_alloc(length + 2, 0);
     }
     if (line != NULL && (arg == NULL || text == NULL))
         rc = FAIL;
@@ -609,6 +622,9 @@ LONG say_main(char *line, LONG length, struct WBStartup *wb)
     FreeVec(arg);
     FreeVec(text);
     FreeVec(converted);
+#ifdef __amigaos4__
+    DropInterface((struct Interface *)IDOS);
+#endif
     CloseLibrary((struct Library *)DOSBase);
     return rc;
 }

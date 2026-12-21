@@ -1,0 +1,13 @@
+Say: plain: return code 0
+Say: woman, faster: return code 0
+Say: Italian: return code 0
+Say: Polish: return code 0
+Say: unknown language: return code 5
+Say: robot: return code 0
+Say: file: return code 0
+Say: input: return code 0
+SPEAK: mount: return code 0
+SPEAK: a line: return code 0
+SPEAK: options in the name: return code 0
+SPEAK: a file: return code 0
+SPEAK: reading fails: yes

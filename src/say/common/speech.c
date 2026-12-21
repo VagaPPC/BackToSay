@@ -9,6 +9,7 @@
  */
 
 #include "speech.h"
+#include "exec_calls.h"
 
 #include <exec/memory.h>
 #include <proto/exec.h>
@@ -28,6 +29,69 @@ static void accent_of(int language, char name[24])
     name[i] = 0;
 }
 
+#ifdef __amigaos4__
+#include <exec/emulation.h>
+#include <interfaces/translator.h>
+
+/* Our translator.library is native, with a main interface. One for 68k
+ * (Devitt's, or a copy of 37.1) has none: then its 68k code runs in the
+ * emulator, from the jump table, with the registers of its .sfd. */
+static struct TranslatorIFace *interface_of(struct Library *translator)
+{
+    return (struct TranslatorIFace *)GetInterface(translator,
+                                                  (STRPTR)"main", 1, NULL);
+}
+
+static LONG translate(struct Library *translator, CONST_STRPTR in,
+                      LONG length, STRPTR out, LONG room)
+{
+    struct TranslatorIFace *t = interface_of(translator);
+    LONG n;
+
+    if (t == NULL)
+        return (LONG)EmulateTags((UBYTE *)translator - 30,
+                                 ET_RegisterA6, translator,
+                                 ET_RegisterA0, in, ET_RegisterD0, length,
+                                 ET_RegisterA1, out, ET_RegisterD1, room,
+                                 TAG_END);
+    n = t->Translate(in, length, out, room);
+    DropInterface((struct Interface *)t);
+    return n;
+}
+
+static LONG translate_as(struct Library *translator, CONST_STRPTR in,
+                         LONG length, STRPTR out, LONG room,
+                         CONST_STRPTR accent)
+{
+    struct TranslatorIFace *t = interface_of(translator);
+    LONG n;
+
+    if (t == NULL)
+        return (LONG)EmulateTags((UBYTE *)translator - 36,
+                                 ET_RegisterA6, translator,
+                                 ET_RegisterA0, in, ET_RegisterD0, length,
+                                 ET_RegisterA1, out, ET_RegisterD1, room,
+                                 ET_RegisterA2, accent, TAG_END);
+    n = t->TranslateAs(in, length, out, room, accent);
+    DropInterface((struct Interface *)t);
+    return n;
+}
+
+static LONG load_accent(struct Library *translator, CONST_STRPTR accent)
+{
+    struct TranslatorIFace *t = interface_of(translator);
+    LONG n;
+
+    if (t == NULL)
+        return (LONG)EmulateTags((UBYTE *)translator - 42,
+                                 ET_RegisterA6, translator,
+                                 ET_RegisterA0, accent, ET_RegisterD0, 0,
+                                 TAG_END);
+    n = t->LoadAccent(accent);
+    DropInterface((struct Interface *)t);
+    return n;
+}
+#else
 /* The registers are set right before each call: a function call between
  * would change them. */
 static LONG translate(struct Library *translator, CONST_STRPTR in,
@@ -70,6 +134,7 @@ static LONG load_accent(struct Library *translator, CONST_STRPTR accent)
                    : "d1", "a1", "cc", "memory");
     return d0;
 }
+#endif
 
 LONG bts_speech_translate(struct Library *translator, int language,
                           CONST_STRPTR in, LONG length, STRPTR out,
@@ -108,7 +173,7 @@ const char *bts_speech_charset(int from, int language, const char *text,
     if (*room < 2 * *length + 1) {
         FreeVec(*buffer);
         *room = 2 * *length + 1;
-        *buffer = AllocVec(*room, MEMF_ANY);
+        *buffer = bts_alloc(*room, 0);
         if (*buffer == NULL) {
             *room = 0;
             return text;

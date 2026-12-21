@@ -275,7 +275,15 @@ in ENV:BackToSay/ (ENVARC: copy).
       finds its manager in IDevice (ILibrary is NULL for a device); the
       68k test programs ask for the device by name and take their own
       request off the port, as WaitIO does;
-   2. Say and SPEAK: native;
+   2. Say and SPEAK: native. Built 2026-12-21: the same sources, with a
+      start of their own (src/say/os4, src/speak/os4) and the memory and
+      port calls of OS4 (src/say/common/exec_calls.h); translator.library
+      through its main interface, or in the emulator when the one
+      installed is for 68k. Say has no MUI window until step 3: its
+      console window takes its place (SAY-015). RunTryOS4 runs both, with
+      SPEAK: mounted as BTSPEAK:. Run on the X5000 2026-12-21: the
+      return codes expected, Italian heard right; the 68k test programs
+      now free their ports at exit, as the Shell of OS4 checks;
    3. the preferences and the window of Say in MUI, the Guide menu;
    4. the installer: one archive for OS3 and OS4, the installer picks the
       files by the version of the system; the voice data, big-endian, once;

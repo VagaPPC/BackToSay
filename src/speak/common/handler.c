@@ -23,7 +23,12 @@
 
 #include "../../core/languages.h"
 #include "../../core/speak_stream.h"
+#include "../../say/common/exec_calls.h"
 #include "../../say/common/speech.h"
+
+#ifndef ACTION_DIE /* only among the obsolete names on OS4 */
+#define ACTION_DIE 5
+#endif
 
 #define ROOM 2040 /* phonemes of one write, as 37.4 */
 
@@ -157,7 +162,7 @@ static int open_all(struct speaker *s)
     s->translator = OpenLibrary((STRPTR)"translator.library", 0);
     if (s->translator == NULL)
         return 0;
-    s->port = CreateMsgPort();
+    s->port = bts_new_port();
     if (s->port == NULL)
         return 0;
     s->io.message.io_Message.mn_ReplyPort = s->port;
@@ -177,7 +182,7 @@ static void close_all(struct speaker *s)
     if (s->io.message.io_Device != NULL)
         CloseDevice((struct IORequest *)&s->io);
     if (s->port != NULL)
-        DeleteMsgPort(s->port);
+        bts_free_port(s->port);
     if (s->translator != NULL)
         CloseLibrary(s->translator);
     FreeVec(s->converted);
@@ -185,7 +190,7 @@ static void close_all(struct speaker *s)
 
 void speak_handler(struct Process *me, struct DosPacket *startup)
 {
-    struct speaker *s = AllocVec(sizeof(*s), MEMF_ANY | MEMF_CLEAR);
+    struct speaker *s = bts_alloc(sizeof(*s), 1);
     struct DosPacket *p;
     int running = 1, opened = 0;
 
@@ -216,7 +221,11 @@ void speak_handler(struct Process *me, struct DosPacket *startup)
             }
             open_name(s, (BSTR)p->dp_Arg3);
             fh->fh_Arg1 = (LONG)s;
+#ifdef __amigaos4__
+            fh->fh_Interactive = DOSTRUE;
+#else
             fh->fh_Port = (struct MsgPort *)DOSTRUE; /* interactive */
+#endif
             opened = 1;
             reply(s, p, DOSTRUE, 0);
             break;

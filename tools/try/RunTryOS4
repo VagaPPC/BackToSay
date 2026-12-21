@@ -1,5 +1,6 @@
 ; BackToSay: the native narrator.device, translator.library and
-; backtosay.library on AmigaOS 4, asked by old 68k programs
+; backtosay.library on AmigaOS 4, asked by old 68k programs; the native
+; Say and speak-handler
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Made by "make try-os4". Run from this drawer with Execute, after a
 ; restart, so that no other narrator.device or translator.library is in
@@ -15,6 +16,8 @@ EndIf
 Assign >NIL: DEVS: Devs REMOVE
 Assign >NIL: LIBS: Libs REMOVE
 Assign >NIL: LIBS: Data REMOVE
+; Dismount: since V54 no more an option of Assign
+Dismount >NIL: BTSPEAK:
 ; Copies already installed in LIBS: or DEVS: would be found before those
 ; of this drawer, which are only added at the end: stop if there are any.
 Set found 0
@@ -44,26 +47,67 @@ Assign LIBS: TRY:Data ADD
 Version >results-os4.txt TRY:Libs/backtosay.library FULL
 Version >>results-os4.txt TRY:Libs/translator.library FULL
 Version >>results-os4.txt TRY:Devs/narrator.device FULL
-Echo "1/5 Speed of the voices, native (ttsbench)"
+Echo "1/7 Speed of the voices, native (ttsbench)"
 Echo >speed-os4.txt "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
 ttsbench-os4 >>speed-os4.txt -d Data/BackToSay/espeak-ng-data -l os4 -v gmw/en+bts-male -f en-medium.txt -n 1
 ttsbench-os4 >>speed-os4.txt -d Data/BackToSay/espeak-ng-data -l os4 -v gmw/en+bts-female -f en-medium.txt -n 1
 Type speed-os4.txt
-Echo "2/5 The questions of narrator 37.7, from a 68k program (it speaks)"
+Echo "2/7 The questions of narrator 37.7, from a 68k program (it speaks)"
 narrator_oracle >answers-os4.txt -d narrator.device
 Echo >>results-os4.txt "narrator_oracle: return code $RC"
-Echo "3/5 The questions of translator 37.1, from a 68k program"
+Echo "3/7 The questions of translator 37.1, from a 68k program"
 translator_oracle >translator-os4.txt
 Echo >>results-os4.txt "translator_oracle: return code $RC"
-Echo "4/5 Timing of narrator.device: it speaks for about two minutes"
+Echo "4/7 Timing of narrator.device: it speaks for about two minutes"
 narrator_timing >timing-os4.txt narrator.device 45.0
 Echo >>results-os4.txt "narrator_timing: return code $RC"
 Type timing-os4.txt
-Echo "5/5 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
+Echo "5/7 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
 Say Hello. This is our Say, a 68k program, with the native voice.
 Say -f -s180 And this is a woman, a little faster.
 Say -x en-medium.txt
 Echo >>results-os4.txt "Say: return code $RC"
+; Steps 6 and 7: each line of native-os4.txt is compared with
+; tests/compat/expected/native-os4.txt by make try-os4-results.
+Echo "6/7 Our Say for AmigaOS 4, native: man, woman, Italian, Polish,"
+Echo "    a language it does not know (a message), robot, a file, input"
+Say-os4 Hello. This is our Say for AmigaOS 4.
+Echo >native-os4.txt "Say: plain: return code $RC"
+Say-os4 -f -s180 And this is a woman, a little faster.
+Echo >>native-os4.txt "Say: woman, faster: return code $RC"
+; The Italian and Polish lines are UTF-8 on purpose: Say finds it and
+; turns it into the set of the language (SAY-014).
+Say-os4 LANG=it Ciao, questa è la voce italiana.
+Echo >>native-os4.txt "Say: Italian: return code $RC"
+Say-os4 LANG=pl Dzień dobry.
+Echo >>native-os4.txt "Say: Polish: return code $RC"
+Say-os4 LANG=klingon Hello.
+Echo >>native-os4.txt "Say: unknown language: return code $RC"
+Say-os4 EFFECT=robot I am a robot.
+Echo >>native-os4.txt "Say: robot: return code $RC"
+Say-os4 -x en-medium.txt
+Echo >>native-os4.txt "Say: file: return code $RC"
+Say-os4 <say-input.txt
+Echo >>native-os4.txt "Say: input: return code $RC"
+Echo "7/7 SPEAK: for AmigaOS 4, native, mounted as BTSPEAK:"
+Mount BTSPEAK: FROM TRY:MountList
+Echo >>native-os4.txt "SPEAK: mount: return code $RC"
+Echo >BTSPEAK: "Hello from SPEAK, on AmigaOS 4."
+Echo >>native-os4.txt "SPEAK: a line: return code $RC"
+Echo >BTSPEAK:opt/f/s200 "A woman, faster, from the options in the name."
+Echo >>native-os4.txt "SPEAK: options in the name: return code $RC"
+Type >BTSPEAK: say-input.txt
+Echo >>native-os4.txt "SPEAK: a file: return code $RC"
+Type >NIL: BTSPEAK:
+If ERROR
+  Echo >>native-os4.txt "SPEAK: reading fails: yes"
+Else
+  Echo >>native-os4.txt "SPEAK: reading fails: no"
+EndIf
+Dismount >NIL: BTSPEAK:
+Version >>results-os4.txt TRY:Say-os4 FULL
+Version >>results-os4.txt TRY:L/speak-handler FULL
+Type native-os4.txt
 Type results-os4.txt
 Assign >NIL: DEVS: TRY:Devs REMOVE
 Assign >NIL: LIBS: TRY:Libs REMOVE

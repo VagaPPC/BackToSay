@@ -1,0 +1,2 @@
+Hello. These lines come from a file, through the input of Say.
+And this is the second line.

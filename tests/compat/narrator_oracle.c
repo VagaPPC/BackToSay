@@ -30,6 +30,13 @@
 #define HELLO "/HEH4LOW."
 
 static struct MsgPort *port;
+
+/* At every way out: the Shell of AmigaOS 4 warns about a signal that a
+ * command leaves allocated, and the port holds one. */
+static void free_port(void)
+{
+    DeleteMsgPort(port);
+}
 static UBYTE masks[4] = { 3, 5, 10, 12 };
 static struct narrator_rb fresh; /* as left by OpenDevice */
 
@@ -644,6 +651,7 @@ int main(int argc, char **argv)
     port = CreateMsgPort();
     if (!port)
         return 20;
+    atexit(free_port);
 
     /* Opening: what is refused, what is filled in. */
     memset(&first, 0xee, sizeof(first));

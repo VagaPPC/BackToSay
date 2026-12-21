@@ -425,7 +425,16 @@ $(B)/os4/narrator.device: src/narrator/os4/device.c src/narrator/common/entries.
 	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
 $(B)/os4/translator.library: src/translator/os4/library.c src/translator/common/entries.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/translator_table.h $(GEN)/translator_proto.h $(GEN)/translator_os4_gates.c $(GEN)/os4/interfaces/backtosay.h Makefile | $(B)/os4
 	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -Isrc/translator/common -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
-OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library
+# Say and speak-handler: the same sources as on OS3, no C library, with
+# the start of OS4 (src/say/os4, src/speak/os4). Say has no MUI window yet
+# (step 3 of Phase 4): its console window takes its place (SAY-015).
+OS4SAYSRC := src/say/os4/start.c src/say/common/say.c src/say/common/speech.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/effects.c src/core/effect_names.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c
+$(B)/os4/Say: $(OS4SAYSRC) $(wildcard src/say/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(GEN)/os4/interfaces/backtosay.h $(GEN)/os4/interfaces/translator.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -Isrc/core -Isrc/say/common -o $@ $(OS4SAYSRC) -lgcc
+OS4SPEAKSRC := src/speak/os4/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/effect_names.c src/core/charsets.c src/libc/common/string.c
+$(B)/os4/speak-handler: $(OS4SPEAKSRC) $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/*.h src/version.h) $(B)/bts_build.h $(GEN)/os4/interfaces/translator.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -o $@ $(OS4SPEAKSRC) -lgcc
+OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library $(B)/os4/Say $(B)/os4/speak-handler
 os4: need-os4 $(B)/os4/ttsbench $(OS4MODULES)
 	@ls -l $(B)/os4/ttsbench $(OS4MODULES) | awk '{print $$5, $$NF}'
 
@@ -695,7 +704,10 @@ oracle: need-68k
 # the X5000, in build/try-os4: the 68k oracle programs ask them through
 # their 68k vectors (not test_narrator: its fake AHI and timer.device go
 # into the lists of the system), ttsbench-os4 measures the native engine, and
-# our Say for OS3 speaks. tools/try/RunTryOS4 writes the results to files;
+# our Say for OS3 speaks, then the native Say and speak-handler (mounted as
+# BTSPEAK:, tools/try/MountList) give the return codes of
+# tests/compat/expected/native-os4.txt. tools/try/RunTryOS4 writes the
+# results to files;
 # with the drawer back here, try-os4-results compares them as the vamos
 # tests do.
 TRY4 := $(B)/try-os4
@@ -707,7 +719,10 @@ try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle 
 	cp -r $(BE)/Languages $(TRY4)/Data/BackToSay/
 	cp $(B)/os4/ttsbench $(TRY4)/ttsbench-os4
 	cp $(O)/narrator_oracle $(O)/translator_oracle $(O)/narrator_timing $(B)/os3/Say $(TRY4)/
-	cp tests/texts/en-medium.txt tools/try/RunTryOS4 $(TRY4)/
+	cp $(B)/os4/Say $(TRY4)/Say-os4
+	mkdir -p $(TRY4)/L
+	cp $(B)/os4/speak-handler $(TRY4)/L/
+	cp tests/texts/en-medium.txt tools/try/RunTryOS4 tools/try/MountList tools/try/say-input.txt $(TRY4)/
 	@echo "On the X5000: CD to the drawer try-os4, then Execute RunTryOS4"
 try-os4-results:
 	@test -f $(TRY4)/results-os4.txt || { echo "no $(TRY4)/results-os4.txt: run RunTryOS4 on the X5000 first" >&2; exit 1; }
@@ -715,7 +730,8 @@ try-os4-results:
 	diff -u <(grep -vE '$(OURS)' tests/compat/expected/narrator-37.7.txt) <(tr -d '\r' < $(TRY4)/answers-os4.txt | grep -vE '^#|$(OURS)')
 	diff -u <(grep -vE '$(TRN_OURS)' tests/compat/expected/translator-37.1.txt) <(tr -d '\r' < $(TRY4)/translator-os4.txt | grep -vE '^#|$(TRN_OURS)')
 	! grep '^bug' $(TRY4)/translator-os4.txt
-	@echo "try-os4-results: the 68k programs get the answers of AmigaOS 3"
+	diff -u tests/compat/expected/native-os4.txt <(tr -d '\r' < $(TRY4)/native-os4.txt)
+	@echo "try-os4-results: the 68k programs get the answers of AmigaOS 3; native Say and SPEAK: as expected"
 
 # Our narrator.device on an Amiga with AHI, in build/try: its timing, the speed
 # of its voices and the original Say, if SAY in local.mk names the drawer that

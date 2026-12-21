@@ -36,6 +36,16 @@
 
 struct Device *TimerBase;
 static struct MsgPort *port, *timer_port;
+
+/* At every way out: the Shell of AmigaOS 4 warns about a signal that a
+ * command leaves allocated, and each port holds one. */
+static void free_ports(void)
+{
+    if (timer_port)
+        DeleteMsgPort(timer_port);
+    if (port)
+        DeleteMsgPort(port);
+}
 static struct timerequest timer;
 static struct narrator_rb fresh, fresh2; /* two openings, as left by it */
 static int version;
@@ -491,6 +501,7 @@ int main(int argc, char **argv)
     }
     port = CreateMsgPort();
     timer_port = CreateMsgPort();
+    atexit(free_ports);
     if (!port || !timer_port)
         return 20;
     timer.tr_node.io_Message.mn_ReplyPort = timer_port;
