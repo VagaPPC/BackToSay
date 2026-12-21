@@ -7,17 +7,20 @@
 # Software Foundation, either version 3 of the License, or (at your option)
 # any later version. See COPYING for details.
 #
-# os4script.sh RunBenchFPU > RunBenchOS4: the bench of the FPU build made
-# into the one of native AmigaOS 4, the same texts and voices, so that the
+# ppcscript.sh RunBenchFPU [os4|mos] [name of the system]
+#   > RunBenchOS4 (or RunBenchMOS): the bench of the FPU build made into
+# the one of a native PowerPC system, the same texts and voices, so that the
 # results line up with those of the 68k. cpuspeed is a 68k program: under
 # emulation it would measure the emulator, so the script prints the
 # versions of the system instead. The comparison of the -Os build goes,
-# since OS4 has one build only.
-sed -e '1s/.*/; BackToSay benchmark, native AmigaOS 4 (PowerPC); made by tools\/bench\/os4script.sh/' \
-    -e 's/benchfpu/benchos4/g' \
-    -e 's/^cpuspeed >benchos4.csv$/Version >benchos4.csv/' \
+# since PowerPC has one build only.
+tag=${2:-os4}
+name=${3:-AmigaOS 4}
+sed -e "1s/.*/; BackToSay benchmark, native $name (PowerPC); made by tools\/bench\/ppcscript.sh/" \
+    -e "s/benchfpu/bench$tag/g" \
+    -e "s/^cpuspeed >bench$tag.csv\$/Version >bench$tag.csv/" \
     -e '/ttsbench-Os-fpu/d' \
-    -e 's/ttsbench-O2-fpu/ttsbench-os4/g' \
-    -e 's/O2-fpu/os4/g' \
+    -e "s/ttsbench-O2-fpu/ttsbench-$tag/g" \
+    -e "s/O2-fpu/$tag/g" \
     -e '/Os-fpu/d' \
     "$1"

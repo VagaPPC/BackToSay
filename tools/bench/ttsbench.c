@@ -33,7 +33,11 @@
 
 #include "bts_libc.h"
 
+#ifdef __MORPHOS__
+struct Library *TimerBase; /* so its header declares it */
+#else
 struct Device *TimerBase;
+#endif
 #ifdef __amigaos4__
 struct TimerIFace *ITimer; /* ReadEClock() goes through it */
 #endif
@@ -312,7 +316,7 @@ int main(int argc, char **argv)
         return 20;
     }
     timer_open = 1;
-    TimerBase = timer_req.tr_node.io_Device;
+    TimerBase = (void *)timer_req.tr_node.io_Device;
 #ifdef __amigaos4__
     ITimer = (struct TimerIFace *)GetInterface((struct Library *)TimerBase,
                                                (CONST_STRPTR)"main", 1, NULL);

@@ -319,7 +319,17 @@ in ENV:BackToSay/ (ENVARC: copy).
    (oracle and device questions, run under emulation against the native
    device: the 68k entry points) and native ones, run on the X5000 with a
    script that writes one file of results.
-5. MorphOS native. 6. Full installer, release 1.0.
+5. MorphOS native, on the Mac mini G4 (MorphOS 3.19 or newer), which sees
+   the same share as the X5000. Three steps:
+   0) Benchmark: our small C library starts on MorphOS (src/libc/mos:
+      __start first, __abox__, a 256 KB stack through NewPPCStackSwap,
+      exec and dos called as on OS3); `make bench-mos` adds ttsbench-mos
+      and RunBenchMOS to build/bench.
+   1) All modules together: backtosay.library, narrator.device and
+      translator.library with 68k trap gates from sfdc, Say, SPEAK:, the
+      MUI windows, the boing in ARGB through cybergraphics.
+   2) One installer and one archive for OS3, OS4 and MorphOS.
+6. Full installer, release 1.0.
 
 After 1.0: Piper/Wyoming plugin, Russian, AMMX on 68080, singing mode
 (phonemes + note + duration; demos Daisy Bell and Giro giro tondo, public

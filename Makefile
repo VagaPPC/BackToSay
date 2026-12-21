@@ -106,8 +106,8 @@ $1:
 endef
 
 .PHONY: help check guides test-host test-host-crash test-host-texts test-host-unit \
-        test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench bench-os4 dist dist-src data-host data-os3 clean source need-68k \
-        need-vamos need-os4 os4 try-os4 try-os4-results platform-os3 platform-os4 platform-mos FORCE
+        test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench bench-os4 bench-mos dist dist-src data-host data-os3 clean source need-68k \
+        need-vamos need-os4 need-mos os4 mos try-os4 try-os4-results platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
 
@@ -117,10 +117,12 @@ need-68k:
 	@test -x "$(M68K_CC)" || { echo "68k compiler not found: '$(M68K_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
 need-os4:
 	@test -x "$(OS4_CC)" || { echo "OS4 compiler not found: '$(OS4_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
+need-mos:
+	@test -x "$(MOS_CC)" || { echo "MorphOS compiler not found: '$(MOS_CC)' (see $(AMIGA_CROSS)/env.mk)" >&2; exit 1; }
 need-vamos:
 	@command -v "$(VAMOS)" >/dev/null || { echo "vamos not found: '$(VAMOS)' (pip install 'amitools[vamos]', then set VAMOS)" >&2; exit 1; }
 
-check: $(B)/gen/lvo.ok test-host test-vamos os3-all guides $(if $(wildcard $(OS4_CC)),os4)
+check: $(B)/gen/lvo.ok test-host test-vamos os3-all guides $(if $(wildcard $(OS4_CC)),os4) $(if $(wildcard $(MOS_CC)),mos)
 
 # ---------------------------------------------------------------- host ----
 # tool: plain build that compiles the voice data. host: sanitizers, for tests.
@@ -444,6 +446,27 @@ $(B)/os4/BackToSay: $(OS4PREFSSRC) $(wildcard src/core/*.h src/gui/common/*.h sr
 OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library $(B)/os4/Say $(B)/os4/speak-handler $(B)/os4/BackToSay
 os4: need-os4 $(B)/os4/ttsbench $(OS4MODULES)
 	@ls -l $(B)/os4/ttsbench $(OS4MODULES) | awk '{print $$5, $$NF}'
+
+# ----------------------------------------------------------------- mos ----
+# Native PowerPC on MorphOS, with an FPU as on OS4: one build, -O2, our small
+# C library calling exec and dos as on OS3 (src/libc/mos). The loader starts
+# at __start, the first function of the first object: -fno-toplevel-reorder
+# keeps it there. -fsigned-char as on OS4.
+MOSGCCINC := $(if $(wildcard $(MOS_CC)),$(shell $(MOS_CC) -print-file-name=include))
+MOSLIBC    = -nostdinc -isystem src/libc/include -isystem $(MOSGCCINC) -isystem $(MOS_TC)/os-include
+MOSFLAGS  := -O2 -fsigned-char -noixemul
+LIBCM     := memory
+$(eval $(call rules,$(B)/mos,$(MOS_CC),$(MOSFLAGS) -Isrc/engine/mos $(MOSLIBC)))
+$(B)/mos/libc_%.o: src/libc/common/%.c Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSFLAGS) $(LIBCFLAGS) -Isrc/libc/common $(MOSLIBC) -MD -MP -c -o $@ $<
+$(B)/mos/libcm_%.o: src/libc/mos/%.c Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSFLAGS) -fno-toplevel-reorder $(LIBCFLAGS) -Isrc/libc/common $(MOSLIBC) -MD -MP -c -o $@ $<
+libcmobjects = $(LIBC:%=$1/libc_%.o) $(LIBCM:%=$1/libcm_%.o)
+# start.c first. Not stripped, as on OS4: the symbols help to read a crash.
+$(B)/mos/ttsbench: $(B)/mos/libcm_start.o $(call objects,$(B)/mos) $(B)/mos/stubs.o $(B)/mos/ttsbench.o $(call libcmobjects,$(B)/mos)
+	$(Q)$(MOS_CC) -noixemul -nostdlib -nostartfiles -o $@ $^ -lgcc
+mos: need-mos $(B)/mos/ttsbench
+	@ls -l $(B)/mos/ttsbench | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
 # $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
@@ -806,11 +829,16 @@ bench: need-68k $(B)/os3/cpuspeed $(VARIANTS:%=$(B)/os3/%/ttsbench) $(B)/$(DATA_
 	cp $(B)/os3/cpuspeed tools/bench/RunBench tools/bench/RunBenchFPU $(KIT)/
 	@du -sh $(KIT); echo "On the Amiga: CD to this drawer, then Execute RunBench (or RunBenchFPU)"
 # The same drawer for the X5000: native ttsbench and its script, made from
-# RunBenchFPU (tools/bench/os4script.sh), so that the results line up.
-bench-os4: bench need-os4 $(B)/os4/ttsbench tools/bench/os4script.sh
+# RunBenchFPU (tools/bench/ppcscript.sh), so that the results line up.
+bench-os4: bench need-os4 $(B)/os4/ttsbench tools/bench/ppcscript.sh
 	cp $(B)/os4/ttsbench $(KIT)/ttsbench-os4
-	sh tools/bench/os4script.sh tools/bench/RunBenchFPU > $(KIT)/RunBenchOS4
+	sh tools/bench/ppcscript.sh tools/bench/RunBenchFPU > $(KIT)/RunBenchOS4
 	@du -sh $(KIT); echo "On the X5000: CD to this drawer, then Execute RunBenchOS4"
+# And for MorphOS (the Mac mini), from the same script.
+bench-mos: bench need-mos $(B)/mos/ttsbench tools/bench/ppcscript.sh
+	cp $(B)/mos/ttsbench $(KIT)/ttsbench-mos
+	sh tools/bench/ppcscript.sh tools/bench/RunBenchFPU mos MorphOS > $(KIT)/RunBenchMOS
+	@du -sh $(KIT); echo "On MorphOS: CD to this drawer, then Execute RunBenchMOS"
 
 # ---------------------------------------------------------------- dist ----
 # The archive for testers. Only from a tree with nothing left to commit, except
