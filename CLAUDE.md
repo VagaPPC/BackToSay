@@ -14,8 +14,8 @@ see COPYING.MUI).
 - Build one target: `make PLATFORM=os3` (`mos` in Phase 5).
   One 68020 variant: `make os3 OPT=O2|Os FPU=0|1`
 - AmigaOS 4, native PPC: `make os4` (ttsbench, backtosay.library,
-  narrator.device, translator.library, Say, speak-handler; built by
-  `make check` too); the
+  narrator.device, translator.library, Say, speak-handler, the
+  BackToSay preferences; built by `make check` too); the
   bench drawer for the X5000: `make bench-os4`; the drawer of the native
   device asked by the 68k tests: `make try-os4`, then, with the drawer
   back in build/try-os4, `make try-os4-results`

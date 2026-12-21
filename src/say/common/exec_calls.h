@@ -35,6 +35,17 @@ static inline void bts_free_port(struct MsgPort *port)
 {
     FreeSysObject(ASOT_PORT, port);
 }
+
+static inline struct IORequest *bts_new_io(struct MsgPort *port, ULONG size)
+{
+    return AllocSysObjectTags(ASOT_IOREQUEST, ASOIOR_Size, size,
+                              ASOIOR_ReplyPort, port, TAG_DONE);
+}
+
+static inline void bts_free_io(struct IORequest *io)
+{
+    FreeSysObject(ASOT_IOREQUEST, io);
+}
 #else
 static inline APTR bts_alloc(ULONG size, int clear)
 {
@@ -49,6 +60,16 @@ static inline struct MsgPort *bts_new_port(void)
 static inline void bts_free_port(struct MsgPort *port)
 {
     DeleteMsgPort(port);
+}
+
+static inline struct IORequest *bts_new_io(struct MsgPort *port, ULONG size)
+{
+    return CreateIORequest(port, size);
+}
+
+static inline void bts_free_io(struct IORequest *io)
+{
+    DeleteIORequest(io);
 }
 #endif
 

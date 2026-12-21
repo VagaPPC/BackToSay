@@ -27,6 +27,31 @@
 typedef ULONG IPTR;
 #endif
 
+/* The calls MUI makes to a class and to a hook: in registers on the 68k,
+ * plain arguments on AmigaOS 4. A library base: AmigaOS 4 declares each
+ * one as a struct Library, and reaches its functions through interfaces,
+ * which gui_interfaces() takes from the bases opened (nothing to do on
+ * AmigaOS 3). */
+#ifdef __amigaos4__
+#define GUI_DISPATCHER(name) \
+    ULONG name(struct IClass *cl, Object *obj, Msg msg)
+#define GUI_HOOK(name, type) \
+    ULONG name(struct Hook *hook, Object *obj, type args)
+#define GUI_BASE(name) struct Library
+void gui_interfaces(void);
+void gui_drop_interfaces(void);
+#else
+#define GUI_DISPATCHER(name) \
+    ULONG name(register struct IClass *cl __asm("a0"), \
+               register Object *obj __asm("a2"), register Msg msg __asm("a1"))
+#define GUI_HOOK(name, type) \
+    ULONG name(register struct Hook *hook __asm("a0"), \
+               register Object *obj __asm("a2"), register type args __asm("a1"))
+#define GUI_BASE(name) struct name
+#define gui_interfaces() ((void)0)
+#define gui_drop_interfaces() ((void)0)
+#endif
+
 /* The catalog of the Locale preferences; English when there is none. */
 void gui_open_catalog(void);
 void gui_close_catalog(void);

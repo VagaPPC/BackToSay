@@ -12,5 +12,6 @@ AmigaOS 4.1 shell (native PPC).
   A device has no main interface for sfdc's 68k stubs: narrator.device
   writes its two 68k doors by hand and finds its manager in IDevice
   (ILibrary is NULL for a device).
-- clib4 only where the C library is allowed (Say, prefs); never inside the
-  device or the library.
+- clib4 only where the C library is allowed; never inside the device or
+  the library. Today only the preferences use it (Say needs none): they
+  need LIBS:clib4.library 2.5, which the installer puts there.

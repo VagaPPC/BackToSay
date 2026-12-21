@@ -105,7 +105,7 @@ int gui_installed(int language)
         return 0;
     snprintf(name, sizeof(name), BTS_PACKS "%s",
              bts_languages[language].code);
-    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    lock = Lock((CONST_STRPTR)name, SHARED_LOCK);
     if (lock != 0)
         UnLock(lock);
     return lock != 0;
@@ -189,7 +189,7 @@ LONG gui_pen(Object *obj, ULONG rgb)
 {
     struct ColorMap *cm = _screen(obj)->ViewPort.ColorMap;
 
-    if (GfxBase->LibNode.lib_Version < 39 || cm == NULL)
+    if (((struct Library *)GfxBase)->lib_Version < 39 || cm == NULL)
         return -1;
     return ObtainBestPenA(cm, (rgb >> 16 & 0xff) * 0x01010101UL,
                           (rgb >> 8 & 0xff) * 0x01010101UL,
@@ -243,9 +243,48 @@ static void ball_draw(Object *obj, const struct ball_data *d)
     }
 }
 
-static ULONG ball_dispatch(register struct IClass *cl __asm("a0"),
-                           register Object *obj __asm("a2"),
-                           register Msg msg __asm("a1"))
+#ifdef __amigaos4__
+struct IntuitionIFace *IIntuition;
+struct GraphicsIFace *IGraphics;
+struct LocaleIFace *ILocale;
+struct MUIMasterIFace *IMUIMaster;
+
+static void *main_interface(struct Library *base)
+{
+    return base != NULL ? GetInterface(base, (CONST_STRPTR)"main", 1, NULL)
+                        : NULL;
+}
+
+static void drop(void *interface)
+{
+    if (interface != NULL)
+        DropInterface((struct Interface *)interface);
+}
+
+/* Each program opens the bases it needs (those it does not stay NULL);
+ * utility.library is its own: clib4 opens it for the preferences. */
+void gui_interfaces(void)
+{
+    IIntuition = main_interface(IntuitionBase);
+    IGraphics = main_interface(GfxBase);
+    ILocale = main_interface(LocaleBase);
+    IMUIMaster = main_interface(MUIMasterBase);
+}
+
+void gui_drop_interfaces(void)
+{
+    drop(IMUIMaster);
+    drop(ILocale);
+    drop(IGraphics);
+    drop(IIntuition);
+    IIntuition = NULL;
+    IGraphics = NULL;
+    ILocale = NULL;
+    IMUIMaster = NULL;
+}
+#endif
+
+static GUI_DISPATCHER(ball_dispatch)
 {
     struct ball_data *d;
     ULONG result;
@@ -322,7 +361,7 @@ static void closes(Object *window)
 
 static Object *logo(void)
 {
-    BPTR lock = Lock((CONST_STRPTR)LOGO_FILE, ACCESS_READ);
+    BPTR lock = Lock((CONST_STRPTR)LOGO_FILE, SHARED_LOCK);
 
     if (lock == 0)
         return NULL;
@@ -449,7 +488,7 @@ static int file_exists(const char *name)
     BPTR lock;
 
     me->pr_WindowPtr = (APTR)-1;
-    lock = Lock((CONST_STRPTR)name, ACCESS_READ);
+    lock = Lock((CONST_STRPTR)name, SHARED_LOCK);
     me->pr_WindowPtr = window;
     if (lock == 0)
         return 0;

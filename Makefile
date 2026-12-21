@@ -373,7 +373,7 @@ $(B)/prefs/Catalogs/%/BackToSay.catalog: src/prefs/catalogs/%.ct $(PREFS_CD) too
 	$(Q)$(CATCOMP) catalog $(PREFS_CD) $< $@
 PREFS_CATALOGS := $(PREFS_LANGUAGES:%=$(B)/prefs/Catalogs/%/BackToSay.catalog)
 $(B)/os3/BackToSay: src/prefs/common/prefs.c src/gui/common/gui.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/effect_names.c src/core/debug_log.c $(wildcard src/core/*.h src/gui/common/*.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/os3/O2-soft
-	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/gui/common -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
+	$(Q)$(M68K_CC) -Os $(CPU_soft) -noixemul -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/gui/common -Isrc/say/common -Isrc/backtosay/common -I$(B)/prefs -s -o $@ $(filter %.c,$^) $(M68K_TC)/m68k-amigaos/libnix/lib/libm020/swapstack.o $(LIBS_soft) -L$(M68K_TC)/m68k-amigaos/lib -lmui -lamiga
 MODULES := $(B)/os3/narrator.device $(B)/os3/translator.library $(B)/os3/Say $(B)/os3/speak-handler $(B)/os3/BackToSay $(PREFS_CATALOGS) $(VARIANTS:%=$(B)/os3/%/backtosay.library)
 
 # gcc 6.5.0b stops with an internal error on this file at -O2 (peephole2 pass).
@@ -426,15 +426,22 @@ $(B)/os4/narrator.device: src/narrator/os4/device.c src/narrator/common/entries.
 $(B)/os4/translator.library: src/translator/os4/library.c src/translator/common/entries.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/translator_table.h $(GEN)/translator_proto.h $(GEN)/translator_os4_gates.c $(GEN)/os4/interfaces/backtosay.h Makefile | $(B)/os4
 	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -Isrc/translator/common -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
 # Say and speak-handler: the same sources as on OS3, no C library, with
-# the start of OS4 (src/say/os4, src/speak/os4). Say has no MUI window yet
-# (step 3 of Phase 4): its console window takes its place (SAY-015).
-OS4SAYSRC := src/say/os4/start.c src/say/common/say.c src/say/common/speech.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/effects.c src/core/effect_names.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c
-$(B)/os4/Say: $(OS4SAYSRC) $(wildcard src/say/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(GEN)/os4/interfaces/backtosay.h $(GEN)/os4/interfaces/translator.h Makefile | $(B)/os4
-	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -Isrc/core -Isrc/say/common -o $@ $(OS4SAYSRC) -lgcc
+# the start of OS4 (src/say/os4, src/speak/os4). MUI from its SDK, next to
+# the native one of OS4; -Wno-int-conversion as on OS3, for the pointers
+# in the tag lists of MUI.
+OS4MUI = -isystem $(OS4_SDKINC)/../../MUI/C/include
+OS4SAYSRC := src/say/os4/start.c src/say/common/say.c src/say/common/speech.c src/say/common/window.c src/gui/common/gui.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/prefs.c src/core/effects.c src/core/effect_names.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c
+$(B)/os4/Say: $(OS4SAYSRC) $(wildcard src/say/common/*.h src/gui/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(B)/prefs/prefs_strings.h $(GEN)/os4/interfaces/backtosay.h $(GEN)/os4/interfaces/translator.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) $(OS4DEVFLAGS) $(OS4MUI) -Isrc/core -Isrc/gui/common -Isrc/say/common -I$(B)/prefs -Wno-int-conversion -o $@ $(OS4SAYSRC) -lgcc
 OS4SPEAKSRC := src/speak/os4/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/effect_names.c src/core/charsets.c src/libc/common/string.c
 $(B)/os4/speak-handler: $(OS4SPEAKSRC) $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/*.h src/version.h) $(B)/bts_build.h $(GEN)/os4/interfaces/translator.h Makefile | $(B)/os4
 	$(Q)$(OS4_CC) $(OS4DEVFLAGS) -o $@ $(OS4SPEAKSRC) -lgcc
-OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library $(B)/os4/Say $(B)/os4/speak-handler
+# The BackToSay preferences: a program like any other, on clib4 as the
+# rule of OS4 allows (libnix on OS3), with the same sources. Not stripped.
+OS4PREFSSRC := src/prefs/common/prefs.c src/gui/common/gui.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/effect_names.c src/core/debug_log.c
+$(B)/os4/BackToSay: $(OS4PREFSSRC) $(wildcard src/core/*.h src/gui/common/*.h src/say/common/exec_calls.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h $(GEN)/os4/interfaces/backtosay.h Makefile | $(B)/os4
+	$(Q)$(OS4_CC) -mcrt=clib4 -O2 -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -D__USE_INLINE__ -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/gui/common -Isrc/say/common -Isrc/backtosay/common -I$(B)/prefs -I$(GEN)/os4 $(OS4MUI) -o $@ $(OS4PREFSSRC)
+OS4MODULES := $(B)/os4/backtosay.library $(B)/os4/narrator.device $(B)/os4/translator.library $(B)/os4/Say $(B)/os4/speak-handler $(B)/os4/BackToSay
 os4: need-os4 $(B)/os4/ttsbench $(OS4MODULES)
 	@ls -l $(B)/os4/ttsbench $(OS4MODULES) | awk '{print $$5, $$NF}'
 
@@ -711,7 +718,7 @@ oracle: need-68k
 # with the drawer back here, try-os4-results compares them as the vamos
 # tests do.
 TRY4 := $(B)/try-os4
-try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle $(O)/translator_oracle $(O)/narrator_timing $(B)/os3/Say $(B)/$(DATA_BE)/.ready
+try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle $(O)/translator_oracle $(O)/narrator_timing $(B)/os3/Say $(B)/$(DATA_BE)/.ready $(PREFS_CATALOGS) $(GUIDE_LANGUAGES:%=$(B)/guide/%.guide)
 	mkdir -p $(TRY4)/Devs $(TRY4)/Libs $(TRY4)/Data/BackToSay/espeak-ng-data
 	cp $(B)/os4/narrator.device $(TRY4)/Devs/
 	cp $(B)/os4/translator.library $(B)/os4/backtosay.library $(TRY4)/Libs/
@@ -723,6 +730,22 @@ try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle 
 	mkdir -p $(TRY4)/L
 	cp $(B)/os4/speak-handler $(TRY4)/L/
 	cp tests/texts/en-medium.txt tools/try/RunTryOS4 tools/try/MountList tools/try/say-input.txt $(TRY4)/
+	@# the windows: the preferences, their catalogs in PROGDIR:Catalogs, the
+	@# manuals for HELP: and the logo of the About, as make dist puts them
+	cp $(B)/os4/BackToSay $(TRY4)/
+	cp $(OS4_SDK)/clib4/clib4.library $(TRY4)/Libs/ # the preferences need it
+	cp src/gui/images/VagaPPC.iff $(TRY4)/Data/BackToSay/
+	for ct in $(PREFS_LANGUAGES); do \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
+	  mkdir -p "$(TRY4)/Catalogs/$$name" && \
+	  cp $(B)/prefs/Catalogs/$$ct/BackToSay.catalog "$(TRY4)/Catalogs/$$name/" || exit 1; \
+	done
+	for g in $(GUIDE_LANGUAGES); do \
+	  if [ $$g = english ]; then name=english; else \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$g.ct | iconv -f UTF-8 -t LATIN1); fi && \
+	  mkdir -p "$(TRY4)/Help/$$name" && \
+	  cp $(B)/guide/$$g.guide "$(TRY4)/Help/$$name/BackToSay.guide" || exit 1; \
+	done
 	@echo "On the X5000: CD to the drawer try-os4, then Execute RunTryOS4"
 try-os4-results:
 	@test -f $(TRY4)/results-os4.txt || { echo "no $(TRY4)/results-os4.txt: run RunTryOS4 on the X5000 first" >&2; exit 1; }

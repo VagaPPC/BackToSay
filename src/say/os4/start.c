@@ -17,7 +17,6 @@
 
 #include "../../version.h"
 #include "../common/say.h"
-#include "../common/window.h"
 
 struct ExecIFace *IExec;
 
@@ -44,12 +43,4 @@ int32 _start(STRPTR line, int32 length, struct ExecBase *sysbase)
         ReplyMsg(wb);
     }
     return rc;
-}
-
-/* The MUI window comes with step 3 of Phase 4 (docs/plan.md). Until then
- * there is none, and Say opens its console window instead (SAY-015). */
-int say_window(struct WBStartup *wb)
-{
-    (void)wb;
-    return 0;
 }

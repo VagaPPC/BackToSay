@@ -73,10 +73,13 @@ testo.
   manuale: l'uso di Say, i comandi e i fonemi.
 - **Preferenze** apre le preferenze di BackToSay.
 
-Un file di testo trascinato sulla finestra viene letto; Say può anche
-essere lo strumento predefinito delle icone di testo. La bocca si muove con
-la voce. In un emulatore come Amiberry può restare indietro rispetto alla
-voce: l'emulatore non sempre dà alla finestra il tempo che le serve.
+Un file di testo trascinato sulla finestra viene letto: mentre viene
+detto, il campo del testo mostra la frase pronunciata, e torna a mostrare
+quello che avevi scritto quando il file finisce o premi Ferma. Say può
+anche essere lo strumento predefinito delle icone di testo. La bocca si
+muove con la voce. In un emulatore come Amiberry può restare indietro
+rispetto alla voce: l'emulatore non sempre dà alla finestra il tempo che
+le serve.
 
 ## Say dalla Shell {#say-shell}
 

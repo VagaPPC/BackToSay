@@ -284,9 +284,21 @@ in ENV:BackToSay/ (ENVARC: copy).
       SPEAK: mounted as BTSPEAK:. Run on the X5000 2026-12-21: the
       return codes expected, Italian heard right; the 68k test programs
       now free their ports at exit, as the Shell of OS4 checks;
-   3. the preferences and the window of Say in MUI, the Guide menu;
+   3. the preferences and the window of Say in MUI, the Guide menu.
+      Built 2026-12-21: the same sources; gui.h gives the dispatchers and
+      hooks of both systems, the types of the bases and the interfaces
+      (gui_interfaces); MUI from its SDK. Say keeps no C library; the
+      preferences use clib4 (decided 2026-12-21, after hearing that it
+      needs LIBS:clib4.library 2.5, which a plain OS4.1 has not: the
+      installer of step 4 installs it). RunTryOS4 WINDOWS opens both by
+      hand. Run on the X5000 2026-12-21: both windows work in Italian
+      (voice, mouth, Test, Guide, About, a dropped file); the text field
+      now shows the sentence of a dropped file while it is spoken, on
+      every system;
    4. the installer: one archive for OS3 and OS4, the installer picks the
       files by the version of the system; the voice data, big-endian, once;
+      on OS4 clib4.library 2.5 for the preferences, unless a newer one is
+      there;
    5. the animated Boing in the About window (rule gui.md), which MorphOS
       then reuses.
    Tests: no emulator of OS4 on Linux. `make check` builds OS4 without

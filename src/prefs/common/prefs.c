@@ -47,6 +47,7 @@
 
 #include "backtosay.h"
 #include "debug_log.h"
+#include "exec_calls.h"
 #include "effects.h"
 #include "gui.h"
 #include "languages.h"
@@ -58,12 +59,25 @@ static const char version[] __attribute__((used)) =
     "$VER: BackToSay " BTS_VERSION_TEXT;
 
 
-/* MUI wants more than the 4 KB a Shell gives: libnix swaps to this */
-unsigned long __stack = 32768; /* MUI 5 warns below 32000 */
+/* MUI wants more than the 4 KB a Shell gives (MUI 5 warns below 32000):
+ * libnix swaps to __stack, the Shell of AmigaOS 4 reads the cookie */
+#ifdef __amigaos4__
+static const char stack_cookie[] __attribute__((used)) = "$STACK: 32768";
+#else
+unsigned long __stack = 32768;
+#endif
 
-struct IntuitionBase *IntuitionBase;
-struct LocaleBase *LocaleBase;
+GUI_BASE(IntuitionBase) *IntuitionBase;
+GUI_BASE(LocaleBase) *LocaleBase;
 struct Library *MUIMasterBase;
+#ifdef __amigaos4__
+/* libnix opens it by itself on AmigaOS 3 (and clib4 utility.library) */
+struct Library *GfxBase;
+#define SYSTEM ((struct ExecBase *)SysBase)
+#define DeleteFile Delete /* its name since V50 */
+#else
+#define SYSTEM SysBase
+#endif
 
 #define PREFS_DIR "ENV:BackToSay"
 #define SAVED_DIR "ENVARC:BackToSay"
@@ -96,7 +110,7 @@ static char sample[TEST_ROOM];
 
 static int write_file(const char *dir, const char *name, const char *text)
 {
-    BPTR lock = Lock((CONST_STRPTR)dir, ACCESS_READ);
+    BPTR lock = Lock((CONST_STRPTR)dir, SHARED_LOCK);
     BPTR fh;
     LONG length = (LONG)strlen(text);
     int done;
@@ -126,7 +140,7 @@ static void reload(void)
     struct Library *engine = NULL;
 
     Forbid();
-    if (FindName(&SysBase->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
+    if (FindName(&SYSTEM->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
         engine = OpenLibrary((CONST_STRPTR)BTS_LIBRARY, 45);
     Permit();
     if (engine != NULL) {
@@ -270,7 +284,7 @@ static void show_speed(void)
     int chosen;
 
     Forbid();
-    if (FindName(&SysBase->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
+    if (FindName(&SYSTEM->LibList, (CONST_STRPTR)BTS_LIBRARY) != NULL)
         engine = OpenLibrary((CONST_STRPTR)BTS_LIBRARY, 45);
     Permit();
     if (engine != NULL) {
@@ -668,7 +682,9 @@ static void run(void)
 
 static void no_mui(void)
 {
-    struct EasyStruct es = { sizeof(struct EasyStruct), 0, NULL, NULL, NULL };
+    struct EasyStruct es = { 0 }; /* AmigaOS 4 has more fields */
+
+    es.es_StructSize = sizeof(es);
 
     es.es_Title = (STRPTR)S(MSG_WINDOW_TITLE);
     es.es_TextFormat = (STRPTR)S(MSG_NO_MUI);
@@ -683,16 +699,18 @@ int main(void)
 {
     int result = RETURN_FAIL;
 
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary(
-        (CONST_STRPTR)"intuition.library", 37);
+    IntuitionBase = (void *)OpenLibrary((CONST_STRPTR)"intuition.library", 37);
     if (IntuitionBase == NULL)
         return result;
-    LocaleBase = (struct LocaleBase *)OpenLibrary(
-        (CONST_STRPTR)"locale.library", 38);
-    gui_open_catalog();
+    LocaleBase = (void *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
     MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, 19);
-    port = CreateMsgPort();
-    speech = port ? (struct bts_narrator_rb *)CreateIORequest(
+#ifdef __amigaos4__
+    GfxBase = OpenLibrary((CONST_STRPTR)"graphics.library", 37);
+#endif
+    gui_interfaces();
+    gui_open_catalog();
+    port = bts_new_port();
+    speech = port ? (struct bts_narrator_rb *)bts_new_io(
                         port, sizeof(struct bts_narrator_rb)) : NULL;
     if (MUIMasterBase == NULL) {
         no_mui();
@@ -716,13 +734,18 @@ int main(void)
     if (narrator_open)
         CloseDevice((struct IORequest *)speech);
     if (speech != NULL)
-        DeleteIORequest((struct IORequest *)speech);
+        bts_free_io((struct IORequest *)speech);
     if (port != NULL)
-        DeleteMsgPort(port);
-    if (MUIMasterBase != NULL)
-        CloseLibrary(MUIMasterBase);
+        bts_free_port(port);
     gui_end();
     gui_close_catalog();
+    gui_drop_interfaces();
+    if (MUIMasterBase != NULL)
+        CloseLibrary(MUIMasterBase);
+#ifdef __amigaos4__
+    if (GfxBase != NULL)
+        CloseLibrary(GfxBase);
+#endif
     if (LocaleBase != NULL)
         CloseLibrary((struct Library *)LocaleBase);
     CloseLibrary((struct Library *)IntuitionBase);

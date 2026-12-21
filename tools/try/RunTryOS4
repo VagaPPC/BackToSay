@@ -1,11 +1,16 @@
+.KEY WINDOWS/S
+.BRA {
+.KET }
 ; BackToSay: the native narrator.device, translator.library and
 ; backtosay.library on AmigaOS 4, asked by old 68k programs; the native
-; Say and speak-handler
+; Say and speak-handler; the MUI windows of Say and of the preferences
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ; Made by "make try-os4". Run from this drawer with Execute, after a
 ; restart, so that no other narrator.device or translator.library is in
 ; memory. Results go to files in this drawer: bring the drawer back to
 ; build/try-os4 and run "make try-os4-results" on Linux to compare them.
+; "Execute RunTryOS4 WINDOWS" tries only the windows (step 8). The
+; brackets of the arguments are { and }: < and > stay for redirection.
 FailAt 21
 If NOT EXISTS DEVS:ahi.device
   Echo "AHI is not installed: there is no DEVS:ahi.device. Nothing done."
@@ -44,32 +49,42 @@ Assign TRY: ""
 Assign DEVS: TRY:Devs ADD
 Assign LIBS: TRY:Libs ADD
 Assign LIBS: TRY:Data ADD
+; The manual for the menu Guide: HELP: may not be assigned (then the
+; installer uses LOCALE:Help)
+If EXISTS HELP:
+  Assign HELP: TRY:Help ADD
+Else
+  Assign HELP: TRY:Help
+EndIf
+If "{WINDOWS}" EQ "WINDOWS"
+  Skip windows
+EndIf
 Version >results-os4.txt TRY:Libs/backtosay.library FULL
 Version >>results-os4.txt TRY:Libs/translator.library FULL
 Version >>results-os4.txt TRY:Devs/narrator.device FULL
-Echo "1/7 Speed of the voices, native (ttsbench)"
+Echo "1/8 Speed of the voices, native (ttsbench)"
 Echo >speed-os4.txt "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
 ttsbench-os4 >>speed-os4.txt -d Data/BackToSay/espeak-ng-data -l os4 -v gmw/en+bts-male -f en-medium.txt -n 1
 ttsbench-os4 >>speed-os4.txt -d Data/BackToSay/espeak-ng-data -l os4 -v gmw/en+bts-female -f en-medium.txt -n 1
 Type speed-os4.txt
-Echo "2/7 The questions of narrator 37.7, from a 68k program (it speaks)"
+Echo "2/8 The questions of narrator 37.7, from a 68k program (it speaks)"
 narrator_oracle >answers-os4.txt -d narrator.device
 Echo >>results-os4.txt "narrator_oracle: return code $RC"
-Echo "3/7 The questions of translator 37.1, from a 68k program"
+Echo "3/8 The questions of translator 37.1, from a 68k program"
 translator_oracle >translator-os4.txt
 Echo >>results-os4.txt "translator_oracle: return code $RC"
-Echo "4/7 Timing of narrator.device: it speaks for about two minutes"
+Echo "4/8 Timing of narrator.device: it speaks for about two minutes"
 narrator_timing >timing-os4.txt narrator.device 45.0
 Echo >>results-os4.txt "narrator_timing: return code $RC"
 Type timing-os4.txt
-Echo "5/7 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
+Echo "5/8 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
 Say Hello. This is our Say, a 68k program, with the native voice.
 Say -f -s180 And this is a woman, a little faster.
 Say -x en-medium.txt
 Echo >>results-os4.txt "Say: return code $RC"
 ; Steps 6 and 7: each line of native-os4.txt is compared with
 ; tests/compat/expected/native-os4.txt by make try-os4-results.
-Echo "6/7 Our Say for AmigaOS 4, native: man, woman, Italian, Polish,"
+Echo "6/8 Our Say for AmigaOS 4, native: man, woman, Italian, Polish,"
 Echo "    a language it does not know (a message), robot, a file, input"
 Say-os4 Hello. This is our Say for AmigaOS 4.
 Echo >native-os4.txt "Say: plain: return code $RC"
@@ -89,7 +104,7 @@ Say-os4 -x en-medium.txt
 Echo >>native-os4.txt "Say: file: return code $RC"
 Say-os4 <say-input.txt
 Echo >>native-os4.txt "Say: input: return code $RC"
-Echo "7/7 SPEAK: for AmigaOS 4, native, mounted as BTSPEAK:"
+Echo "7/8 SPEAK: for AmigaOS 4, native, mounted as BTSPEAK:"
 Mount BTSPEAK: FROM TRY:MountList
 Echo >>native-os4.txt "SPEAK: mount: return code $RC"
 Echo >BTSPEAK: "Hello from SPEAK, on AmigaOS 4."
@@ -109,7 +124,23 @@ Version >>results-os4.txt TRY:Say-os4 FULL
 Version >>results-os4.txt TRY:L/speak-handler FULL
 Type native-os4.txt
 Type results-os4.txt
+Lab windows
+Echo "8/8 The windows, by hand. Say opens its window (MUI): write a text,"
+Echo "    press Speak, open the menu Guide (the manual in MultiView) and"
+Echo "    About (the logo, the bouncing ball); drop a text icon on the"
+Echo "    window. Close the window to go on."
+Say-os4
+Echo >windows-os4.txt "Say window: return code $RC"
+Echo "    Now the preferences: choose a voice and press Test, look at the"
+Echo "    menu Guide and About, then close them with Cancel."
+; clib4.library 2.5: one of the system is found before that of TRY:Libs
+Version >>windows-os4.txt clib4.library
+BackToSay
+Echo >>windows-os4.txt "BackToSay preferences: return code $RC"
+Version >>windows-os4.txt TRY:BackToSay FULL
+Type windows-os4.txt
 Assign >NIL: DEVS: TRY:Devs REMOVE
 Assign >NIL: LIBS: TRY:Libs REMOVE
 Assign >NIL: LIBS: TRY:Data REMOVE
+Assign >NIL: HELP: TRY:Help REMOVE
 Echo "Finished. Bring this drawer back for make try-os4-results."

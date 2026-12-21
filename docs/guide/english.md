@@ -69,8 +69,10 @@ with no text.
   manual: the use of Say, the commands and the phonemes.
 - **Preferences** opens the BackToSay preferences.
 
-A text file dropped on the window is read; Say can also be the default
-tool of text icons. The mouth moves with the speech. In an emulator such
+A text file dropped on the window is read: while it is spoken, the text
+field shows the sentence being said, and gives back what you wrote when
+the file ends or you press Stop. Say can also be the default tool of text
+icons. The mouth moves with the speech. In an emulator such
 as Amiberry it may move behind the voice: the emulator cannot always give
 the window the time it needs.
 

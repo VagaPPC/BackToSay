@@ -50,14 +50,18 @@
 #include "../../core/prefs.h"
 #include "gui.h"
 #include "prefs_strings.h"
+#include "exec_calls.h"
 #include "speech.h"
 #include "window.h"
 
-struct IntuitionBase *IntuitionBase;
-struct GfxBase *GfxBase;
-struct LocaleBase *LocaleBase;
-struct UtilityBase *UtilityBase;
+GUI_BASE(IntuitionBase) *IntuitionBase;
+GUI_BASE(GfxBase) *GfxBase;
+GUI_BASE(LocaleBase) *LocaleBase;
+GUI_BASE(UtilityBase) *UtilityBase;
 struct Library *MUIMasterBase;
+#ifdef __amigaos4__
+struct UtilityIFace *IUtility; /* not in gui.c: clib4 has its own */
+#endif
 extern struct Library *TranslatorBase; /* say.c */
 
 #define STACK 32768
@@ -96,6 +100,10 @@ static struct narrator_rb *ph_io;   /* unit 0: the phonemes as written */
 static int ph_busy, ph_opened;
 static int ph_mine; /* the phonemes field was typed in after the text */
 static char shown_text[TEXT + 1]; /* the text field when Say wrote shown */
+/* While a file is read, the text field shows the piece spoken; what was
+ * there before comes back when the reading ends or stops. */
+static char own_text[TEXT + 1];
+static int showing_file;
 static char ph_text[SHOWN + 1];
 static char pieces[2][PIECE + 1];
 static char shown[SHOWN + 1];
@@ -185,9 +193,7 @@ static void mouth_draw(Object *obj, const struct mouth_data *d)
         RectFill(rp, cx - a + 2, cy, cx + a - 2, cy);
 }
 
-static ULONG mouth_dispatch(register struct IClass *cl __asm("a0"),
-                            register Object *obj __asm("a2"),
-                            register Msg msg __asm("a1"))
+static GUI_DISPATCHER(mouth_dispatch)
 {
     struct mouth_data *d;
     ULONG result;
@@ -501,17 +507,56 @@ static void send_read(void)
     reading = 1;
 }
 
+/* The piece of a file in the text field, on one line. No notification:
+ * Say writes it, not the user. */
+static void show_piece(const char *piece, long n)
+{
+    static char line[TEXT + 1];
+    long i, k = 0;
+
+    if (!showing_file) {
+        const char *t = (const char *)get_value(text, MUIA_String_Contents);
+
+        snprintf(own_text, sizeof(own_text), "%s", t != NULL ? t : "");
+        showing_file = 1;
+    }
+    for (i = 0; i < n && k < TEXT; i++) {
+        const char c = is_space(piece[i]) ? ' ' : piece[i];
+
+        if (c != ' ' || (k > 0 && line[k - 1] != ' '))
+            line[k++] = c;
+    }
+    line[k] = 0;
+    SetAttrs(text, MUIA_NoNotify, TRUE, MUIA_String_Contents, (IPTR)line,
+             TAG_DONE);
+}
+
+static void own_text_back(void)
+{
+    if (!showing_file)
+        return;
+    showing_file = 0;
+    SetAttrs(text, MUIA_NoNotify, TRUE, MUIA_String_Contents,
+             (IPTR)own_text, TAG_DONE);
+    snprintf(shown_text, sizeof(shown_text), "%s", own_text);
+}
+
 /* Keeps two writes in the device, so that the pieces follow each other
  * with no gap. */
 static void feed(void)
 {
     while (!busy[next]) {
+        const int typed = queued != NULL;
         const long n = next_piece(next);
 
         if (n <= 0)
             break;
         pieces[next][n] = 0;
         fill(io[next], pieces[next], n);
+        if (typed)
+            own_text_back();
+        else
+            show_piece(pieces[next], n); /* before: shown_text takes it */
         show_phonemes(pieces[next], n);
         SendIO((struct IORequest *)io[next]);
         busy[next] = 1;
@@ -593,8 +638,8 @@ static void speak_phonemes(const char *s)
 static void add_file(const char *name)
 {
     if (waiting < FILES) {
-        strncpy(names[waiting], name, sizeof(names[0]) - 1);
-        names[waiting++][sizeof(names[0]) - 1] = 0;
+        snprintf(names[waiting], sizeof(names[0]), "%s", name);
+        waiting++;
     }
     if (!speaking() && file == 0)
         feed();
@@ -625,6 +670,7 @@ static void replies(void)
             ph_busy = 0;
         feed();
         if (!speaking()) {
+            own_text_back();
             set(status, MUIA_Text_Contents, (IPTR)S(MSG_READY));
             shape(10, 0);
         }
@@ -751,9 +797,7 @@ static void add_wb_file(BPTR lock, const char *name)
 }
 
 /* An icon dropped on the window (AppWindow): the text files are read. */
-static ULONG dropped(register struct Hook *hook __asm("a0"),
-                     register Object *obj __asm("a2"),
-                     register IPTR *args __asm("a1"))
+static GUI_HOOK(dropped, IPTR *)
 {
     const struct AppMessage *m = (const struct AppMessage *)args[0];
     LONG i;
@@ -800,7 +844,7 @@ static void open_help(void)
         for (i = 0; i < sizeof(parts) / sizeof(parts[0]); i++)
             n += strlen(S(parts[i])) + 2;
         if (help_text == NULL)
-            help_text = AllocVec(n + 1, MEMF_ANY);
+            help_text = bts_alloc(n + 1, 0);
         if (help_text == NULL)
             return;
         help_text[0] = 0;
@@ -1045,17 +1089,20 @@ static void run(void)
         case ID_QUIT:
             return;
         case ID_SPEAK: {
-            const char *t = (const char *)get_value(text,
-                                                    MUIA_String_Contents);
-            const char *ph = (const char *)get_value(phonemes,
-                                                     MUIA_String_Contents);
-            const int have_ph = ph != NULL && ph[0] != 0;
+            const char *t, *ph;
+            int have_ph, ph_edited, text_edited, no_text;
+
+            /* what the user wrote, not the piece of a file; before the
+             * field is read: stop() would change it under t */
+            own_text_back();
+            t = (const char *)get_value(text, MUIA_String_Contents);
+            ph = (const char *)get_value(phonemes, MUIA_String_Contents);
+            have_ph = ph != NULL && ph[0] != 0;
             /* by the contents, not by notifications, which MUI 5 does not
              * send while one types: what differs from what Say wrote */
-            const int ph_edited = have_ph && strcmp(ph, shown) != 0;
-            const int text_edited = t != NULL &&
-                                    strcmp(t, shown_text) != 0;
-            const int no_text = t == NULL || t[0] == 0;
+            ph_edited = have_ph && strcmp(ph, shown) != 0;
+            text_edited = t != NULL && strcmp(t, shown_text) != 0;
+            no_text = t == NULL || t[0] == 0;
 
             /* SAY-015: the text itself as phonemes, to try them; the
              * phonemes written by hand, or with no text, before the text;
@@ -1084,11 +1131,13 @@ static void run(void)
             ph_mine = 0;
             break;
         case ID_PHONEMES:
+            own_text_back();
             speak_phonemes(
                 (const char *)get_value(phonemes, MUIA_String_Contents));
             break;
         case ID_STOP:
             stop();
+            own_text_back();
             set(status, MUIA_Text_Contents, (IPTR)S(MSG_READY));
             break;
         case ID_HELP:
@@ -1138,13 +1187,13 @@ static int open_speech(void)
 {
     int i;
 
-    port = CreateMsgPort();
+    port = bts_new_port();
     if (port == NULL)
         return 0;
     for (i = 0; i < 2; i++)
-        io[i] = (struct bts_narrator_rb *)CreateIORequest(
+        io[i] = (struct bts_narrator_rb *)bts_new_io(
             port, sizeof(struct bts_narrator_rb));
-    read_io = (struct mouth_rb *)CreateIORequest(port,
+    read_io = (struct mouth_rb *)bts_new_io(port,
                                                  sizeof(struct mouth_rb));
     if (io[0] == NULL || io[1] == NULL || read_io == NULL)
         return 0;
@@ -1162,7 +1211,7 @@ static int open_speech(void)
     CopyMem(io[0], io[1], sizeof(*io[0]));
     /* unit 0 for the phonemes of the field; without it they are only
      * shown */
-    ph_io = (struct narrator_rb *)CreateIORequest(port,
+    ph_io = (struct narrator_rb *)bts_new_io(port,
                                                   sizeof(struct narrator_rb));
     if (ph_io != NULL &&
         OpenDevice((CONST_STRPTR)"narrator.device", 0,
@@ -1189,15 +1238,15 @@ static void close_speech(void)
         CloseDevice((struct IORequest *)ph_io);
     ph_opened = 0;
     if (ph_io != NULL)
-        DeleteIORequest((struct IORequest *)ph_io);
+        bts_free_io((struct IORequest *)ph_io);
     ph_io = NULL;
     for (i = 0; i < 2; i++)
         if (io[i] != NULL)
-            DeleteIORequest((struct IORequest *)io[i]);
+            bts_free_io((struct IORequest *)io[i]);
     if (read_io != NULL)
-        DeleteIORequest((struct IORequest *)read_io);
+        bts_free_io((struct IORequest *)read_io);
     if (port != NULL)
-        DeleteMsgPort(port);
+        bts_free_port(port);
     io[0] = io[1] = NULL;
     read_io = NULL;
     port = NULL;
@@ -1221,15 +1270,17 @@ static void gui_process(void)
     }
     busy[0] = busy[1] = reading = next = opened = 0;
     ph_busy = ph_opened = ph_mine = 0;
-    shown[0] = shown_text[0] = 0;
+    shown[0] = shown_text[0] = own_text[0] = 0;
+    showing_file = 0;
     ph_io = NULL;
     file = 0;
     waiting = 0;
     queued = NULL;
     read_prefs();
     if (!open_speech()) {
-        struct EasyStruct es = { sizeof(struct EasyStruct), 0, NULL, NULL,
-                                 NULL };
+        struct EasyStruct es = { 0 }; /* AmigaOS 4 has more fields */
+
+        es.es_StructSize = sizeof(es);
 
         es.es_Title = (STRPTR)"Say";
         es.es_TextFormat = (STRPTR)S(MSG_NO_SPEECH);
@@ -1274,15 +1325,18 @@ static void gui_process(void)
  * task: the process that uses MUI must be the one that opened it. */
 static int libraries_open(void)
 {
-    IntuitionBase = (struct IntuitionBase *)OpenLibrary(
-        (CONST_STRPTR)"intuition.library", 37);
-    GfxBase = (struct GfxBase *)OpenLibrary((CONST_STRPTR)"graphics.library",
-                                            37);
-    LocaleBase = (struct LocaleBase *)OpenLibrary(
-        (CONST_STRPTR)"locale.library", 38);
-    UtilityBase = (struct UtilityBase *)OpenLibrary(
-        (CONST_STRPTR)"utility.library", 37);
+    IntuitionBase = (void *)OpenLibrary((CONST_STRPTR)"intuition.library", 37);
+    GfxBase = (void *)OpenLibrary((CONST_STRPTR)"graphics.library", 37);
+    LocaleBase = (void *)OpenLibrary((CONST_STRPTR)"locale.library", 38);
+    UtilityBase = (void *)OpenLibrary((CONST_STRPTR)"utility.library", 37);
     MUIMasterBase = OpenLibrary((CONST_STRPTR)MUIMASTER_NAME, 19);
+    gui_interfaces();
+#ifdef __amigaos4__
+    IUtility = UtilityBase != NULL
+                   ? (struct UtilityIFace *)GetInterface(
+                         UtilityBase, (CONST_STRPTR)"main", 1, NULL)
+                   : NULL;
+#endif
     gui_open_catalog();
     return IntuitionBase != NULL && GfxBase != NULL && UtilityBase != NULL &&
            MUIMasterBase != NULL;
@@ -1291,6 +1345,12 @@ static int libraries_open(void)
 static void libraries_close(void)
 {
     gui_close_catalog();
+    gui_drop_interfaces();
+#ifdef __amigaos4__
+    if (IUtility != NULL)
+        DropInterface((struct Interface *)IUtility);
+    IUtility = NULL;
+#endif
     if (MUIMasterBase != NULL)
         CloseLibrary(MUIMasterBase);
     if (LocaleBase != NULL)
@@ -1338,8 +1398,9 @@ int say_window(struct WBStartup *wb)
     }
     if (wb != NULL && IntuitionBase != NULL) {
         /* gui.md: from Workbench without MUI, what to install */
-        struct EasyStruct es = { sizeof(struct EasyStruct), 0, NULL, NULL,
-                                 NULL };
+        struct EasyStruct es = { 0 }; /* AmigaOS 4 has more fields */
+
+        es.es_StructSize = sizeof(es);
 
         es.es_Title = (STRPTR)"Say";
         es.es_TextFormat = (STRPTR)S(MSG_SAY_NO_MUI);
