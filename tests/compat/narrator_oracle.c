@@ -605,8 +605,7 @@ static void queue(void)
     dev_wait((struct IORequest *)&a);
     printf("queue: first after start: error %d actual %ld\n",
            a.message.io_Error, (long)a.message.io_Actual);
-    if (!done(&b))
-        dev_wait((struct IORequest *)&b);
+    dev_wait((struct IORequest *)&b); /* answered or not: off the port */
 
     c = *request();
     c.message.io_Command = CMD_STOP;
@@ -622,6 +621,8 @@ static void queue(void)
     pause_ticks(10);
     printf("queue: after flush, done %d %d errors %d %d\n", done(&a), done(&b),
            a.message.io_Error, b.message.io_Error);
+    dev_wait((struct IORequest *)&a); /* off the port before they are */
+    dev_wait((struct IORequest *)&b); /* used again */
     c = *request();
     c.message.io_Command = CMD_RESET;
     ask("queue: reset", &c);

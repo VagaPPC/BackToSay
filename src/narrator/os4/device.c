@@ -126,13 +126,14 @@ static LONG dev_abort(struct DeviceManagerInterface *self,
     return lib_AbortIO(self->Data.LibBase, io);
 }
 
-/* The 68k vectors: the library base in A6, the request in A1. */
+/* The 68k vectors: the library base in A6, the request in A1. A device
+ * keeps its manager interface in IDevice; ILibrary is NULL. */
 static struct DeviceManagerInterface *manager_of(ULONG *regs)
 {
     struct Library *const lib = (struct Library *)regs[REG68K_A6 / 4];
 
-    return (struct DeviceManagerInterface *)((struct ExtendedLibrary *)(
-        (UBYTE *)lib + lib->lib_PosSize))->ILibrary;
+    return ((struct ExtendedLibrary *)((UBYTE *)lib + lib->lib_PosSize))
+        ->IDevice;
 }
 
 static ULONG m68k_open_ppc(ULONG *regs)

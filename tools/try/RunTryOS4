@@ -10,6 +10,30 @@ If NOT EXISTS DEVS:ahi.device
   Echo "AHI is not installed: there is no DEVS:ahi.device. Nothing done."
   Quit 20
 EndIf
+; The drawers this script adds stay in DEVS: and LIBS: until a restart:
+; take away those of an earlier run, so that only other copies are found.
+Assign >NIL: DEVS: Devs REMOVE
+Assign >NIL: LIBS: Libs REMOVE
+Assign >NIL: LIBS: Data REMOVE
+; Copies already installed in LIBS: or DEVS: would be found before those
+; of this drawer, which are only added at the end: stop if there are any.
+Set found 0
+If EXISTS LIBS:backtosay.library
+  Echo "Already installed: LIBS:backtosay.library"
+  Set found 1
+EndIf
+If EXISTS LIBS:translator.library
+  Echo "Already installed: LIBS:translator.library"
+  Set found 1
+EndIf
+If EXISTS DEVS:narrator.device
+  Echo "Already installed: DEVS:narrator.device"
+  Set found 1
+EndIf
+If $found EQ 1
+  Echo "Rename or move them, restart, and run RunTryOS4 again. Nothing done."
+  Quit 20
+EndIf
 ; The test programs open the device and the library by name, through
 ; exec: given a file, they load it by themselves, as in vamos, which here
 ; would patch exec and fail on a native file.
@@ -41,4 +65,7 @@ Say -f -s180 And this is a woman, a little faster.
 Say -x en-medium.txt
 Echo >>results-os4.txt "Say: return code $RC"
 Type results-os4.txt
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:Libs REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
 Echo "Finished. Bring this drawer back for make try-os4-results."

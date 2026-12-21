@@ -256,8 +256,8 @@ in ENV:BackToSay/ (ENVARC: copy).
       the interfaces of exec and dos), espeak-ng and ttsbench native PPC,
       speed and memory on the X5000. Built 2026-12-20: files.c and the
       pool now in src/libc/common for every Amiga system, only opening and
-      start per system; -fsigned-char; `make bench-os4`. Still to do: the
-      run on the X5000;
+      start per system; -fsigned-char; `make bench-os4`. Run on the X5000
+      2026-12-20: real-time factor 3-8 per thousand, 0.8-0.9 MB of RAM;
    1. backtosay.library, narrator.device and translator.library native,
       with the 68k entry points of the amiga-abi skill, so that the old 68k
       programs speak on OS4; AHI 6. Built 2026-12-20: the functions of the
@@ -269,8 +269,12 @@ in ENV:BackToSay/ (ENVARC: copy).
       opening of translator.library is a library of its own made with
       CreateLibrary (TRN-016); narrator.device writes its two 68k doors by
       hand, as sfdc's look for a main interface that a device has not.
-      `make try-os4` and `make try-os4-results`. Still to do: the run on
-      the X5000;
+      `make try-os4` and `make try-os4-results`. Run on the X5000
+      2026-12-21: the 68k oracle programs get from the native device and
+      library the answers of narrator 37.7 and translator 37.1. The device
+      finds its manager in IDevice (ILibrary is NULL for a device); the
+      68k test programs ask for the device by name and take their own
+      request off the port, as WaitIO does;
    2. Say and SPEAK: native;
    3. the preferences and the window of Say in MUI, the Guide menu;
    4. the installer: one archive for OS3 and OS4, the installer picks the

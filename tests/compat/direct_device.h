@@ -340,20 +340,12 @@ static void dev_send(struct IORequest *io)
     call_io(-30, io);
 }
 
+/* Waits for this request and takes it from the port, as WaitIO() does: not
+ * the first message of the port, which may be another request answered
+ * before it (CMD_FLUSH answers the queued writes first). Taking the first
+ * one left this request linked in the port, and sending it again broke the
+ * list: exec of AmigaOS 4 stopped on it. */
 static inline LONG dev_wait(struct IORequest *io)
-{
-    if (ours)
-        until_answer(io);
-    while (io->io_Message.mn_Node.ln_Type != NT_REPLYMSG)
-        Wait(1UL << io->io_Message.mn_ReplyPort->mp_SigBit);
-    Forbid();
-    GetMsg(io->io_Message.mn_ReplyPort);
-    Permit();
-    return io->io_Error;
-}
-
-/* The same when several requests are out: not the first of the port, this. */
-static inline LONG dev_take(struct IORequest *io)
 {
     if (ours)
         until_answer(io);
@@ -366,6 +358,12 @@ static inline LONG dev_take(struct IORequest *io)
     Remove(&io->io_Message.mn_Node);
     Permit();
     return io->io_Error;
+}
+
+/* The same, by the name of the places where several requests are out. */
+static inline LONG dev_take(struct IORequest *io)
+{
+    return dev_wait(io);
 }
 
 static BOOL load(const char *file)
