@@ -327,7 +327,9 @@ in ENV:BackToSay/ (ENVARC: copy).
       and RunBenchMOS to build/bench.
    1) All modules together: backtosay.library, narrator.device and
       translator.library with 68k trap gates from sfdc, Say, SPEAK:, the
-      MUI windows, the boing in ARGB through cybergraphics.
+      MUI windows, the boing in ARGB through cybergraphics. `make try-mos`
+      makes the drawer for the Mac mini, with the 68k tests of try-os4
+      (tools/try/RunTryMOS).
    2) One installer and one archive for OS3, OS4 and MorphOS.
 6. Full installer, release 1.0.
 

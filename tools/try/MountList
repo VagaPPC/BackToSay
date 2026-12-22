@@ -1,5 +1,6 @@
-/* BackToSay: the native speak-handler of the drawer try-os4, mounted by
- * RunTryOS4 with "Mount BTSPEAK: FROM TRY:MountList", so that a SPEAK: of
+/* BackToSay: the native speak-handler of the drawer try-os4 or try-mos,
+ * mounted by RunTryOS4 or RunTryMOS with "Mount BTSPEAK: FROM
+ * TRY:MountList", so that a SPEAK: of
  * the system stays as it is. A MountList: the name first, "#" at the end.
  * Each Open starts its own handler, as with SPEAK:. */
 BTSPEAK:

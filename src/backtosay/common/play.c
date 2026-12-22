@@ -41,7 +41,11 @@ static struct {
     struct chunk *chunk; /* NULL: free */
 } slot[2];
 
+#ifdef __MORPHOS__
+struct Library *TimerBase; /* as its header declares it */
+#else
 struct Device *TimerBase;
+#endif
 #ifdef __amigaos4__
 struct TimerIFace *ITimer;
 #endif
@@ -76,7 +80,7 @@ int play_start(void)
                    (struct IORequest *)&timer, 0) != 0)
         return 0;
     timer_open = 1;
-    TimerBase = timer.tr_node.io_Device;
+    TimerBase = (void *)timer.tr_node.io_Device;
 #ifdef __amigaos4__
     ITimer = (struct TimerIFace *)GetInterface((struct Library *)TimerBase,
                                                (CONST_STRPTR)"main", 1, NULL);

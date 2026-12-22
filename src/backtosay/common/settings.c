@@ -29,6 +29,8 @@ int system_language = -1;
 #ifdef __amigaos4__
 struct Library *LocaleBase;
 struct LocaleIFace *ILocale;
+#elif defined(__MORPHOS__)
+struct Library *LocaleBase; /* as its header declares it */
 #else
 struct LocaleBase *LocaleBase;
 #endif

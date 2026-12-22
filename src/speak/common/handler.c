@@ -223,6 +223,8 @@ void speak_handler(struct Process *me, struct DosPacket *startup)
             fh->fh_Arg1 = (LONG)s;
 #ifdef __amigaos4__
             fh->fh_Interactive = DOSTRUE;
+#elif defined(__MORPHOS__)
+            fh->fh_Port = DOSTRUE; /* interactive; a LONG here */
 #else
             fh->fh_Port = (struct MsgPort *)DOSTRUE; /* interactive */
 #endif

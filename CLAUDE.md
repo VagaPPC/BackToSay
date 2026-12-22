@@ -19,8 +19,12 @@ see COPYING.MUI).
   bench drawer for the X5000: `make bench-os4`; the drawer of the native
   device asked by the 68k tests: `make try-os4`, then, with the drawer
   back in build/try-os4, `make try-os4-results`
-- MorphOS, native PPC: `make mos` (today ttsbench; built by `make check`
-  too); the bench drawer for the Mac mini: `make bench-mos`
+- MorphOS, native PPC: `make mos` (ttsbench, backtosay.library,
+  narrator.device, translator.library, Say, speak-handler, the BackToSay
+  preferences; built by `make check` too); the bench drawer for the Mac
+  mini: `make bench-mos`; the drawer of the native modules with the 68k
+  tests: `make try-mos`, then, with the drawer back in build/try-mos,
+  `make try-mos-results`
 - Library and device functions: `src/<component>/common/<name>.sfd`, made
   into tables, gates and OS4 interfaces by sfdc at build time
 - espeak-ng on Linux with sanitizers: `make test-host` (one file: `make test-host T=tests/host/<name>.c`)

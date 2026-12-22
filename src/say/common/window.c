@@ -810,8 +810,8 @@ static GUI_HOOK(dropped, IPTR *)
     return 0;
 }
 
-static struct Hook drop_hook = { { NULL, NULL }, (ULONG (*)())dropped, NULL,
-                                 NULL };
+static struct Hook drop_hook = { { NULL, NULL },
+                                 (ULONG (*)())GUI_ENTRY(dropped), NULL, NULL };
 
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
@@ -926,7 +926,7 @@ static Object *make_app(void)
             at = (int)i;
     mouth_class = MUI_CreateCustomClass(NULL, (ClassID)MUIC_Area, NULL,
                                         sizeof(struct mouth_data),
-                                        (APTR)mouth_dispatch);
+                                        (APTR)GUI_ENTRY(mouth_dispatch));
     mouth = mouth_class != NULL
                 ? NewObject(mouth_class->mcc_Class, NULL, MUIA_ShortHelp,
                             (IPTR)S(MSG_MOUTH), TAG_DONE)
@@ -1376,6 +1376,10 @@ int say_window(struct WBStartup *wb)
     if (libraries_open()) {
         struct TagItem tags[] = {
             { NP_Entry, (ULONG)gui_process },
+#ifdef __MORPHOS__
+            { NP_CodeType, CODETYPE_PPC }, /* native code */
+            { NP_PPCStackSize, STACK },
+#endif
             { NP_StackSize, STACK },
             { NP_Name, (ULONG)"Say" },
             /* above the worker when it is ahead (0), below it when it is

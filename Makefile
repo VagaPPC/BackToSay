@@ -107,7 +107,7 @@ endef
 
 .PHONY: help check guides test-host test-host-crash test-host-texts test-host-unit \
         test-vamos test-vamos-unit test-vamos-device check-data oracle timing effects os3 os3-all bench bench-os4 bench-mos dist dist-src data-host data-os3 clean source need-68k \
-        need-vamos need-os4 need-mos os4 mos try-os4 try-os4-results platform-os3 platform-os4 platform-mos FORCE
+        need-vamos need-os4 need-mos os4 mos try-os4 try-os4-results try-mos try-mos-results platform-os3 platform-os4 platform-mos FORCE
 help:
 	@sed -n 's/^#   make/make/p' Makefile
 
@@ -265,6 +265,8 @@ $(GEN)/$1_os3_gates.c: $2 | $(GEN)
 	$(Q)$(SFDC) --quiet --mode=gatestubs --libarg=first --gateprefix=gate_ --libprefix=lib_ -o $$@ $$<
 $(GEN)/$1_os4_gates.c: $2 $(GEN)/os4/proto/$1.h $(GEN)/os4/clib/$1_protos.h $(GEN)/os4/interfaces/$1.h | $(GEN)
 	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=gatestubs --libarg=first --gateprefix=gate_ --libprefix=lib_ -o $$@ $$<
+$(GEN)/$1_mos_gates.c: $2 | $(GEN)
+	$(Q)$(SFDC) --quiet --target=ppc-morphos --mode=gatestubs --libarg=first --gateprefix=gate_ --libprefix=lib_ -o $$@ $$<
 $(GEN)/os4/proto/$1.h: $2
 	@mkdir -p $$(@D)
 	$(Q)$(SFDC) --quiet --target=ppc-amigaos --mode=proto -o $$@ $$<
@@ -451,10 +453,12 @@ os4: need-os4 $(B)/os4/ttsbench $(OS4MODULES)
 # Native PowerPC on MorphOS, with an FPU as on OS4: one build, -O2, our small
 # C library calling exec and dos as on OS3 (src/libc/mos). The loader starts
 # at __start, the first function of the first object: -fno-toplevel-reorder
-# keeps it there. -fsigned-char as on OS4.
+# keeps it there. -fsigned-char as on OS4. -G 0 and -fno-common: every
+# variable in .data or .bss, which backtosay.library copies and clears at
+# each start of its worker (src/backtosay/mos/library.c).
 MOSGCCINC := $(if $(wildcard $(MOS_CC)),$(shell $(MOS_CC) -print-file-name=include))
 MOSLIBC    = -nostdinc -isystem src/libc/include -isystem $(MOSGCCINC) -isystem $(MOS_TC)/os-include
-MOSFLAGS  := -O2 -fsigned-char -noixemul
+MOSFLAGS  := -O2 -fsigned-char -noixemul -G 0 -fno-common
 LIBCM     := memory
 $(eval $(call rules,$(B)/mos,$(MOS_CC),$(MOSFLAGS) -Isrc/engine/mos $(MOSLIBC)))
 $(B)/mos/libc_%.o: src/libc/common/%.c Makefile | $(B)/mos
@@ -465,8 +469,51 @@ libcmobjects = $(LIBC:%=$1/libc_%.o) $(LIBCM:%=$1/libcm_%.o)
 # start.c first. Not stripped, as on OS4: the symbols help to read a crash.
 $(B)/mos/ttsbench: $(B)/mos/libcm_start.o $(call objects,$(B)/mos) $(B)/mos/stubs.o $(B)/mos/ttsbench.o $(call libcmobjects,$(B)/mos)
 	$(Q)$(MOS_CC) -noixemul -nostdlib -nostartfiles -o $@ $^ -lgcc
-mos: need-mos $(B)/mos/ttsbench
-	@ls -l $(B)/mos/ttsbench | awk '{print $$5, $$NF}'
+# backtosay.library: the same parts as on OS3, with the glue of MorphOS
+# (one table of native gates from backtosay.sfd, which the 68k callers
+# reach through the emulation). Not stripped, as ttsbench.
+MOSLIBRARY := mos/library $(filter-out os3/library,$(LIBRARY))
+MOSMODFLAGS = $(OURWARN) -Wno-pointer-sign -include $(B)/bts_build.h -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/engine/mos -Isrc/libc/common -I$(GEN) $(MOSLIBC)
+$(B)/mos/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_mos_gates.c Makefile | $(B)/mos source
+	@mkdir -p $(@D)
+	$(Q)$(MOS_CC) $(MOSFLAGS) $(MOSMODFLAGS) -MD -MP -c -o $@ $<
+-include $(wildcard $(B)/mos/lib_*/*.d)
+$(B)/mos/backtosay.library: $(MOSLIBRARY:%=$(B)/mos/lib_%.o) $(call objects,$(B)/mos) $(call coreobjects,$(B)/mos) $(call libcmobjects,$(B)/mos)
+	$(Q)$(MOS_CC) -noixemul -nostdlib -nostartfiles -o $@ $^ -lgcc
+	$(Q)! $(MOS_TC)/bin/ppc-morphos-readelf -S $@ | grep -E ' \.s(data|bss) ' || { echo "$@: small data left: see MOSFLAGS" >&2; rm -f $@; exit 1; }
+	$(Q)$(MOS_TC)/bin/ppc-morphos-readelf -s $@ | grep -cE ': 00000000 +4 OBJECT +LOCAL +DEFAULT +[0-9]+ bss_first$$' >/dev/null || { echo "$@: bss_first is not the start of .bss" >&2; rm -f $@; exit 1; }
+# narrator.device and translator.library: small, no C library but the
+# string functions of translator.library, as on OS3; the glue of MorphOS
+# keeps one table for the old 68k programs and the native ones.
+MOSDEVFLAGS = $(MOSFLAGS) $(MOSMODFLAGS) -ffunction-sections -nostdlib -nostartfiles -Wl,--gc-sections
+$(B)/mos/narrator.device: src/narrator/mos/device.c src/narrator/common/entries.c src/narrator/common/narrator.c $(wildcard src/narrator/common/*.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/narrator_table.h $(GEN)/narrator_proto.h $(GEN)/narrator_mos_gates.c Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSDEVFLAGS) -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
+$(B)/mos/translator.library: src/translator/mos/library.c src/translator/common/entries.c src/translator/common/translator.c src/core/accents.c src/core/effect_names.c src/core/languages.c src/libc/common/string.c $(wildcard src/translator/common/*.h src/core/accents.h src/core/languages.h src/backtosay/common/backtosay.h src/version.h) $(B)/bts_build.h $(GEN)/translator_table.h $(GEN)/translator_proto.h $(GEN)/translator_mos_gates.c Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSDEVFLAGS) -Isrc/translator/common -o $@ $(filter-out $(GEN)/%,$(filter %.c,$^)) -lgcc
+# Say and speak-handler: the same sources as on OS3, no C library, with
+# the start of MorphOS (src/say/mos, src/speak/mos). -Wno-int-conversion as
+# on OS3, for the pointers in the tag lists of MUI. The calls with a
+# variable number of arguments (MUI_NewObject, DoMethod...) come from the
+# stubs of the SDK, libaboxstubs and libabox, which are no C library.
+MOSSAYSRC := src/say/mos/start.c src/say/common/say.c src/say/common/speech.c src/say/common/window.c src/gui/common/gui.c src/gui/common/boing.c src/core/languages.c src/core/accents.c src/core/charsets.c src/core/prefs.c src/core/effects.c src/core/effect_names.c src/core/narrator_params.c src/libc/common/string.c src/libc/common/format.c
+$(B)/mos/Say: $(MOSSAYSRC) $(wildcard src/say/common/*.h src/gui/common/*.h src/core/*.h src/version.h) $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSDEVFLAGS) -Isrc/core -Isrc/gui/common -Isrc/say/common -I$(B)/prefs -Wno-int-conversion -o $@ $(MOSSAYSRC) -laboxstubs -labox -lgcc
+MOSSPEAKSRC := src/speak/mos/start.c src/speak/common/handler.c src/say/common/speech.c src/core/speak_stream.c src/core/languages.c src/core/accents.c src/core/effect_names.c src/core/charsets.c src/libc/common/string.c
+$(B)/mos/speak-handler: $(MOSSPEAKSRC) $(wildcard src/speak/common/*.h src/say/common/speech.h src/core/*.h src/version.h) $(B)/bts_build.h Makefile | $(B)/mos
+	$(Q)$(MOS_CC) $(MOSDEVFLAGS) -o $@ $(MOSSPEAKSRC) -lgcc
+# The BackToSay preferences: a program like any other, on the libnix of
+# the compiler, as on OS3, with the same sources. Not stripped.
+MOSPREFSSRC := src/prefs/common/prefs.c src/gui/common/gui.c src/gui/common/boing.c src/core/prefs.c src/core/languages.c src/core/narrator_params.c src/core/effects.c src/core/effect_names.c src/core/debug_log.c
+$(B)/mos/BackToSay: $(MOSPREFSSRC) $(wildcard src/core/*.h src/gui/common/*.h src/say/common/exec_calls.h) src/backtosay/common/backtosay.h src/version.h $(B)/bts_build.h $(B)/prefs/prefs_strings.h Makefile | $(B)/mos
+	$(Q)$(MOS_CC) -noixemul -O2 -std=gnu99 -Wall -Wextra -Werror -Wno-int-conversion -Wno-pointer-sign -include $(B)/bts_build.h -Iinclude -Isrc -Isrc/core -Isrc/gui/common -Isrc/say/common -Isrc/backtosay/common -I$(B)/prefs -o $@ $(MOSPREFSSRC) -laboxstubs -labox
+MOSMODULES := $(B)/mos/backtosay.library $(B)/mos/narrator.device $(B)/mos/translator.library $(B)/mos/Say $(B)/mos/speak-handler $(B)/mos/BackToSay
+# Each file must carry __abox__ as a variable: with the bare symbol of the
+# linker MorphOS starts it through ppc.library, without its command line.
+mos: need-mos $(B)/mos/ttsbench $(MOSMODULES)
+	$(Q)for f in $(B)/mos/ttsbench $(filter-out %.catalog,$(MOSMODULES)); do \
+	  $(MOS_TC)/bin/ppc-morphos-readelf -s $$f | grep -cE ' 4 OBJECT +GLOBAL +DEFAULT +ABS __abox__$$' >/dev/null || \
+	  { echo "$$f: __abox__ is not a variable (src/say/mos/start.c)" >&2; exit 1; }; done
+	@ls -l $(B)/mos/ttsbench $(MOSMODULES) | awk '{print $$5, $$NF}'
 
 # -------------------------------------------------------- vamos (68k) ----
 # $(call vrun,cpu,volume definitions[,stack KB]): vamos has an FPU only with the
@@ -702,6 +749,18 @@ $(O)/test_text: tests/vamos/test_text.c
 $(O)/test_accents: tests/vamos/test_accents.c
 $(ASKERS) $(O)/test_narrator $(O)/test_text $(O)/test_accents: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
 	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -Iinclude -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
+# The same programs for 68000, for the drawer of MorphOS: its emulation
+# misreads at least one 68020 form that gcc writes, an operand in memory
+# indirect followed by a displacement (move.l ([bd],od),d16(An) stopped
+# narrator_oracle with an illegal instruction in the middle of it), and
+# the 68000 has none of those forms. Step 5 keeps the Say of OS3 as it
+# ships.
+O68 := $(O)/m68000
+$(O68):
+	mkdir -p $@
+$(O68)/%: tests/compat/%.c $(wildcard tests/compat/*.h) Makefile | $(O68)
+	$(Q)$(M68K_CC) -m68000 -noixemul -O2 -Wall -Wno-pointer-sign -Iinclude -s -o $@ $< $(M68K_LDFLAGS)
+	$(Q)! $(M68K_CC:%gcc=%objdump) -d $@ | grep -q '(\[' || { echo "$@: memory indirect left" >&2; rm -f $@; exit 1; }
 # Say: its own messages become "(message)", so that no text of the original
 # enters the repository and ours may say it in other words (SAY-011). Lines
 # of "==~" questions have intended differences: ours are in say-ours.txt.
@@ -778,6 +837,48 @@ try-os4-results:
 	! grep '^bug' $(TRY4)/translator-os4.txt
 	diff -u tests/compat/expected/native-os4.txt <(tr -d '\r' < $(TRY4)/native-os4.txt)
 	@echo "try-os4-results: the 68k programs get the answers of AmigaOS 3; native Say and SPEAK: as expected"
+# The same drawer for MorphOS, in build/try-mos, made with the same steps
+# by tools/try/RunTryMOS, with the 68k test programs built for 68000
+# ($(O68));
+# the native Say and speak-handler give the return codes of the same
+# tests/compat/expected/native-os4.txt.
+TRYM := $(B)/try-mos
+try-mos: need-68k need-mos $(MOSMODULES) $(B)/mos/ttsbench $(O68)/narrator_oracle $(O68)/translator_oracle $(O68)/narrator_timing $(B)/os3/Say $(B)/$(DATA_BE)/.ready $(PREFS_CATALOGS) $(GUIDE_LANGUAGES:%=$(B)/guide/%.guide)
+	mkdir -p $(TRYM)/Devs $(TRYM)/Libs $(TRYM)/Data/BackToSay/espeak-ng-data
+	cp $(B)/mos/narrator.device $(TRYM)/Devs/
+	cp $(B)/mos/translator.library $(B)/mos/backtosay.library $(TRYM)/Libs/
+	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(TRYM)/Data/BackToSay/espeak-ng-data/
+	cp -r $(BE)/Languages $(TRYM)/Data/BackToSay/
+	cp $(B)/mos/ttsbench $(TRYM)/ttsbench-mos
+	cp $(O68)/narrator_oracle $(O68)/translator_oracle $(O68)/narrator_timing $(B)/os3/Say $(TRYM)/
+	cp $(B)/mos/Say $(TRYM)/Say-mos
+	mkdir -p $(TRYM)/L
+	cp $(B)/mos/speak-handler $(TRYM)/L/
+	cp tests/texts/en-medium.txt tools/try/RunTryMOS tools/try/DebugSayMOS tools/try/MountList tools/try/say-input.txt $(TRYM)/
+	@# the windows: the preferences, their catalogs in PROGDIR:Catalogs, the
+	@# manuals for HELP: and the logo of the About, as make dist puts them
+	cp $(B)/mos/BackToSay $(TRYM)/
+	cp src/gui/images/VagaPPC.iff $(TRYM)/Data/BackToSay/
+	for ct in $(PREFS_LANGUAGES); do \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
+	  mkdir -p "$(TRYM)/Catalogs/$$name" && \
+	  cp $(B)/prefs/Catalogs/$$ct/BackToSay.catalog "$(TRYM)/Catalogs/$$name/" || exit 1; \
+	done
+	for g in $(GUIDE_LANGUAGES); do \
+	  if [ $$g = english ]; then name=english; else \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$g.ct | iconv -f UTF-8 -t LATIN1); fi && \
+	  mkdir -p "$(TRYM)/Help/$$name" && \
+	  cp $(B)/guide/$$g.guide "$(TRYM)/Help/$$name/BackToSay.guide" || exit 1; \
+	done
+	@echo "On MorphOS: CD to the drawer try-mos, then Execute RunTryMOS"
+try-mos-results:
+	@test -f $(TRYM)/results-mos.txt || { echo "no $(TRYM)/results-mos.txt: run RunTryMOS on MorphOS first" >&2; exit 1; }
+	cat $(TRYM)/results-mos.txt
+	diff -u <(grep -vE '$(OURS)' tests/compat/expected/narrator-37.7.txt) <(tr -d '\r' < $(TRYM)/answers-mos.txt | grep -vE '^#|$(OURS)')
+	diff -u <(grep -vE '$(TRN_OURS)' tests/compat/expected/translator-37.1.txt) <(tr -d '\r' < $(TRYM)/translator-mos.txt | grep -vE '^#|$(TRN_OURS)')
+	! grep '^bug' $(TRYM)/translator-mos.txt
+	diff -u tests/compat/expected/native-os4.txt <(tr -d '\r' < $(TRYM)/native-mos.txt)
+	@echo "try-mos-results: on MorphOS the 68k programs get the answers of AmigaOS 3; native Say and SPEAK: as expected"
 
 # Our narrator.device on an Amiga with AHI, in build/try: its timing, the speed
 # of its voices and the original Say, if SAY in local.mk names the drawer that

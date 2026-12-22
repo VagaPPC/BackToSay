@@ -398,9 +398,9 @@ static Object *ball_object(void)
 #ifdef GUI_ANIMATED
         ball_class = gui_boing_class();
 #else
-        ball_class = MUI_CreateCustomClass(NULL, (ClassID)MUIC_Area, NULL,
-                                           sizeof(struct ball_data),
-                                           (APTR)ball_dispatch);
+        ball_class = MUI_CreateCustomClass(
+            NULL, (ClassID)MUIC_Area, NULL, sizeof(struct ball_data),
+            (APTR)GUI_ENTRY(ball_dispatch));
 #endif
     return ball_class != NULL ? NewObject(ball_class->mcc_Class, NULL, TAG_DONE)
                               : NULL;
@@ -453,7 +453,8 @@ static GUI_HOOK(thanks_shuffle, IPTR *)
 }
 
 static struct Hook shuffle_hook = { { NULL, NULL },
-                                    (ULONG (*)())thanks_shuffle, NULL, NULL };
+                                    (ULONG (*)())GUI_ENTRY(thanks_shuffle),
+                                    NULL, NULL };
 #endif
 
 static void make_thanks(Object *app)

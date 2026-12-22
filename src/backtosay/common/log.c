@@ -159,7 +159,7 @@ static void header(void)
     DateToStr(&dt);
     LOG("---- BackToSay debug log on, %s, settings: %s", date, raw);
     LOG("backtosay.library " BTS_VERSION_TEXT ", for %s",
-#if defined(__amigaos4__)
+#if defined(__amigaos4__) || defined(__MORPHOS__)
         "PowerPC"
 #elif defined(__HAVE_68881__)
         "an FPU"

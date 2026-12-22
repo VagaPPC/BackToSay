@@ -1,0 +1,30 @@
+; BackToSay: the native Say on MorphOS with the debug log on, to see the
+; line it gets from the Shell. SPEAK: is left out: it stops the machine
+; for now, and the log in RAM: would be lost.
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try-mos". Run from this drawer with Execute, after a
+; restart. The log goes to logs/BackToSay-mos.log of the project, the
+; return codes to say-debug-mos.txt in this drawer.
+FailAt 21
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:Libs ADD
+Assign LIBS: TRY:Data ADD
+If NOT EXISTS ENV:BackToSay
+  MakeDir ENV:BackToSay
+EndIf
+SetEnv BackToSay/Debug TEXT
+Echo "1/2 Say-mos with a plain text: it should speak, not open a window"
+Echo "    (if the window opens, close it)"
+Say-mos Hello, this is the first test.
+Echo >say-debug-mos.txt "plain: return code $RC"
+Echo "2/2 Say-mos with an unknown language: a message, then it speaks"
+Say-mos LANG=klingon Hello.
+Echo >>say-debug-mos.txt "unknown language: return code $RC"
+Type say-debug-mos.txt
+Copy RAM:BackToSay.log TRY://logs/BackToSay-mos.log
+Delete >NIL: ENV:BackToSay/Debug
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:Libs REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Echo "Finished: the log is in logs/BackToSay-mos.log of the project."

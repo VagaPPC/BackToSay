@@ -297,6 +297,10 @@ static LONG start_worker(struct bts_base *base)
 #endif
     struct TagItem tags[] = {
         { NP_Entry, (ULONG)bts_worker },
+#ifdef __MORPHOS__
+        { NP_CodeType, CODETYPE_PPC }, /* the worker is native code */
+        { NP_PPCStackSize, STACK },
+#endif
         { NP_Name, (ULONG)"BackToSay" },
         { NP_StackSize, STACK },
         { NP_Priority, BTS_HIGH },

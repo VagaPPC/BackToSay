@@ -1,0 +1,143 @@
+.KEY WINDOWS/S
+.BRA {
+.KET }
+; BackToSay: the native narrator.device, translator.library and
+; backtosay.library on MorphOS, asked by old 68k programs; the native
+; Say and speak-handler; the MUI windows of Say and of the preferences
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try-mos". Run from this drawer with Execute, after a
+; restart, so that no other narrator.device or translator.library is in
+; memory. Results go to files in this drawer: bring the drawer back to
+; build/try-mos and run "make try-mos-results" on Linux to compare them.
+; "Execute RunTryMOS WINDOWS" tries only the windows (step 8). The
+; brackets of the arguments are { and }: < and > stay for redirection.
+FailAt 21
+If NOT EXISTS DEVS:ahi.device
+  Echo "AHI is not installed: there is no DEVS:ahi.device. Nothing done."
+  Quit 20
+EndIf
+; The drawers this script adds stay in DEVS: and LIBS: until a restart:
+; take away those of an earlier run, so that only other copies are found.
+Assign >NIL: DEVS: Devs REMOVE
+Assign >NIL: LIBS: Libs REMOVE
+Assign >NIL: LIBS: Data REMOVE
+Assign >NIL: BTSPEAK: DISMOUNT
+; Copies already installed in LIBS: or DEVS: would be found before those
+; of this drawer, which are only added at the end: stop if there are any.
+Set found 0
+If EXISTS LIBS:backtosay.library
+  Echo "Already installed: LIBS:backtosay.library"
+  Set found 1
+EndIf
+If EXISTS LIBS:translator.library
+  Echo "Already installed: LIBS:translator.library"
+  Set found 1
+EndIf
+If EXISTS DEVS:narrator.device
+  Echo "Already installed: DEVS:narrator.device"
+  Set found 1
+EndIf
+If $found EQ 1
+  Echo "Rename or move them, restart, and run RunTryMOS again. Nothing done."
+  Quit 20
+EndIf
+; The test programs open the device and the library by name, through
+; exec: given a file, they load it by themselves, as in vamos, which here
+; would patch exec and fail on a native file.
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:Libs ADD
+Assign LIBS: TRY:Data ADD
+; The manual for the menu Guide: HELP: may not be assigned (then the
+; installer uses LOCALE:Help)
+If EXISTS HELP:
+  Assign HELP: TRY:Help ADD
+Else
+  Assign HELP: TRY:Help
+EndIf
+If "{WINDOWS}" EQ "WINDOWS"
+  Skip windows
+EndIf
+Version >results-mos.txt TRY:Libs/backtosay.library FULL
+Version >>results-mos.txt TRY:Libs/translator.library FULL
+Version >>results-mos.txt TRY:Devs/narrator.device FULL
+Echo "1/8 Speed of the voices, native (ttsbench)"
+Echo >speed-mos.txt "label,voice,text,load_ms,voice_ms,latency_ms,total_ms,audio_ms,rtf_permille,ram_bytes,stack_bytes"
+ttsbench-mos >>speed-mos.txt -d Data/BackToSay/espeak-ng-data -l mos -v gmw/en+bts-male -f en-medium.txt -n 1
+ttsbench-mos >>speed-mos.txt -d Data/BackToSay/espeak-ng-data -l mos -v gmw/en+bts-female -f en-medium.txt -n 1
+Type speed-mos.txt
+Echo "2/8 The questions of narrator 37.7, from a 68k program (it speaks)"
+narrator_oracle >answers-mos.txt -d narrator.device
+Echo >>results-mos.txt "narrator_oracle: return code $RC"
+Echo "3/8 The questions of translator 37.1, from a 68k program"
+translator_oracle >translator-mos.txt
+Echo >>results-mos.txt "translator_oracle: return code $RC"
+Echo "4/8 Timing of narrator.device: it speaks for about two minutes"
+narrator_timing >timing-mos.txt narrator.device 45.0
+Echo >>results-mos.txt "narrator_timing: return code $RC"
+Type timing-mos.txt
+Echo "5/8 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
+Say Hello. This is our Say, a 68k program, with the native voice.
+Say -f -s180 And this is a woman, a little faster.
+Say -x en-medium.txt
+Echo >>results-mos.txt "Say: return code $RC"
+; Steps 6 and 7: each line of native-mos.txt is compared with
+; tests/compat/expected/native-mos.txt by make try-mos-results.
+Echo "6/8 Our Say for MorphOS, native: man, woman, Italian, Polish,"
+Echo "    a language it does not know (a message), robot, a file, input"
+Say-mos Hello. This is our Say for MorphOS.
+Echo >native-mos.txt "Say: plain: return code $RC"
+Say-mos -f -s180 And this is a woman, a little faster.
+Echo >>native-mos.txt "Say: woman, faster: return code $RC"
+; The Italian and Polish lines are UTF-8 on purpose: Say finds it and
+; turns it into the set of the language (SAY-014).
+Say-mos LANG=it Ciao, questa è la voce italiana.
+Echo >>native-mos.txt "Say: Italian: return code $RC"
+Say-mos LANG=pl Dzień dobry.
+Echo >>native-mos.txt "Say: Polish: return code $RC"
+Say-mos LANG=klingon Hello.
+Echo >>native-mos.txt "Say: unknown language: return code $RC"
+Say-mos EFFECT=robot I am a robot.
+Echo >>native-mos.txt "Say: robot: return code $RC"
+Say-mos -x en-medium.txt
+Echo >>native-mos.txt "Say: file: return code $RC"
+Say-mos <say-input.txt
+Echo >>native-mos.txt "Say: input: return code $RC"
+Echo "7/8 SPEAK: for MorphOS, native, mounted as BTSPEAK:"
+Mount BTSPEAK: FROM TRY:MountList
+Echo >>native-mos.txt "SPEAK: mount: return code $RC"
+Echo >BTSPEAK: "Hello from SPEAK, on MorphOS."
+Echo >>native-mos.txt "SPEAK: a line: return code $RC"
+Echo >BTSPEAK:opt/f/s200 "A woman, faster, from the options in the name."
+Echo >>native-mos.txt "SPEAK: options in the name: return code $RC"
+Type >BTSPEAK: say-input.txt
+Echo >>native-mos.txt "SPEAK: a file: return code $RC"
+Type >NIL: BTSPEAK:
+If ERROR
+  Echo >>native-mos.txt "SPEAK: reading fails: yes"
+Else
+  Echo >>native-mos.txt "SPEAK: reading fails: no"
+EndIf
+Assign >NIL: BTSPEAK: DISMOUNT
+Version >>results-mos.txt TRY:Say-mos FULL
+Version >>results-mos.txt TRY:L/speak-handler FULL
+Type native-mos.txt
+Type results-mos.txt
+Lab windows
+Echo "8/8 The windows, by hand. Say opens its window (MUI): write a text,"
+Echo "    press Speak, open the menu Guide (the manual in MultiView) and"
+Echo "    About (the logo, the bouncing ball); drop a text icon on the"
+Echo "    window. Close the window to go on."
+Say-mos
+Echo >windows-mos.txt "Say window: return code $RC"
+Echo "    Now the preferences: choose a voice and press Test, look at the"
+Echo "    menu Guide and About, then close them with Cancel."
+BackToSay
+Echo >>windows-mos.txt "BackToSay preferences: return code $RC"
+Version >>windows-mos.txt TRY:BackToSay FULL
+Type windows-mos.txt
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:Libs REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Assign >NIL: HELP: TRY:Help REMOVE
+Echo "Finished. Bring this drawer back for make try-mos-results."

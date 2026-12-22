@@ -37,7 +37,9 @@ int main(int argc, char **argv);
 static void split(const char *from, long length);
 static long run(void);
 
-ULONG __abox__ __attribute__((used)) = 1;
+/* The mark of a native MorphOS file: a variable, as the SDK writes it
+ * (see src/say/mos/start.c). */
+const ULONG __abox__ __attribute__((used)) = 1;
 struct ExecBase *SysBase;
 static void *back[5]; /* for exit(): __builtin_setjmp */
 static int exit_code;

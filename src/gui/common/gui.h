@@ -28,10 +28,11 @@ typedef ULONG IPTR;
 #endif
 
 /* The calls MUI makes to a class and to a hook: in registers on the 68k,
- * plain arguments on AmigaOS 4. A library base: AmigaOS 4 declares each
- * one as a struct Library, and reaches its functions through interfaces,
- * which gui_interfaces() takes from the bases opened (nothing to do on
- * AmigaOS 3). */
+ * plain arguments on AmigaOS 4, through the emulation on MorphOS;
+ * GUI_ENTRY() is what MUI and a struct Hook are given. A library base:
+ * AmigaOS 4 declares each one as a struct Library, and reaches its
+ * functions through interfaces, which gui_interfaces() takes from the
+ * bases opened (nothing to do on AmigaOS 3 and MorphOS). */
 #ifdef __amigaos4__
 #define GUI_DISPATCHER(name) \
     ULONG name(struct IClass *cl, Object *obj, Msg msg)
@@ -40,6 +41,42 @@ typedef ULONG IPTR;
 #define GUI_BASE(name) struct Library
 void gui_interfaces(void);
 void gui_drop_interfaces(void);
+#define GUI_ENTRY(name) (name)
+#elif defined(__MORPHOS__)
+/* MorphOS: MUI calls a class or a hook as 68k code, through the
+ * emulation; name is the TRAP_LIB entry that takes the registers to the
+ * native function name_c, as the classes of the MUI SDK do. */
+#include <emul/emulinterface.h>
+#include <emul/emulregs.h>
+#define GUI_DISPATCHER(name) \
+    ULONG name##_c(struct IClass *cl, Object *obj, Msg msg); \
+    static ULONG name##_trap(void) \
+    { \
+        return name##_c((struct IClass *)REG_A0, (Object *)REG_A2, \
+                        (Msg)REG_A1); \
+    } \
+    static const struct EmulLibEntry name = { TRAP_LIB, 0, \
+                                              (void (*)(void))name##_trap }; \
+    ULONG name##_c(struct IClass *cl, Object *obj, Msg msg)
+#define GUI_HOOK(name, type) \
+    ULONG name##_c(struct Hook *hook, Object *obj, type args); \
+    static ULONG name##_trap(void) \
+    { \
+        return name##_c((struct Hook *)REG_A0, (Object *)REG_A2, \
+                        (type)REG_A1); \
+    } \
+    static const struct EmulLibEntry name = { TRAP_LIB, 0, \
+                                              (void (*)(void))name##_trap }; \
+    ULONG name##_c(struct Hook *hook, Object *obj, type args)
+/* the bases as the headers of MorphOS declare them */
+#define GUI_BASE(name) GUI_BASE_##name
+#define GUI_BASE_IntuitionBase struct IntuitionBase
+#define GUI_BASE_GfxBase struct GfxBase
+#define GUI_BASE_LocaleBase struct Library
+#define GUI_BASE_UtilityBase struct Library
+#define gui_interfaces() ((void)0)
+#define gui_drop_interfaces() ((void)0)
+#define GUI_ENTRY(name) (&(name))
 #else
 #define GUI_DISPATCHER(name) \
     ULONG name(register struct IClass *cl __asm("a0"), \
@@ -50,6 +87,7 @@ void gui_drop_interfaces(void);
 #define GUI_BASE(name) struct name
 #define gui_interfaces() ((void)0)
 #define gui_drop_interfaces() ((void)0)
+#define GUI_ENTRY(name) (name)
 #endif
 
 /* The catalog of the Locale preferences; English when there is none. */

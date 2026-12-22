@@ -135,6 +135,66 @@ static inline void bts_call_reload(struct Library *base)
 
     i->Reload();
 }
+#elif defined(__MORPHOS__)
+/* MorphOS: the arguments in the registers of the 68k emulation, then a jump
+ * to the offset, as the inline calls of the SDK do; a native library takes
+ * them from there, a 68k one runs under emulation. */
+#include <emul/emulinterface.h>
+#include <emul/emulregs.h>
+
+static inline LONG bts_call(struct Library *base, LONG lvo,
+                            struct IORequest *io)
+{
+    REG_A1 = (ULONG)io;
+    REG_A6 = (ULONG)base;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(lvo);
+}
+
+static inline LONG bts_call_translate(struct Library *base, CONST_STRPTR in,
+                                      LONG length, STRPTR out, LONG room,
+                                      struct bts_accent_state *accent)
+{
+    REG_A0 = (ULONG)in;
+    REG_D0 = (ULONG)length;
+    REG_A1 = (ULONG)out;
+    REG_D1 = (ULONG)room;
+    REG_A2 = (ULONG)accent;
+    REG_A6 = (ULONG)base;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(BTS_LVO_TRANSLATE);
+}
+
+static inline LONG bts_call_language(struct Library *base, LONG language)
+{
+    REG_D0 = (ULONG)language;
+    REG_A6 = (ULONG)base;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(BTS_LVO_LANGUAGE);
+}
+
+static inline void bts_call_log(struct Library *base, CONST_STRPTR line,
+                                LONG private)
+{
+    REG_A0 = (ULONG)line;
+    REG_D0 = (ULONG)private;
+    REG_A6 = (ULONG)base;
+    (void)(*MyEmulHandle->EmulCallDirectOS)(BTS_LVO_LOG);
+}
+
+static inline int bts_has_speed(const struct Library *base)
+{
+    return base->lib_NegSize >= -BTS_LVO_SPEED;
+}
+
+static inline LONG bts_call_speed(struct Library *base)
+{
+    REG_A6 = (ULONG)base;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(BTS_LVO_SPEED);
+}
+
+static inline void bts_call_reload(struct Library *base)
+{
+    REG_A6 = (ULONG)base;
+    (void)(*MyEmulHandle->EmulCallDirectOS)(BTS_LVO_RELOAD);
+}
 #else
 static inline LONG bts_call(struct Library *base, LONG lvo,
                             struct IORequest *io)
@@ -209,6 +269,6 @@ static inline void bts_call_reload(struct Library *base)
                    : "d0", "d1", "a0", "a1", "cc", "memory");
 }
 
-#endif /* __amigaos4__ */
+#endif /* __amigaos4__, __MORPHOS__ */
 
 #endif

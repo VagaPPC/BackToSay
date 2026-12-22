@@ -19,9 +19,10 @@
  * point, a pixel at a time, into integer tables); every frame is integers
  * only, and draws again only the box that holds the ball and the shadow,
  * old and new. On a screen of 15 bits or more it is made in ARGB, with
- * light and soft edges, and written with WritePixelArray; on a screen
- * with a palette the same scene is made with pens in a bitmap off screen
- * and copied with one blit. */
+ * light and soft edges, and written with WritePixelArray (of graphics on
+ * AmigaOS 4, of cybergraphics on MorphOS); on a screen with a palette the
+ * same scene is made with pens in a bitmap off screen and copied with one
+ * blit. */
 #include <exec/memory.h>
 #include <graphics/gfx.h>
 #include <graphics/rastport.h>
@@ -46,6 +47,12 @@
 
 #ifdef __amigaos4__
 #define BOING_ARGB 1 /* WritePixelArray of graphics.library V54 */
+#elif defined(__MORPHOS__)
+#define BOING_ARGB 1 /* WritePixelArray of cybergraphics.library */
+#include <cybergraphx/cybergraphics.h>
+#include <proto/cybergraphics.h>
+struct Library *CyberGfxBase;
+static int cyber_users; /* fields set up: the library stays open for them */
 #endif
 
 #define TICK 40          /* ms: 25 frames a second */
@@ -461,9 +468,14 @@ static void argb_box(const struct boing_scene *s, ULONG *out,
                      LONG y0, LONG w, LONG h)
 {
     compose(s, out, w, x0, y0, w, h);
+#ifdef __MORPHOS__
+    WritePixelArray((APTR)out, 0, 0, (UWORD)(w * 4), rp, (UWORD)(left + x0),
+                    (UWORD)(top + y0), (UWORD)w, (UWORD)h, RECTFMT_ARGB);
+#else
     WritePixelArray((APTR)out, 0, 0, (UWORD)(w * 4), PIXF_A8R8G8B8, rp,
                     (UWORD)(left + x0), (UWORD)(top + y0), (UWORD)w,
                     (UWORD)h);
+#endif
 }
 #endif
 
@@ -606,6 +618,14 @@ static GUI_DISPATCHER(boing_dispatch)
         if (!DoSuperMethodA(cl, obj, msg))
             return FALSE;
         b = INST_DATA(cl, obj);
+#ifdef __MORPHOS__
+        if (cyber_users++ == 0)
+            CyberGfxBase = OpenLibrary((CONST_STRPTR)"cybergraphics.library",
+                                       41);
+        if (CyberGfxBase == NULL)
+            b->argb = 0;
+        else
+#endif
 #ifdef BOING_ARGB
         b->argb = GetBitMapAttr(_screen(obj)->RastPort.BitMap, BMA_DEPTH) >
                   8;
@@ -628,6 +648,12 @@ static GUI_DISPATCHER(boing_dispatch)
         gui_pen_free(obj, b->pen_shadow);
         b->pen_bg = b->pen_grid = b->pen_red = b->pen_white =
             b->pen_shadow = -1;
+#ifdef __MORPHOS__
+        if (--cyber_users == 0 && CyberGfxBase != NULL) {
+            CloseLibrary(CyberGfxBase);
+            CyberGfxBase = NULL;
+        }
+#endif
         return DoSuperMethodA(cl, obj, msg);
     case MUIM_Show:
         if (!DoSuperMethodA(cl, obj, msg))
@@ -675,10 +701,16 @@ static GUI_DISPATCHER(boing_dispatch)
         return 0;
     }
     case MUIM_Draw: {
-        const ULONG flags = ((struct MUIP_Draw *)msg)->flags;
+        ULONG flags = ((struct MUIP_Draw *)msg)->flags;
 
         DoSuperMethodA(cl, obj, msg);
         b = INST_DATA(cl, obj);
+        /* The MUI of MorphOS gives flags 0, in the message and in the
+         * area (Mac mini, 22.12.2026): then a frame of the timer is an
+         * update and any other call a whole drawing. */
+        if (!(flags & (MADF_DRAWOBJECT | MADF_DRAWUPDATE)))
+            flags = b->moved && b->s.w != 0 ? MADF_DRAWUPDATE
+                                            : MADF_DRAWOBJECT;
         /* a new size (the window was made larger): a new scene */
         if (b->s.w != _mwidth(obj) || b->s.h != _mheight(obj)) {
             if (!setup_scene(obj, b, _mwidth(obj), _mheight(obj)))
@@ -701,5 +733,5 @@ struct MUI_CustomClass *gui_boing_class(void)
 {
     return MUI_CreateCustomClass(NULL, (ClassID)MUIC_Area, NULL,
                                  sizeof(struct boing_data),
-                                 (APTR)boing_dispatch);
+                                 (APTR)GUI_ENTRY(boing_dispatch));
 }

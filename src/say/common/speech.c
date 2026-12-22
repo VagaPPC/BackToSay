@@ -91,6 +91,44 @@ static LONG load_accent(struct Library *translator, CONST_STRPTR accent)
     DropInterface((struct Interface *)t);
     return n;
 }
+#elif defined(__MORPHOS__)
+#include <emul/emulinterface.h>
+#include <emul/emulregs.h>
+
+/* The registers of the 68k emulation, then a jump to the offset, as the
+ * inline calls of the SDK do: our native library takes them from there,
+ * one for 68k (Devitt's, or a copy of 37.1) runs under emulation. */
+static LONG translate(struct Library *translator, CONST_STRPTR in,
+                      LONG length, STRPTR out, LONG room)
+{
+    REG_A0 = (ULONG)in;
+    REG_D0 = (ULONG)length;
+    REG_A1 = (ULONG)out;
+    REG_D1 = (ULONG)room;
+    REG_A6 = (ULONG)translator;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(-30);
+}
+
+static LONG translate_as(struct Library *translator, CONST_STRPTR in,
+                         LONG length, STRPTR out, LONG room,
+                         CONST_STRPTR accent)
+{
+    REG_A0 = (ULONG)in;
+    REG_D0 = (ULONG)length;
+    REG_A1 = (ULONG)out;
+    REG_D1 = (ULONG)room;
+    REG_A2 = (ULONG)accent;
+    REG_A6 = (ULONG)translator;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(-36);
+}
+
+static LONG load_accent(struct Library *translator, CONST_STRPTR accent)
+{
+    REG_A0 = (ULONG)accent;
+    REG_D0 = 0;
+    REG_A6 = (ULONG)translator;
+    return (LONG)(*MyEmulHandle->EmulCallDirectOS)(-42);
+}
 #else
 /* The registers are set right before each call: a function call between
  * would change them. */
