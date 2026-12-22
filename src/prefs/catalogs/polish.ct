@@ -256,21 +256,6 @@ Special Boing Thanks
 MSG_CLOSE
 _Zamknij
 ;
-MSG_THANKS_ESPEAK
-głos
-;
-MSG_THANKS_MUI
-okna
-;
-MSG_THANKS_AHI
-dźwięk
-;
-MSG_THANKS_VAMOS
-testy bez Amigi
-;
-MSG_THANKS_AMIBERRY
-Amiga na każdym komputerze
-;
 MSG_SAY_TITLE
 Say
 ;
@@ -357,4 +342,28 @@ Głos zajmuje %ld%% procesora:\nna tej Amidze może się czasem przerywać.
 ;
 MSG_SPEED_PLAIN
 Na tej Amidze efekt brzmi nieco prościej.
+;
+MSG_THANKS_LDG72
+Bez niego i jego pomocy nigdy bym nie zaczął
+;
+MSG_THANKS_FLASH
+Za cenne porady techniczne
+;
+MSG_THANKS_KAFFEINE
+Ważne rady, świetny łowca błędów i za przesłane poprawki
+;
+MSG_THANKS_ACUBE
+Za cenne sugestie
+;
+MSG_THANKS_ALFREDONE
+Pierwszy wspierający, wielki fan Amigi
+;
+MSG_THANKS_EMECK
+Wspierający, odkrywca bardzo poważnego błędu i za genialne sugestie
+;
+MSG_THANKS_WALKERO
+Za wielką pasję i wsparcie dla OS4
+;
+MSG_THANKS_IGP
+Za kanał i wielką wiedzę
 ;

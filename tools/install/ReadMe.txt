@@ -183,6 +183,20 @@ Known limits of this beta
 - On a 68030 the voice needs most of the processor while it speaks.
 - Translate() waits for the sentence being made when the narrator speaks.
 
+Credits
+-------
+BackToSay is built on these programs, and tested with them; thanks to
+their authors:
+  espeak-ng           the voice
+  MUI                 the windows
+  AHI                 the sound
+  clib4, libnix       the C library of the preferences (AmigaOS 4,
+                      AmigaOS 3)
+  amitools, vamos     the tests without an Amiga
+  Amiberry            an Amiga on every computer
+The people who helped are in the Special Boing Thanks, in the About window
+of Say and of the preferences.
+
 License and reports
 -------------------
 BackToSay is free software under the GNU General Public License, version 3

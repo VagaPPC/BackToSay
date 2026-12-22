@@ -263,21 +263,6 @@ Special Boing Thanks
 MSG_CLOSE (83//)
 _Close
 ;
-MSG_THANKS_ESPEAK (84//)
-the voice
-;
-MSG_THANKS_MUI (85//)
-the windows
-;
-MSG_THANKS_AHI (86//)
-the sound
-;
-MSG_THANKS_VAMOS (87//)
-the tests without an Amiga
-;
-MSG_THANKS_AMIBERRY (88//)
-an Amiga on every computer
-;
 MSG_SAY_TITLE (89//)
 Say
 ;
@@ -385,4 +370,28 @@ The voice takes %ld%% of the processor:\non this Amiga it may stop now and then.
 ;
 MSG_SPEED_PLAIN (128//)
 The effect comes a little plainer on this Amiga.
+;
+MSG_THANKS_LDG72 (129//)
+Without him and his help I would never have started
+;
+MSG_THANKS_FLASH (130//)
+For the valuable technical advice
+;
+MSG_THANKS_KAFFEINE (131//)
+Important advice, a great bug hunter, and for the fixes sent
+;
+MSG_THANKS_ACUBE (132//)
+For the valuable suggestions
+;
+MSG_THANKS_ALFREDONE (133//)
+First supporter, a great Amiga fan
+;
+MSG_THANKS_EMECK (134//)
+Supporter, discoverer of a very serious bug, and for the brilliant suggestions
+;
+MSG_THANKS_WALKERO (135//)
+For his great passion and support of OS4
+;
+MSG_THANKS_IGP (136//)
+For the channel and the great culture
 ;

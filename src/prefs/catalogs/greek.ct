@@ -257,21 +257,6 @@ Special Boing Thanks
 MSG_CLOSE
 Κλείσιμο
 ;
-MSG_THANKS_ESPEAK
-η φωνή
-;
-MSG_THANKS_MUI
-τα παράθυρα
-;
-MSG_THANKS_AHI
-ο ήχος
-;
-MSG_THANKS_VAMOS
-οι δοκιμές χωρίς Amiga
-;
-MSG_THANKS_AMIBERRY
-ένα Amiga σε κάθε υπολογιστή
-;
 MSG_SAY_TITLE
 Say
 ;
@@ -358,4 +343,28 @@ MSG_SPEED_SLOW
 ;
 MSG_SPEED_PLAIN
 Σε αυτό το Amiga το εφέ είναι λίγο πιο απλό.
+;
+MSG_THANKS_LDG72
+Χωρίς αυτόν και τη βοήθειά του δεν θα είχα ξεκινήσει ποτέ
+;
+MSG_THANKS_FLASH
+Για τις πολύτιμες τεχνικές συμβουλές
+;
+MSG_THANKS_KAFFEINE
+Σημαντικές συμβουλές, μεγάλος κυνηγός σφαλμάτων και για τις διορθώσεις που έστειλε
+;
+MSG_THANKS_ACUBE
+Για τις πολύτιμες προτάσεις
+;
+MSG_THANKS_ALFREDONE
+Πρώτος υποστηρικτής, μεγάλος λάτρης της Amiga
+;
+MSG_THANKS_EMECK
+Υποστηρικτής, ανέκαλυψε ένα πολύ σοβαρό σφάλμα, και για τις ευφυείς προτάσεις
+;
+MSG_THANKS_WALKERO
+Για το μεγάλο του πάθος και την υποστήριξη του OS4
+;
+MSG_THANKS_IGP
+Για το κανάλι και τη μεγάλη του κουλτούρα
 ;

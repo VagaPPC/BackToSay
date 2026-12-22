@@ -8,7 +8,9 @@
  * any later version. See COPYING for details.
  */
 
-/* Who is named in the About window. The reasons are strings of
+/* The Special Boing Thanks, the same people as in VFM (the owner's
+ * VagaFileManager), with their reasons from its catalogs. The programs
+ * we use are credited in the ReadMe. The reasons are strings of
  * BackToSay.catalog, so that they are translated: a new name needs a new
  * MSG_THANKS_ string in src/prefs/catalogs. */
 #ifndef BACKTOSAY_CREDITS_H
@@ -23,11 +25,14 @@ static const struct {
     const char *nick;
     long reason;
 } thanks[] = {
-    { "espeak-ng", MSG_THANKS_ESPEAK },
-    { "MUI", MSG_THANKS_MUI },
-    { "AHI", MSG_THANKS_AHI },
-    { "amitools, vamos", MSG_THANKS_VAMOS },
-    { "Amiberry", MSG_THANKS_AMIBERRY },
+    { "ldg72", MSG_THANKS_LDG72 },
+    { "Flash", MSG_THANKS_FLASH },
+    { "Kaffeine", MSG_THANKS_KAFFEINE },
+    { "ACube", MSG_THANKS_ACUBE },
+    { "AlfredONE", MSG_THANKS_ALFREDONE },
+    { "emeck", MSG_THANKS_EMECK },
+    { "Walkero", MSG_THANKS_WALKERO },
+    { "IGP Tech Blog", MSG_THANKS_IGP },
 };
 
 #endif

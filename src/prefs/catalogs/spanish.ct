@@ -256,21 +256,6 @@ Special Boing Thanks
 MSG_CLOSE
 _Cerrar
 ;
-MSG_THANKS_ESPEAK
-la voz
-;
-MSG_THANKS_MUI
-las ventanas
-;
-MSG_THANKS_AHI
-el sonido
-;
-MSG_THANKS_VAMOS
-las pruebas sin un Amiga
-;
-MSG_THANKS_AMIBERRY
-un Amiga en cada ordenador
-;
 MSG_SAY_TITLE
 Say
 ;
@@ -357,4 +342,28 @@ La voz usa el %ld%% del procesador:\nen este Amiga puede cortarse a veces.
 ;
 MSG_SPEED_PLAIN
 En este Amiga el efecto suena un poco más simple.
+;
+MSG_THANKS_LDG72
+Sin él y su ayuda nunca habría empezado
+;
+MSG_THANKS_FLASH
+Por los valiosos consejos técnicos
+;
+MSG_THANKS_KAFFEINE
+Consejos importantes, gran cazador de errores y por las correcciones enviadas
+;
+MSG_THANKS_ACUBE
+Por las valiosas sugerencias
+;
+MSG_THANKS_ALFREDONE
+Primer seguidor, gran fan de Amiga
+;
+MSG_THANKS_EMECK
+Seguidor, descubridor de un error muy grave y por las sugerencias geniales
+;
+MSG_THANKS_WALKERO
+Por su gran pasión y su apoyo a OS4
+;
+MSG_THANKS_IGP
+Por su canal y su gran cultura
 ;
