@@ -273,6 +273,11 @@ int main(int argc, char **argv)
     ask_ours("SPEAK:opt/o1", "hello\nopt/lde\nhallo\nopt/l\nhello\n");
     ask_ours("SPEAK:", "Perch\303\251 no? \342\200\234Citt\303\240\342\200\235\n");
     ask_ours("SPEAK:opt/lel", "\316\272\316\261\316\271\n");
+    /* SPK-013, ours: \robot typed as a command only with c1 */
+    ask_ours("SPEAK:opt/c1", "\\robot hello. \\{ \\italiano ciao \\} \\x\n");
+    ask_ours("SPEAK:", "\\robot hello\n");
+    ask_ours("SPEAK:opt/c0", "\\robot hello\n");
+    ask_ours("SPEAK:opt/o1", "opt/c1\n\\italiano ciao\nopt/c0\n\\robot hi\n");
     translator.lib.lib_Version = 37;
 
     /* reading and updating (SPK-004): ours opens nothing first (SPK-001) */

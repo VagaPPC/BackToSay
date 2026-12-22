@@ -24,6 +24,25 @@
 #include "translate_text.h"
 #include "voice_params.h"
 
+/* Translate() as translator.library 37 does it, on one English text: 0, or
+ * minus the position of the first word that did not fit in out. The worker
+ * calls bts_translate_more() itself, by runs (speak.c). */
+static long bts_translate(const char *text, long length, char *out,
+                          long room)
+{
+    struct bts_writer w;
+    long i, stop;
+
+    if (room <= 0)
+        return 0;
+    for (i = 0; i < length && text[i]; i++)
+        ;
+    bts_writer_start(&w, out, room);
+    stop = bts_translate_more(&w, text, i);
+    bts_writer_end(&w);
+    return stop < 0 ? 0 : -stop;
+}
+
 #define RECORDED TESTS_DIR "/compat/expected/translator-37.1.txt"
 
 static int failed, unknown;

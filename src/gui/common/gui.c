@@ -33,6 +33,7 @@
 #include <proto/muimaster_lib.h>
 #endif
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -514,6 +515,26 @@ static Object *ball_object(void)
                               : NULL;
 }
 
+/* Text added at n of to, cut where room ends: the new n, never past the
+ * room (snprintf gives the length the whole text would have had). */
+static size_t add(char *to, size_t room, size_t n, const char *format, ...)
+    __attribute__((format(printf, 4, 5)));
+static size_t add(char *to, size_t room, size_t n, const char *format, ...)
+{
+    va_list args;
+    int count;
+
+    if (room == 0 || n >= room - 1)
+        return n;
+    va_start(args, format);
+    count = vsnprintf(to + n, room - n, format, args);
+    va_end(args);
+    if (count < 0)
+        return n;
+    n += (size_t)count;
+    return n < room ? n : room - 1;
+}
+
 /* The nicks and reasons, in thanks_text: in their order, or shuffled. */
 static void thanks_fill(int shuffle)
 {
@@ -539,11 +560,11 @@ static void thanks_fill(int shuffle)
             order[k] = t;
         }
     }
+    thanks_text[0] = 0;
     for (i = 0; i < COUNT; i++)
-        n += (size_t)snprintf(thanks_text + n, sizeof(thanks_text) - n,
-                              "%s\33b%s\33n: %s", i > 0 ? "\n" : "",
-                              thanks[order[i]].nick,
-                              S(thanks[order[i]].reason));
+        n = add(thanks_text, sizeof(thanks_text), n, "%s\33b%s\33n: %s",
+                i > 0 ? "\n" : "", thanks[order[i]].nick,
+                S(thanks[order[i]].reason));
 }
 
 #ifdef GUI_ANIMATED
@@ -608,17 +629,14 @@ static void make_credits(Object *app)
     Object *group;
     size_t i, n;
 
-    n = (size_t)snprintf(credits_text, sizeof(credits_text), "%s\n",
-                         S(MSG_CREDITS_BUILT));
-    for (i = 0; i < sizeof(credits) / sizeof(credits[0]) &&
-                n < sizeof(credits_text);
-         i++)
-        n += (size_t)snprintf(credits_text + n, sizeof(credits_text) - n,
-                              "\n\33b%s\33n: %s", credits[i].name,
-                              S(credits[i].what));
-    if (n < sizeof(credits_text))
-        snprintf(credits_text + n, sizeof(credits_text) - n, "\n\n%s\n\n%s",
-                 S(MSG_ABOUT_LICENSE), S(MSG_ABOUT_CONTACTS));
+    credits_text[0] = 0;
+    n = add(credits_text, sizeof(credits_text), 0, "%s\n",
+            S(MSG_CREDITS_BUILT));
+    for (i = 0; i < sizeof(credits) / sizeof(credits[0]); i++)
+        n = add(credits_text, sizeof(credits_text), n, "\n\33b%s\33n: %s",
+                credits[i].name, S(credits[i].what));
+    add(credits_text, sizeof(credits_text), n, "\n\n%s\n\n%s",
+        S(MSG_ABOUT_LICENSE), S(MSG_ABOUT_CONTACTS));
     credits_window = MUI_NewObject(MUIC_Window,
         MUIA_Window_Title, (IPTR)S(MSG_CREDITS_TITLE),
         MUIA_Window_ID, MAKE_ID('C', 'R', 'E', 'D'),
@@ -648,18 +666,15 @@ static void make_about(Object *app)
     languages[0] = 0;
     for (l = 0; l < BTS_LANGUAGES; l++)
         if (gui_installed(l))
-            n += (size_t)snprintf(languages + n, sizeof(languages) - n,
-                                  "%s%s", n > 0 ? ", " : "",
-                                  S(MSG_LANG_EN + l));
+            n = add(languages, sizeof(languages), n, "%s%s",
+                    n > 0 ? ", " : "", S(MSG_LANG_EN + l));
     snprintf(by, sizeof(by), "%s \33b%s\33n %s", S(MSG_ABOUT_BY),
              BTS_AUTHOR, BTS_AUTHOR_NAME);
-    n = (size_t)snprintf(text, sizeof(text), "\33bBackToSay\33n\n%s\n%s\n\n%s\n",
-                         BTS_VERSION_TEXT, by, S(MSG_ABOUT_TEXT));
-    n += (size_t)snprintf(text + n, sizeof(text) - n, S(MSG_ABOUT_LANGUAGES),
-                          languages);
-    if (n < sizeof(text))
-        snprintf(text + n, sizeof(text) - n,
-                 "\n\nGNU General Public License v3 or later");
+    text[0] = 0;
+    n = add(text, sizeof(text), 0, "\33bBackToSay\33n\n%s\n%s\n\n%s\n",
+            BTS_VERSION_TEXT, by, S(MSG_ABOUT_TEXT));
+    n = add(text, sizeof(text), n, S(MSG_ABOUT_LANGUAGES), languages);
+    add(text, sizeof(text), n, "\n\nGNU General Public License v3 or later");
     centred_lines(about_text, sizeof(about_text), text);
     logo = picture(LOGO_FILE);
     thanks_button = MUI_MakeObject(MUIO_Button, (IPTR)S(MSG_THANKS_BUTTON));

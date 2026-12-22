@@ -263,3 +263,50 @@
   close narrator.device
   close translator.library
   rc 0
+==~ Say COMMANDS=ON \robot hello \{ \italiano ciao \} \x
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 39 room 512 [\x7f\robot hello \x7f{ \x7f\italiano ciao \x7f} \x ] -> 0
+  write length 39 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x7f\ROBOT HELLO \x7f{ \x7f\ITALIANO CIAO \x7f} \X ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say \robot hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 13 room 512 [\robot hello ] -> 0
+  write length 13 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\ROBOT HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say commands=on hello COMMANDS=off \robot hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  translate length 13 room 512 [\robot hello ] -> 0
+  write length 13 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\ROBOT HELLO ]
+  close narrator.device
+  close translator.library
+  rc 0
+==~ Say COMMANDS=maybe hello
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  (message)
+  translate length 6 room 512 [hello ] -> 0
+  write length 6 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [HELLO ]
+  close narrator.device
+  close translator.library
+  rc 5
+==~ Say COMMANDS=ON -x @typed.txt
+  open narrator.device unit 0 flags 0
+  open translator.library version 0
+  translate length 16 room 512 [\x7f\italiano Ciao.] -> 0
+  write length 16 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x7f\ITALIANO CIAO.]
+  translate length 15 room 512 [ \x7f\robot Hello.] -> 0
+  write length 15 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [ \x7f\ROBOT HELLO.]
+  translate length 1 room 512 [\x0a] -> 0
+  write length 1 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x0a]
+  close narrator.device
+  close translator.library
+  rc 0

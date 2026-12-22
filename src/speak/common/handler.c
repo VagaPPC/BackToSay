@@ -21,6 +21,7 @@
 #include <exec/memory.h>
 #include <proto/exec.h>
 
+#include "../../core/accents.h"
 #include "../../core/languages.h"
 #include "../../core/speak_stream.h"
 #include "../../say/common/exec_calls.h"
@@ -42,6 +43,7 @@ struct speaker {
     char *converted;        /* a piece in the set of its language */
     LONG converted_room;
     char phonemes[ROOM];
+    char typed[2 * BTS_SPEAK_ROOM + 1]; /* c1: a piece with its commands */
 };
 
 static UBYTE masks[] = { 3, 5, 10, 12 };
@@ -120,6 +122,10 @@ static void speak(struct speaker *s, const char *text, LONG length)
         s->phonemes[length] = 0;
         write_phonemes(s, length);
         return;
+    }
+    if (s->stream.options.commands) { /* SPK-013 */
+        length = bts_typed_commands(text, length, s->typed, sizeof(s->typed));
+        text = s->typed;
     }
     language = language_of(s);
     text = bts_speech_charset(-1, language, text, &length, &s->converted,

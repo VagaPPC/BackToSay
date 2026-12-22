@@ -32,7 +32,7 @@ void bts_speak_defaults(struct bts_speak_options *o)
     o->rate = DEFAULT_RATE;
     o->pitch = DEFAULT_PITCH;
     o->robot = o->female = 0;
-    o->in_text = o->phonemes = o->lines = 0;
+    o->in_text = o->phonemes = o->lines = o->commands = 0;
     o->language = -1;
 }
 
@@ -76,7 +76,7 @@ void bts_speak_options(struct bts_speak_options *o, const char *text,
             if (found && n >= 65 && n <= 320)
                 o->pitch = (int)n;
             break;
-        case 'o': case 'a': case 'd':
+        case 'o': case 'a': case 'd': case 'c':
             if (i < length && (text[i] == '0' || text[i] == '1')) {
                 const int on = text[i++] == '1';
 
@@ -84,6 +84,8 @@ void bts_speak_options(struct bts_speak_options *o, const char *text,
                     o->in_text = on;
                 else if (c == 'a')
                     o->phonemes = on;
+                else if (c == 'c') /* SPK-013 */
+                    o->commands = on;
                 else
                     o->lines = on;
             }
@@ -215,7 +217,10 @@ int bts_speak_next(struct bts_speak_stream *s, int all, const char **piece,
                 if (s->options.lines)
                     end = i;
                 else if (c == '\n' && s->options.in_text) {
-                    const int line = option_line(s, i + 1, all);
+                    /* a full room gets no more text: what is not seen of
+                     * an "opt/" there is not one */
+                    const int line = option_line(
+                        s, i + 1, all || s->used >= BTS_SPEAK_ROOM);
 
                     if (line < 0)
                         return 0;

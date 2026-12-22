@@ -1065,6 +1065,17 @@ speaks them as text.
                      "effect=Default hello", "EFFECT=opera hello"; the window
                      by hand (vamos has no MUI)
 
+    SAY-017  COMMANDS=ON, ours, one argument, the keyword and its value in
+             any case: from there on, in the text of the arguments, of -x
+             and of a pipe, \name, \{ and \} typed without 7F become the
+             in-text commands of TRN-018 and NAR-089, as in the window
+             (SAY-016); a \ before anything else stays text. COMMANDS=OFF,
+             the default, leaves them as text, as 37.4 does. Another value
+             gives a message and return code 5, as SAY-012.
+             Source: our decision, 2026-12-22 (the owner: a text editor
+             cannot type 7F; an option, so old texts read as before)
+             Test:   say_oracle.c, the questions with COMMANDS=
+
 SPEAK: was asked the questions of tests/compat/speak_oracle.c: speak-handler
 37.4 runs in vamos with the fakes of fake_speech.h, and the program sends the
 packets that dos.library sends, starting one handler for each Open. Its
@@ -1129,7 +1140,8 @@ purpose ("==~") in speak-ours.txt. Test of every rule: make test-vamos-device
              Test:   speak_oracle.c, "opt/d1", "opt/d0"
 
     SPK-007  o1: a line of the text that starts with "opt/", in any case,
-             sets the options of SPK-002, SPK-008, SPK-009 for what comes
+             sets the options of SPK-002, SPK-008, SPK-009, SPK-013 for what
+             comes
              after it, up to a blank; the whole line is not spoken. o0, the
              default: the line is text. 37.4 looks only at the start of a
              Write and drops all of it; ours looks at every line, as the
@@ -1168,6 +1180,19 @@ purpose ("==~") in speak-ours.txt. Test of every rule: make test-vamos-device
              Source: our decision
              Test:   by reading (src/speak/common/handler.c has no globals
                      but SysBase)
+
+    SPK-013  c1, ours: \name, \{ and \} typed without 7F become the
+             in-text commands of TRN-018 and NAR-089, as in the window of
+             Say (SAY-016), so that a file saved from a text editor may
+             change language and effect; a \ before anything else stays
+             text. c0, the default, leaves them as text, as 37.4 does. In
+             the name (SPEAK:opt/c1) or in an option line (SPK-007). A
+             change stays for the next sentences of the same Open, as
+             TRN-018 says of the calls.
+             Source: our decision, 2026-12-22 (the owner: an option, so
+             old texts read as before)
+             Test:   speak_oracle.c, the questions with c1 and c0;
+                     tests/host/test_accents.c, typed()
 
 ## 10. Unit 1 and new functions
 

@@ -175,3 +175,44 @@ int bts_accent_next(struct bts_accent_state *s, const char *text,
             return 1;
     }
 }
+
+long bts_typed_commands(const char *in, long length, char *out, long room)
+{
+    long i = 0, n = 0;
+
+    if (room <= 0)
+        return 0;
+    while (i < length && in[i] != 0 && n < room - 1) {
+        if (in[i] == '\\' && i + 1 < length &&
+            (in[i + 1] == '{' || in[i + 1] == '}')) {
+            if (n + 2 >= room)
+                break;
+            out[n++] = (char)BTS_COMMAND;
+            out[n++] = in[i + 1];
+            i += 2;
+            continue;
+        }
+        if (in[i] == '\\') {
+            char name[32];
+            int k = 0;
+
+            while (k < (int)sizeof(name) - 1 && i + 1 + k < length &&
+                   ((in[i + 1 + k] >= 'a' && in[i + 1 + k] <= 'z') ||
+                    (in[i + 1 + k] >= 'A' && in[i + 1 + k] <= 'Z') ||
+                    (in[i + 1 + k] >= '0' && in[i + 1 + k] <= '9') ||
+                    (in[i + 1 + k] & 0xff) >= 0xc0)) {
+                name[k] = in[i + 1 + k];
+                k++;
+            }
+            name[k] = 0;
+            if (k > 0 && n + 1 < room - 1 &&
+                (bts_language_of_accent(name) >= 0 ||
+                 bts_effect_of_name(name) >= 0 ||
+                 strcmp(name, BTS_EFFECT_OWN_NAME) == 0))
+                out[n++] = (char)BTS_COMMAND;
+        }
+        out[n++] = in[i++];
+    }
+    out[n] = 0;
+    return n;
+}

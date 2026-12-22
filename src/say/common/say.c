@@ -55,6 +55,7 @@ static UBYTE masks[] = { 3, 5, 10, 12 };
 static UWORD rate, pitch, mode, sex;
 /* What the keywords set (SAY-012 to SAY-014): -1 for none. */
 static int language, charset;
+static int commands; /* SAY-017: COMMANDS=ON, \robot typed as a command */
 static int warned;
 static char *converted; /* the text in the set of its language */
 static LONG converted_room;
@@ -153,7 +154,15 @@ static const char *in_charset(const char *text, LONG *length)
 static void speak(const char *text, LONG length)
 {
     LONG done = 0;
+    char *typed = NULL;
 
+    if (commands && length > 0) { /* SAY-017 */
+        typed = bts_alloc((ULONG)length * 2 + 1, 0);
+        if (typed != NULL) {
+            length = bts_typed_commands(text, length, typed, length * 2 + 1);
+            text = typed;
+        }
+    }
     text = in_charset(text, &length);
 
     while (done < length && !broken()) {
@@ -162,7 +171,7 @@ static void speak(const char *text, LONG length)
 
         finish(next);
         if (broken())
-            return;
+            break;
         code = translate((CONST_STRPTR)text + done, length - done,
                          (STRPTR)phonemes[next], ROOM);
         if (phonemes[next][0] != 0) {
@@ -178,9 +187,10 @@ static void speak(const char *text, LONG length)
             next ^= 1;
         }
         if (code >= 0 || -code <= 0)
-            return;
+            break;
         done += -code;
     }
+    FreeVec(typed);
 }
 
 static int is_space(char c)
@@ -312,15 +322,15 @@ static void warn(const char *what, const char *value)
     warned = 1;
 }
 
-/* LANG=, VOICE=, CHARSET=, EFFECT=: the length of the keyword, 0 if a is
- * none. */
+/* LANG=, VOICE=, CHARSET=, EFFECT=, COMMANDS=: the length of the keyword,
+ * 0 if a is none. */
 static int keyword(const char *a)
 {
     static const char *const keys[] = { "LANG=", "VOICE=", "CHARSET=",
-                                        "EFFECT=" };
+                                        "EFFECT=", "COMMANDS=" };
     int k, i;
 
-    for (k = 0; k < 4; k++) {
+    for (k = 0; k < 5; k++) {
         for (i = 0; keys[k][i] && (a[i] & ~32) == (keys[k][i] & ~32); i++)
             ;
         if (keys[k][i] == 0)
@@ -387,6 +397,16 @@ static void use_keyword(const char *a)
 
     if ((a[0] | 32) == 'e') {
         choose_effect(value);
+        return;
+    }
+    if ((a[0] | 32) == 'c' && (a[1] | 32) == 'o') { /* SAY-017 */
+        if ((value[0] | 32) == 'o' && (value[1] | 32) == 'n' && !value[2])
+            commands = 1;
+        else if ((value[0] | 32) == 'o' && (value[1] | 32) == 'f' &&
+                 (value[2] | 32) == 'f' && !value[3])
+            commands = 0;
+        else
+            warn("COMMANDS= takes ON or OFF, not ", value);
         return;
     }
     if ((a[0] | 32) == 'l') {
@@ -553,6 +573,7 @@ LONG say_main(char *line, LONG length, struct WBStartup *wb)
     mode = DEFMODE;
     sex = DEFSEX;
     language = charset = -1;
+    commands = 0;
     warned = 0;
     converted = NULL;
     converted_room = 0;
@@ -604,7 +625,8 @@ LONG say_main(char *line, LONG length, struct WBStartup *wb)
             else if (count == 0)
                 say_text("Usage: Say [-m|-f] [-r|-n] [-s<speed>] "
                          "[-p<pitch>] [LANG=<language>] [VOICE=<voice>] "
-                         "[CHARSET=<set>] [EFFECT=<effect>] [-x <file>] "
+                         "[CHARSET=<set>] [EFFECT=<effect>] [COMMANDS=ON] "
+                         "[-x <file>] "
                          "[text]\n");
         }
     }

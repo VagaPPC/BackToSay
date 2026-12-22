@@ -64,4 +64,12 @@ int bts_accent_next(struct bts_accent_state *s, const char *text,
                     long length, long *at, int fallback,
                     struct bts_segment *segment);
 
+/* Commands typed where 7F cannot be: \name of a language, of an effect or
+ * "default", \{ and \}, made into the commands above (SAY-016 for the
+ * window of Say, SPK-013 for SPEAK: with c1, SAY-017 for COMMANDS=ON in Say).
+ * A \ before anything else stays text. Reads length bytes of in, or up to
+ * its 0; out gets at most room - 1 of them and a 0. Returns the length of
+ * out. */
+long bts_typed_commands(const char *in, long length, char *out, long room);
+
 #endif

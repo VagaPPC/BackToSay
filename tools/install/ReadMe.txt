@@ -64,6 +64,8 @@ Ctrl-C stops it. Besides those, Say takes:
   CHARSET=utf-8      the set of the text: utf-8, latin1, latin2, greek;
                      a text in UTF-8 is recognised by itself
   EFFECT=robot       the effect of the text after it (see Effects)
+  COMMANDS=ON        \robot, \italiano... in the text are commands, as
+                     in the window (see Effects); a file can use them
 A language that is not installed is spoken in English, with return code 5.
 
 The window of Say: type a text and press Return or Speak. Help, or the
@@ -100,6 +102,8 @@ Options go in the name, after opt/: SPEAK:opt/f/s160/p100
   d1          a line feed ends a sentence (d0, the default: it is a space)
   o1          a line that starts with opt/ changes the options
   a1          the text is phonemes
+  c1          \robot, \italiano, \{ \} in the text are commands (see
+              Effects): Type story.txt TO SPEAK:opt/c1
 
 Preferences
 -----------
@@ -144,7 +148,8 @@ translator.library below): the character 7F (hex), then \robot or another
 of the words above, or \default for the effect of the voice; inside
 7F { and 7F } only for that part. This works in texts for translator.library
 and unit 1, and in the phonemes of narrator.device; in the window of Say
-they are typed without the 7F.
+they are typed without the 7F, and so in a file for Say COMMANDS=ON or
+SPEAK:opt/c1, since a text editor cannot type 7F.
 
 Languages
 ---------

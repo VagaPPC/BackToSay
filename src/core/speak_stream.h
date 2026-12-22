@@ -23,6 +23,7 @@ struct bts_speak_options {
     int in_text;       /* o1: option lines in the text */
     int phonemes;      /* a1: the text is phonemes */
     int lines;         /* d1: a line feed ends a sentence */
+    int commands;      /* c1: \robot, \italiano... typed as commands */
     int language;      /* l<name>: languages.h; -1 none */
 };
 

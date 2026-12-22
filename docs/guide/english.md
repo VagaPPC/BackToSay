@@ -102,7 +102,7 @@ An option counts from where it is written: `Say hello -f there` says
 file (`Say <file`); from an interactive Shell, and from Workbench, it opens
 its window. Ctrl-C stops it.
 
-BackToSay adds four keywords:
+BackToSay adds five keywords:
 
 | Keyword | Meaning |
 |---|---|
@@ -110,6 +110,7 @@ BackToSay adds four keywords:
 | VOICE=it-female | a voice of the preferences: its language and sex |
 | CHARSET=utf-8 | the set of the text: utf-8, latin1, latin2, greek |
 | EFFECT=robot | the effect of the text after it |
+| COMMANDS=ON | `\robot`, `\italiano`... in the text are commands (see below) |
 
 A text in UTF-8 is recognised by itself. A language that is not installed,
 or an unknown effect, is spoken in English or without the effect, with
@@ -133,6 +134,18 @@ character 7F (hex) before the backslash.
 ```
 
 Example: `Hello \robot I am a robot \default and now I am not.`
+
+In a text editor the character 7F cannot be typed. To use the commands in
+a file, as they are written above, tell Say or SPEAK: to read them:
+
+```
+Say COMMANDS=ON -x story.txt
+Type story.txt TO SPEAK:opt/c1
+```
+
+Without COMMANDS=ON or c1 a backslash is text, as with the original Say,
+so old texts are read as before. A backslash before any other word stays
+text in any case.
 
 The languages work in texts, not in phonemes: phonemes of narrator.device
 are always spoken by an English voice. The effects work in both.
@@ -285,8 +298,10 @@ Options go in the name, after opt/: `SPEAK:opt/f/s160/p100`
 | d1 | a line feed ends a sentence (d0, the default: it is a space) |
 | o1 | a line that starts with opt/ changes the options |
 | a1 | the text is phonemes |
+| c1 | `\robot`, `\italiano`... in the text are commands |
 
-Without l the language is that of the voice, or the one recognised.
+Without l the language is that of the voice, or the one recognised. For
+c1, see [Commands in the text](#commands).
 
 ## For programmers {#programmers}
 

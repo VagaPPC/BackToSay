@@ -294,44 +294,10 @@ static int speaking(void)
     return busy[0] || busy[1] || ph_busy;
 }
 
-/* SAY-016: what is typed in the window, \robot, \italiano, \{ and \},
- * becomes the in-text commands of TRN-018 and NAR-089, which start with
- * 7F, a character no field can take. A \ before anything else is text. */
+/* SAY-016: what is typed becomes in-text commands (accents.h). */
 static void to_commands(const char *in, char *out, long room)
 {
-    long n = 0;
-
-    while (*in != 0 && n < room - 1) {
-        if (in[0] == '\\' && (in[1] == '{' || in[1] == '}')) {
-            if (n + 2 >= room)
-                break;
-            out[n++] = BTS_COMMAND;
-            out[n++] = in[1];
-            in += 2;
-            continue;
-        }
-        if (in[0] == '\\') {
-            char name[32];
-            int k = 0;
-
-            while (k < (int)sizeof(name) - 1 &&
-                   ((in[1 + k] >= 'a' && in[1 + k] <= 'z') ||
-                    (in[1 + k] >= 'A' && in[1 + k] <= 'Z') ||
-                    (in[1 + k] >= '0' && in[1 + k] <= '9') ||
-                    (in[1 + k] & 0xff) >= 0xc0)) {
-                name[k] = in[1 + k];
-                k++;
-            }
-            name[k] = 0;
-            if (k > 0 && n + 1 < room - 1 &&
-                (bts_language_of_accent(name) >= 0 ||
-                 bts_effect_of_name(name) >= 0 ||
-                 strcmp(name, BTS_EFFECT_OWN_NAME) == 0))
-                out[n++] = BTS_COMMAND;
-        }
-        out[n++] = *in++;
-    }
-    out[n] = 0;
+    bts_typed_commands(in, 0x7fffffffL, out, room);
 }
 
 /* The other way, for the phonemes shown: 7F \name as \name, 7F { as \{. */

@@ -267,6 +267,54 @@
   close narrator.device
   close translator.library
   close -1 0
+==~ Open SPEAK:opt/c1, [\robot hello. \{ \italiano ciao \} \x\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 14 room 2040 [\x7f\robot hello.] -> 0
+  write length 14 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x7f\ROBOT HELLO.]
+  translate length 24 room 2040 [\x7f{ \x7f\italiano ciao \x7f} \x] -> 0
+  write length 24 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x7f{ \x7f\ITALIANO CIAO \x7f} \X]
+  wrote 38 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:, [\robot hello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 12 room 2040 [\robot hello] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\ROBOT HELLO]
+  wrote 13 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/c0, [\robot hello\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 12 room 2040 [\robot hello] -> 0
+  write length 12 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\ROBOT HELLO]
+  wrote 13 0
+  close narrator.device
+  close translator.library
+  close -1 0
+==~ Open SPEAK:opt/o1, [opt/c1\x0a\italiano ciao\x0aopt/c0\x0a\robot hi\x0a]
+  startup -1 0
+  open translator.library version 0
+  open narrator.device unit 0 flags 0
+  open -1 0 port -1
+  translate length 15 room 2040 [\x7f\italiano ciao] -> 0
+  write length 15 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\x7f\ITALIANO CIAO]
+  translate length 9 room 2040 [\robot hi] -> 0
+  write length 9 rate 150 pitch 110 mode 0 sex 0 volume 64 sampfreq 22200 mouths 0 masks 4 flags 0 size 88 [\ROBOT HI]
+  wrote 39 0
+  close narrator.device
+  close translator.library
+  close -1 0
 ==~ Open SPEAK:, [<]
   startup -1 0
   open 0 209

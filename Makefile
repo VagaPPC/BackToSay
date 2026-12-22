@@ -854,7 +854,7 @@ try-mos: need-68k need-mos $(MOSMODULES) $(B)/mos/ttsbench $(O68)/narrator_oracl
 	cp $(B)/mos/Say $(TRYM)/Say-mos
 	mkdir -p $(TRYM)/L
 	cp $(B)/mos/speak-handler $(TRYM)/L/
-	cp tests/texts/en-medium.txt tools/try/RunTryMOS tools/try/DebugSayMOS tools/try/WindowsMOS tools/try/MountList tools/try/say-input.txt $(TRYM)/
+	cp tests/texts/en-medium.txt tools/try/RunTryMOS tools/try/WindowsMOS tools/try/CommandsMOS tools/try/commands.txt tools/try/MountList tools/try/say-input.txt $(TRYM)/
 	@# the windows: the preferences, their catalogs in PROGDIR:Catalogs, the
 	@# manuals for HELP: and the logo of the About, as make dist puts them
 	cp $(B)/mos/BackToSay $(TRYM)/

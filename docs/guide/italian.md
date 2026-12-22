@@ -107,7 +107,7 @@ con una voce femminile. Senza testo Say legge una pipe o un file rediretto
 (`Say <file`); da una Shell interattiva, e dal Workbench, apre la sua
 finestra. Ctrl-C lo ferma.
 
-BackToSay aggiunge quattro parole chiave:
+BackToSay aggiunge cinque parole chiave:
 
 | Parola chiave | Significato |
 |---|---|
@@ -115,6 +115,7 @@ BackToSay aggiunge quattro parole chiave:
 | VOICE=it-female | una voce delle preferenze: la sua lingua e il sesso |
 | CHARSET=utf-8 | il set del testo: utf-8, latin1, latin2, greek |
 | EFFECT=robot | l'effetto del testo che segue |
+| COMMANDS=ON | `\robot`, `\italiano`... nel testo sono comandi (vedi sotto) |
 
 Un testo in UTF-8 viene riconosciuto da solo. Una lingua non installata, o
 un effetto sconosciuto, viene detto in inglese o senza l'effetto, con
@@ -138,6 +139,18 @@ carattere 7F (esadecimale) prima della barra rovesciata.
 ```
 
 Esempio: `Ciao \robot sono un robot \default e ora non più.`
+
+In un text editor il carattere 7F non si può scrivere. Per usare i comandi
+in un file, scritti come qui sopra, di' a Say o a SPEAK: di leggerli:
+
+```
+Say COMMANDS=ON -x storia.txt
+Type storia.txt TO SPEAK:opt/c1
+```
+
+Senza COMMANDS=ON o c1 la barra rovesciata è testo, come con il Say
+originale, così i vecchi testi si leggono come prima. Una barra rovesciata
+davanti a qualsiasi altra parola resta comunque testo.
 
 Le lingue funzionano nei testi, non nei fonemi: i fonemi di
 narrator.device sono sempre detti da una voce inglese. Gli effetti
@@ -291,8 +304,10 @@ Le opzioni vanno nel nome, dopo opt/: `SPEAK:opt/f/s160/p100`
 | d1 | un a capo chiude la frase (d0, predefinito: è uno spazio) |
 | o1 | una riga che inizia con opt/ cambia le opzioni |
 | a1 | il testo è in fonemi |
+| c1 | `\robot`, `\italiano`... nel testo sono comandi |
 
-Senza l la lingua è quella della voce, o quella riconosciuta.
+Senza l la lingua è quella della voce, o quella riconosciuta. Per c1,
+vedi [Comandi nel testo](#commands).
 
 ## Per i programmatori {#programmers}
 

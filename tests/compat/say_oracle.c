@@ -240,6 +240,14 @@ int main(int argc, char **argv)
     ask_ours("LANG=pl CHARSET=utf-8 \305\274\303\263\305\202w", NULL);
     ask_ours("LANG=el \316\272\316\261\316\271", NULL);
     ask_ours("\"LANG=it\" ciao", NULL);
+    /* SAY-017: \robot typed, without 7F, as a command only with
+     * COMMANDS=ON; a \ before anything else stays text */
+    ask_ours("COMMANDS=ON \\robot hello \\{ \\italiano ciao \\} \\x", NULL);
+    ask_ours("\\robot hello", NULL);
+    ask_ours("commands=on hello COMMANDS=off \\robot hello", NULL);
+    ask_ours("COMMANDS=maybe hello", NULL);
+    file("typed.txt", "\\italiano Ciao. \\robot Hello.\n");
+    ask_ours("COMMANDS=ON -x @typed.txt", NULL);
     translator.lib.lib_Version = 37;
     UnLoadSeg(say);
     printf("end\n");

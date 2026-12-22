@@ -201,18 +201,3 @@ long bts_translate_more(struct bts_writer *w, const char *text, long length)
     option_separate_words = 0;
     return stop;
 }
-
-long bts_translate(const char *text, long length, char *out, long room)
-{
-    struct bts_writer w;
-    long i, stop;
-
-    if (room <= 0)
-        return 0;
-    for (i = 0; i < length && text[i]; i++)
-        ;
-    bts_writer_start(&w, out, room);
-    stop = bts_translate_more(&w, text, i);
-    bts_writer_end(&w);
-    return stop < 0 ? 0 : -stop;
-}

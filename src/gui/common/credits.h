@@ -37,6 +37,7 @@ static const struct {
     { "emeck", MSG_THANKS_EMECK },
     { "Walkero", MSG_THANKS_WALKERO },
     { "IGP Tech Blog", MSG_THANKS_IGP },
+    { "SkIzZoLfs", MSG_THANKS_SKIZZOLFS },
 };
 
 /* The programs BackToSay is built on, in the Credits window (and in the

@@ -160,8 +160,40 @@ static void effects(void)
     effect_runs("no 7F, no command", &s, "\\robot z", "en/own:\\robot z|");
 }
 
+/* SAY-016, SPK-013, SAY-017: commands typed without 7F */
+static void typed_one(const char *in, const char *expected, long room)
+{
+    char out[64];
+    const long n = bts_typed_commands(in, (long)strlen(in), out, room);
+
+    if (strcmp(out, expected) != 0 || n != (long)strlen(expected)) {
+        printf("typed %s: \"%s\" (%ld), expected \"%s\" FAILED\n", in, out,
+               n, expected);
+        failed = 1;
+    }
+}
+
+static void typed(void)
+{
+    char out[8];
+
+    typed_one("\\robot hi", "\177\\robot hi", 64);
+    typed_one("\\italiano ciao", "\177\\italiano ciao", 64);
+    typed_one("\\{ a \\}", "\177{ a \177}", 64);
+    typed_one("\\default", "\177\\default", 64);
+    typed_one("\\x and \\ and \\", "\\x and \\ and \\", 64);
+    typed_one("C:\\path", "C:\\path", 64);
+    /* the room ends: never more than room - 1, and no half command */
+    typed_one("\\robot", "\177\\rob", 6);
+    typed_one("ab\\{", "ab", 4);
+    /* length bounds the input, as a piece of SPEAK: */
+    same("typed length", bts_typed_commands("\\robot", 3, out, sizeof(out)),
+         3);
+}
+
 int main(void)
 {
+    typed();
     names();
     commands();
     effects();

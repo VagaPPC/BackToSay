@@ -1,0 +1,2 @@
+Hello, I speak normally. \robot Now I am a robot. \default And now I am not.
+\italiano Adesso parlo in italiano. \{ \alien Questa parte è aliena. \} E questa no.

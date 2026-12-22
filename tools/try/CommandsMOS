@@ -1,0 +1,22 @@
+; BackToSay: commands typed in a file (SAY-017, SPK-013), on MorphOS:
+; commands.txt is read three times. The file is Latin-1, as an editor of
+; the Amiga writes it.
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try-mos". Run from this drawer with Execute.
+FailAt 21
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:Libs ADD
+Assign LIBS: TRY:Data ADD
+Echo "1/3 Say without COMMANDS=ON: the backslashes are read as text"
+Say-mos -x commands.txt
+Echo "2/3 Say COMMANDS=ON: robot, Italian, alien, then not"
+Say-mos COMMANDS=ON -x commands.txt
+Echo "3/3 SPEAK:opt/c1: the same as 2"
+Mount >NIL: BTSPEAK: FROM TRY:MountList
+Type commands.txt TO BTSPEAK:opt/c1
+Assign >NIL: BTSPEAK: DISMOUNT
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:Libs REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Echo "Finished."

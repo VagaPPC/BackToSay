@@ -179,6 +179,32 @@ int main(void)
         same("nothing lost", total, length + 1);
     }
 
+    /* SPK-005, SPK-007: the room full, with a line feed and the start of
+     * "opt/" at its very end: the handler must still get a piece, or its
+     * ACTION_WRITE goes round for ever */
+    {
+        static struct bts_speak_stream s;
+        static char text[BTS_SPEAK_ROOM + 40];
+        const char *piece;
+        long at = 0, n, length, rounds = 0;
+        int got = 0;
+
+        for (i = 0; i < BTS_SPEAK_ROOM - 2; i++)
+            text[i] = "words "[i % 6];
+        memcpy(text + BTS_SPEAK_ROOM - 2, "\nopen and more", 15);
+        length = (long)strlen(text);
+        bts_speak_defaults(&o);
+        bts_speak_name(&o, "SPEAK:opt/o1", 12);
+        bts_speak_start(&s, &o);
+        while (at < length && rounds++ < 100) {
+            at += bts_speak_add(&s, text + at, length - at);
+            while (bts_speak_next(&s, 0, &piece, &n))
+                got = 1;
+        }
+        same("full room with opt/ at its end: no endless write", at, length);
+        same("full room with opt/ at its end: a piece", got, 1);
+    }
+
     printf("speak: %s\n", failed ? "FAILED" : "passed");
     return failed;
 }

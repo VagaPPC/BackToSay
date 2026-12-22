@@ -341,7 +341,7 @@ MSG_HELPTXT_USE
 \ebSay\en\nScrivi un testo e premi Invio o Parla. Sotto compaiono i suoi fonemi: modificali e premi Invio, o Parla, per sentirli così come sono scritti. Con "Il testo è in fonemi" attivo, è il testo stesso a essere detto come fonemi.\nCon "Voce delle preferenze" attiva, Say parla come la maggior parte dei programmi, con la voce e l'effetto delle preferenze; spenta, con la voce, la velocità e l'altezza scelte qui. Trascina un file di testo sulla finestra per sentirlo.
 ;
 MSG_HELPTXT_COMMANDS
-\ebComandi nel testo e nei fonemi\en\nLa lista Effetto li scrive dove si trova il cursore; si possono anche scrivere a mano.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     un effetto, da quel punto in poi\n\\none      nessun effetto\n\\default   di nuovo l'effetto della voce\n\\italiano  una lingua, da quel punto in poi\n          (\\english, \\deutsch... nel testo)\n\\{ ... \\}  solo la parte tra i due\nEsempio: Ciao \\robot sono un robot \\default e ora non più.\nI programmi scrivono gli stessi comandi con il carattere 7F (esadecimale) prima della \\.
+\ebComandi nel testo e nei fonemi\en\nLa lista Effetto li scrive dove si trova il cursore; si possono anche scrivere a mano.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     un effetto, da quel punto in poi\n\\none      nessun effetto\n\\default   di nuovo l'effetto della voce\n\\italiano  una lingua, da quel punto in poi\n          (\\english, \\deutsch... nel testo)\n\\{ ... \\}  solo la parte tra i due\nEsempio: Ciao \\robot sono un robot \\default e ora non più.\nI programmi scrivono gli stessi comandi con il carattere 7F (esadecimale) prima della \\.\nIn un file: Say COMMANDS=ON -x file, oppure SPEAK:opt/c1.
 ;
 MSG_HELPTXT_NARRATOR
 \ebFonemi di narrator.device\en\nI fonemi del narrator dell'Amiga, detti sempre da una voce inglese. Gli spazi separano le parole. Gli esempi sono parole inglesi.\nVocali\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nVocale e consonante\nIL UL bottle  IM UM bottom  IN UN button\nConsonanti\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nSpeciali\nDX T breve (butter)  LX L dopo vocale\nRX R dopo vocale     Q  colpo di glottide\nQX un attimo di silenzio\nAccento: una cifra dopo una vocale, LX o RX: 1-2 debole, 3-6 normale, 7-9 forte.\nPunteggiatura: spazio ( ) tra le parole, - pausa breve, virgola pausa, . o # fine della frase, ? domanda.\nEsempio: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
@@ -426,4 +426,7 @@ le icone della finestra Informazioni
 ;
 MSG_NO_URL
 Non si può aprire %s:\nOpenURL non è installato.
+;
+MSG_THANKS_SKIZZOLFS
+Per il suo prezioso orecchio da musicista
 ;
