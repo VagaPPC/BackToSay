@@ -5,19 +5,22 @@
 ; Installer 43 and the Installer of AmigaOS 4. It puts our narrator.device,
 ; translator.library, Say and speak-handler in the places of the
 ; originals, keeps the originals the first time, and can put them back.
-; One archive for both systems: the native files of AmigaOS 4 are in
-; Files/OS4, everything else is shared. Made into the archive by
+; One archive for the three systems: the native files of AmigaOS 4 are in
+; Files/OS4, those of MorphOS in Files/MOS, everything else is shared. Made into the archive by
 ; "make dist", which writes the version below.
 
 (set @app-name "BackToSay")
 (set #version "@VERSION@")
 (set #backup "SYS:Storage/BackToSay-originals")
 (set #files "Files")
-; AmigaOS 4: exec 50 or newer, but MorphOS has exec 50 too, and MOSSYS:
-(set #os4 (AND (>= (/ (getversion) 65536) 50)
-               (= (exists "MOSSYS:" (noreq)) 0)))
+; MorphOS has MOSSYS:; AmigaOS 4 has exec 50 or newer, and no MOSSYS:
+(set #mos (<> (exists "MOSSYS:" (noreq)) 0))
+(set #os4 (AND (>= (/ (getversion) 65536) 50) (= #mos 0)))
+(set #ppc (OR #os4 #mos))
 ; the programs, libraries and devices of this system
-(set #bin (if #os4 (tackon #files "OS4") #files))
+(set #bin (if #os4 (tackon #files "OS4")
+              (if #mos (tackon #files "MOS") #files)))
+(set #machine (if #mos "the computer" "the Amiga"))
 
 ; Short: on a screen of 256 lines the box of the user level comes right
 ; under it. What it needs is checked below, each with a message.
@@ -25,16 +28,17 @@
   (cat "BackToSay " #version " (beta)\n\n"
        "A free narrator.device, translator.library and Say, "
        "built on espeak-ng"
-       (if #os4 ", native for AmigaOS 4." ".")))
+       (if #os4 ", native for AmigaOS 4."
+           (if #mos ", native for MorphOS." "."))))
 
 (welcome #intro)
 
 ; ------------------------------------------------------------- the machine
 
-; the processor only on AmigaOS 3: on AmigaOS 4 BTSCheck would see the
-; 68k of the emulator, and the files are for the PowerPC
+; the processor only on AmigaOS 3: on AmigaOS 4 and MorphOS BTSCheck
+; would see the 68k of the emulator, and the files are for the PowerPC
 (set #fpu 0)
-(if (= #os4 0)
+(if (= #ppc 0)
   (
     (set #cpu (run (tackon #files "C/BTSCheck")))
     (if (= #cpu 20)
@@ -155,7 +159,8 @@
       (P_shell (cat "Delete \"" #backup "\" ALL QUIET FORCE >NIL:"))
     )
     (exit "BackToSay is removed, and the original files are back where they "
-          "were. Restart the Amiga, so that no BackToSay is left in memory."
+          "were. Restart " #machine ", so that no BackToSay is left in "
+          "memory."
           (quiet))
   )
 )
@@ -268,11 +273,13 @@
 (copylib
   (prompt (if #os4
             "Installing backtosay.library, the engine, for AmigaOS 4"
+            (if #mos
+            "Installing backtosay.library, the engine, for MorphOS"
             (if #fpu
               "Installing backtosay.library, the engine, for an FPU"
-              "Installing backtosay.library, the engine, without an FPU")))
+              "Installing backtosay.library, the engine, without an FPU"))))
   (help @copylib-help)
-  (source (if #os4 (tackon #bin "Libs/backtosay.library")
+  (source (if #ppc (tackon #bin "Libs/backtosay.library")
                    (tackon #files (if #fpu "LibsFPU/backtosay.library"
                                            "Libs/backtosay.library"))))
   (dest "LIBS:"))
@@ -398,7 +405,8 @@
 )
 
 (exit (cat "BackToSay " #version " is installed.\n\n"
-           "Restart the Amiga before you use it, so that no old narrator.device "
+           "Restart " #machine " before you use it, so that no old "
+           "narrator.device "
            "or translator.library is left in memory.\n\n"
            "To remove it, start this installer again and choose Uninstall: "
            "the original files are kept in " #backup ".")

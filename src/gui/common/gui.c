@@ -347,8 +347,8 @@ static GUI_DISPATCHER(ball_dispatch)
 #endif
 
 static struct MUI_CustomClass *ball_class;
-static Object *about_window, *thanks_window;
-static char about_text[1400], thanks_text[800];
+static Object *about_window, *thanks_window, *credits_window;
+static char about_text[600], thanks_text[800], credits_text[1600];
 
 static Object *close_button(Object *window)
 {
@@ -366,19 +366,127 @@ static void closes(Object *window)
              (IPTR)window, 3, MUIM_Set, MUIA_Window_Open, FALSE);
 }
 
-/* The logo of the author, installed with the voice data; datatypes read
- * it (Dtpic: MUI and Zune). Without the file or the class, no logo. */
+/* The pictures of the About window, installed with the voice data: the
+ * logo of the author and the icons of its links. Datatypes read them
+ * (Dtpic: MUI and Zune); without the file, a datatype for it or the
+ * class, there is no picture and the window is the same without it. */
 #define LOGO_FILE "LIBS:BackToSay/VagaPPC.iff"
+#define MAIL_ICON "LIBS:BackToSay/mail.png"
+#define DONATE_ICON "LIBS:BackToSay/kofi.png"
+#define BOING_ICON "LIBS:BackToSay/emoticon_boing.png"
 
-static Object *logo(void)
+static Object *picture(const char *file)
 {
-    BPTR lock = Lock((CONST_STRPTR)LOGO_FILE, SHARED_LOCK);
+    BPTR lock = Lock((CONST_STRPTR)file, SHARED_LOCK);
 
     if (lock == 0)
         return NULL;
     UnLock(lock);
-    return MUI_NewObject(MUIC_Dtpic, MUIA_Dtpic_Name, (IPTR)LOGO_FILE,
-                         TAG_DONE);
+    return MUI_NewObject(MUIC_Dtpic, MUIA_Dtpic_Name, (IPTR)file, TAG_DONE);
+}
+
+/* A link of the About window was pressed: its address goes to OpenURL
+ * (openurl.library, which hands it to the browser or the mail program of
+ * its preferences), else to the URL: device of AmigaOS 4. */
+static GUI_HOOK(open_link, IPTR *)
+{
+    const char *url = (const char *)args[0];
+    struct Process *me = (struct Process *)FindTask(NULL);
+    APTR window = me->pr_WindowPtr;
+    char command[160];
+    struct TagItem tags[] = {
+        { SYS_Input, 0 },
+        { SYS_Output, 0 },
+        { TAG_DONE, 0 }
+    };
+    LONG rc;
+    BPTR file;
+
+    (void)hook;
+    snprintf(command, sizeof(command), "OpenURL \"%s\"", url);
+    tags[0].ti_Data = (ULONG)Open((CONST_STRPTR)"NIL:", MODE_OLDFILE);
+    tags[1].ti_Data = (ULONG)Open((CONST_STRPTR)"NIL:", MODE_NEWFILE);
+    rc = SystemTagList((CONST_STRPTR)command, tags);
+    /* a command that ran to its end leaves its streams to the caller */
+    if (tags[0].ti_Data != 0)
+        Close((BPTR)tags[0].ti_Data);
+    if (tags[1].ti_Data != 0)
+        Close((BPTR)tags[1].ti_Data);
+    if (rc == 0)
+        return 0;
+    snprintf(command, sizeof(command), "URL:%s", url);
+    me->pr_WindowPtr = (APTR)-1; /* no "insert volume URL:" */
+    file = Open((CONST_STRPTR)command, MODE_OLDFILE);
+    me->pr_WindowPtr = window;
+    if (file != 0) {
+        Close(file);
+        return 0;
+    }
+    MUI_Request(_app(obj), NULL, 0, (STRPTR)S(MSG_ABOUT_TITLE),
+                (STRPTR)S(MSG_OK), (STRPTR)S(MSG_NO_URL), (IPTR)url);
+    return 0;
+}
+
+static struct Hook link_hook = { { NULL, NULL },
+                                 (ULONG (*)())GUI_ENTRY(open_link), NULL,
+                                 NULL };
+
+/* Text that does not grow with the window. */
+static Object *label(const char *text)
+{
+    return MUI_NewObject(MUIC_Text, MUIA_Text_Contents, (IPTR)text,
+                         MUIA_Text_SetMax, TRUE, TAG_DONE);
+}
+
+/* Underlined text that opens url (a constant) when pressed. */
+static Object *link(const char *text, const char *url)
+{
+    char shown[96];
+    Object *o;
+
+    snprintf(shown, sizeof(shown), "\33u%s", text);
+    o = MUI_NewObject(MUIC_Text, MUIA_Text_Contents, (IPTR)shown,
+                      MUIA_Text_SetMax, TRUE,
+                      MUIA_InputMode, MUIV_InputMode_RelVerify, TAG_DONE);
+    if (o != NULL)
+        DoMethod(o, MUIM_Notify, MUIA_Pressed, FALSE, MUIV_Notify_Self, 3,
+                 MUIM_CallHook, (IPTR)&link_hook, (IPTR)url);
+    return o;
+}
+
+/* A centred row: an icon, then up to two objects; any may be NULL. */
+static Object *row(Object *icon, Object *a, Object *b)
+{
+    return MUI_NewObject(MUIC_Group,
+        MUIA_Group_Horiz, TRUE,
+        MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Rectangle, TAG_DONE),
+        icon != NULL ? MUIA_Group_Child : TAG_IGNORE, (IPTR)icon,
+        a != NULL ? MUIA_Group_Child : TAG_IGNORE, (IPTR)a,
+        b != NULL ? MUIA_Group_Child : TAG_IGNORE, (IPTR)b,
+        MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Rectangle, TAG_DONE),
+        TAG_DONE);
+}
+
+/* Each line of text centred: MUI keeps the alignment of a line only. */
+static size_t centred_lines(char *to, size_t room, const char *text)
+{
+    size_t n = 0;
+
+    if (room == 0)
+        return 0;
+    for (;;) {
+        if (n + 2 < room) {
+            to[n++] = '\33';
+            to[n++] = 'c';
+        }
+        while (*text != 0 && *text != '\n' && n + 1 < room)
+            to[n++] = *text++;
+        if (*text != '\n' || n + 1 >= room)
+            break;
+        to[n++] = *text++;
+    }
+    to[n] = 0;
+    return n;
 }
 
 /* An object centred in a row of its own. */
@@ -494,10 +602,46 @@ static void make_thanks(Object *app)
     DoMethod(app, OM_ADDMEMBER, (IPTR)thanks_window);
 }
 
+/* The programs we are built on, and the license. */
+static void make_credits(Object *app)
+{
+    Object *group;
+    size_t i, n;
+
+    n = (size_t)snprintf(credits_text, sizeof(credits_text), "%s\n",
+                         S(MSG_CREDITS_BUILT));
+    for (i = 0; i < sizeof(credits) / sizeof(credits[0]) &&
+                n < sizeof(credits_text);
+         i++)
+        n += (size_t)snprintf(credits_text + n, sizeof(credits_text) - n,
+                              "\n\33b%s\33n: %s", credits[i].name,
+                              S(credits[i].what));
+    if (n < sizeof(credits_text))
+        snprintf(credits_text + n, sizeof(credits_text) - n, "\n\n%s\n\n%s",
+                 S(MSG_ABOUT_LICENSE), S(MSG_ABOUT_CONTACTS));
+    credits_window = MUI_NewObject(MUIC_Window,
+        MUIA_Window_Title, (IPTR)S(MSG_CREDITS_TITLE),
+        MUIA_Window_ID, MAKE_ID('C', 'R', 'E', 'D'),
+        MUIA_Window_RootObject, (IPTR)(group = MUI_NewObject(MUIC_Group,
+            MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
+                MUIA_Frame, MUIV_Frame_Text,
+                MUIA_Text_Contents, (IPTR)credits_text, TAG_DONE),
+            TAG_DONE)),
+        TAG_DONE);
+    if (credits_window == NULL)
+        return;
+    DoMethod(group, OM_ADDMEMBER,
+             (IPTR)row(NULL, close_button(credits_window), NULL));
+    closes(credits_window);
+    DoMethod(app, OM_ADDMEMBER, (IPTR)credits_window);
+}
+
+/* As the About window of VFM: all centred, the author, the license and
+ * its credits, the mail, the thanks, the donations. */
 static void make_about(Object *app)
 {
-    char languages[200];
-    Object *group, *buttons, *thanks_button, *picture = logo();
+    char languages[200], text[400], by[120];
+    Object *group, *thanks_button, *credits_button, *logo;
     size_t n = 0;
     int l;
 
@@ -507,50 +651,52 @@ static void make_about(Object *app)
             n += (size_t)snprintf(languages + n, sizeof(languages) - n,
                                   "%s%s", n > 0 ? ", " : "",
                                   S(MSG_LANG_EN + l));
-    n = (size_t)snprintf(about_text, sizeof(about_text),
-                         "\33b%s\33n\n\n", S(MSG_ABOUT_TEXT));
-    n += (size_t)snprintf(about_text + n, sizeof(about_text) - n,
-                          S(MSG_ABOUT_AUTHOR), BTS_AUTHOR);
-    n += (size_t)snprintf(about_text + n, sizeof(about_text) - n, "\n");
-    n += (size_t)snprintf(about_text + n, sizeof(about_text) - n,
-                          S(MSG_ABOUT_LANGUAGES), languages);
-    snprintf(about_text + n, sizeof(about_text) - n, "\n\n%s\n\n%s",
-             S(MSG_ABOUT_LICENSE), S(MSG_ABOUT_CONTACTS));
+    snprintf(by, sizeof(by), "%s \33b%s\33n %s", S(MSG_ABOUT_BY),
+             BTS_AUTHOR, BTS_AUTHOR_NAME);
+    n = (size_t)snprintf(text, sizeof(text), "\33bBackToSay\33n\n%s\n%s\n\n%s\n",
+                         BTS_VERSION_TEXT, by, S(MSG_ABOUT_TEXT));
+    n += (size_t)snprintf(text + n, sizeof(text) - n, S(MSG_ABOUT_LANGUAGES),
+                          languages);
+    if (n < sizeof(text))
+        snprintf(text + n, sizeof(text) - n,
+                 "\n\nGNU General Public License v3 or later");
+    centred_lines(about_text, sizeof(about_text), text);
+    logo = picture(LOGO_FILE);
     thanks_button = MUI_MakeObject(MUIO_Button, (IPTR)S(MSG_THANKS_BUTTON));
+    credits_button = MUI_MakeObject(MUIO_Button, (IPTR)S(MSG_CREDITS_BUTTON));
     about_window = MUI_NewObject(MUIC_Window,
         MUIA_Window_Title, (IPTR)S(MSG_ABOUT_TITLE),
         MUIA_Window_ID, MAKE_ID('A', 'B', 'O', 'T'),
         MUIA_Window_RootObject, (IPTR)(group = MUI_NewObject(MUIC_Group,
-            picture != NULL ? MUIA_Group_Child : TAG_IGNORE,
-                (IPTR)(picture != NULL ? centred(picture) : NULL),
+            logo != NULL ? MUIA_Group_Child : TAG_IGNORE,
+                (IPTR)(logo != NULL ? centred(logo) : NULL),
             MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
-                MUIA_Text_Contents,
-                    (IPTR)"\33c\33bBackToSay\33n\n" BTS_VERSION_TEXT,
-                TAG_DONE),
-            MUIA_Group_Child, (IPTR)MUI_NewObject(MUIC_Text,
-                MUIA_Frame, MUIV_Frame_Text,
                 MUIA_Text_Contents, (IPTR)about_text, TAG_DONE),
-            MUIA_Group_Child, (IPTR)(buttons = MUI_NewObject(MUIC_Group,
-                MUIA_Group_Horiz, TRUE,
-                thanks_button != NULL ? MUIA_Group_Child : TAG_IGNORE,
-                    (IPTR)thanks_button,
-                TAG_DONE)),
+            /* under the license, which it shows whole */
+            MUIA_Group_Child, (IPTR)row(NULL, credits_button, NULL),
+            MUIA_Group_Child, (IPTR)row(picture(MAIL_ICON),
+                label(S(MSG_ABOUT_MAIL)), link(BTS_MAIL, BTS_MAIL_URL)),
+            MUIA_Group_Child, (IPTR)row(picture(BOING_ICON), thanks_button,
+                NULL),
+            MUIA_Group_Child, (IPTR)row(picture(DONATE_ICON),
+                label(S(MSG_ABOUT_DONATE)),
+                link(BTS_DONATE_URL, BTS_DONATE_URL)),
             TAG_DONE)),
         TAG_DONE);
     if (about_window == NULL)
         return;
-    {
-        Object *b = close_button(about_window);
-
-        if (b != NULL)
-            DoMethod(buttons, OM_ADDMEMBER, (IPTR)b);
-    }
+    DoMethod(group, OM_ADDMEMBER,
+             (IPTR)row(NULL, close_button(about_window), NULL));
     closes(about_window);
     DoMethod(app, OM_ADDMEMBER, (IPTR)about_window);
     make_thanks(app);
+    make_credits(app);
     if (thanks_button != NULL && thanks_window != NULL)
         DoMethod(thanks_button, MUIM_Notify, MUIA_Pressed, FALSE,
                  (IPTR)thanks_window, 3, MUIM_Set, MUIA_Window_Open, TRUE);
+    if (credits_button != NULL && credits_window != NULL)
+        DoMethod(credits_button, MUIM_Notify, MUIA_Pressed, FALSE,
+                 (IPTR)credits_window, 3, MUIM_Set, MUIA_Window_Open, TRUE);
 }
 
 /* Whether a file is there, with no "insert volume" requester when HELP:
@@ -635,7 +781,7 @@ void gui_end(void)
     if (ball_class != NULL)
         MUI_DeleteCustomClass(ball_class);
     ball_class = NULL;
-    about_window = thanks_window = NULL;
+    about_window = thanks_window = credits_window = NULL;
 #ifdef GUI_ANIMATED
     thanks_list = NULL;
 #endif

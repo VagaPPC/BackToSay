@@ -235,9 +235,6 @@ MSG_ABOUT_TITLE
 MSG_ABOUT_TEXT
 Freie Sprache für den Amiga, auf Basis von espeak-ng: alte\nProgramme sprechen wieder, in vielen Sprachen.
 ;
-MSG_ABOUT_AUTHOR
-Autor: %s
-;
 MSG_ABOUT_LICENSE
 Freie Software unter der GNU General Public License, Version 3\noder später, ohne Gewährleistung: siehe COPYING. Die Fenster\ndürfen MUI mit der Ausnahme in COPYING.MUI verwenden.
 ;
@@ -359,11 +356,53 @@ MSG_THANKS_ALFREDONE
 Erster Unterstützer, großer Amiga-Fan
 ;
 MSG_THANKS_EMECK
-Unterstützer, Entdecker eines sehr ernsten Fehlers und für die genialen Vorschläge
+Unterstützer, Fehlerjäger und Quelle genialer Vorschläge
 ;
 MSG_THANKS_WALKERO
 Für seine große Leidenschaft und Unterstützung von OS4
 ;
 MSG_THANKS_IGP
 Für seinen Kanal und sein großes Wissen
+;
+MSG_ABOUT_BY
+von
+;
+MSG_ABOUT_MAIL
+Mail:
+;
+MSG_ABOUT_DONATE
+Spenden:
+;
+MSG_CREDITS_BUTTON
+Credits
+;
+MSG_CREDITS_TITLE
+Credits und Lizenz
+;
+MSG_CREDITS_BUILT
+BackToSay ist mit diesen Programmen gebaut und getestet;\nDank an ihre Autoren:
+;
+MSG_CREDITS_ESPEAK
+die Stimme
+;
+MSG_CREDITS_MUI
+die Fenster
+;
+MSG_CREDITS_AHI
+der Klang
+;
+MSG_CREDITS_CLIB
+die C-Bibliothek der Einstellungen
+;
+MSG_CREDITS_VAMOS
+die Tests ohne Amiga
+;
+MSG_CREDITS_AMIBERRY
+ein Amiga auf jedem Rechner
+;
+MSG_CREDITS_ICONS
+die Symbole des Info-Fensters
+;
+MSG_NO_URL
+%s kann nicht geöffnet werden:\nOpenURL ist nicht installiert.
 ;

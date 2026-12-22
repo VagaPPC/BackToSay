@@ -236,9 +236,6 @@ MSG_ABOUT_TITLE
 MSG_ABOUT_TEXT
 Ελεύθερη φωνή για το Amiga, βασισμένη στο espeak-ng: τα παλιά\nπρογράμματα μιλούν ξανά, σε πολλές γλώσσες.
 ;
-MSG_ABOUT_AUTHOR
-Δημιουργός: %s
-;
 MSG_ABOUT_LICENSE
 Ελεύθερο λογισμικό με την GNU General Public License, έκδοση 3 ή\nνεότερη, χωρίς καμία εγγύηση: δείτε το COPYING. Τα παράθυρα\nμπορούν να χρησιμοποιούν MUI με την εξαίρεση του COPYING.MUI.
 ;
@@ -360,11 +357,53 @@ MSG_THANKS_ALFREDONE
 Πρώτος υποστηρικτής, μεγάλος λάτρης της Amiga
 ;
 MSG_THANKS_EMECK
-Υποστηρικτής, ανέκαλυψε ένα πολύ σοβαρό σφάλμα, και για τις ευφυείς προτάσεις
+Υποστηρικτής, κυνηγός σφαλμάτων και πηγή ευφυών προτάσεων
 ;
 MSG_THANKS_WALKERO
 Για το μεγάλο του πάθος και την υποστήριξη του OS4
 ;
 MSG_THANKS_IGP
 Για το κανάλι και τη μεγάλη του κουλτούρα
+;
+MSG_ABOUT_BY
+από
+;
+MSG_ABOUT_MAIL
+Mail:
+;
+MSG_ABOUT_DONATE
+Δωρεά:
+;
+MSG_CREDITS_BUTTON
+Συντελεστές
+;
+MSG_CREDITS_TITLE
+Συντελεστές και άδεια
+;
+MSG_CREDITS_BUILT
+Το BackToSay είναι φτιαγμένο με αυτά τα προγράμματα και δοκιμασμένο με αυτά·\nευχαριστούμε τους δημιουργούς τους:
+;
+MSG_CREDITS_ESPEAK
+η φωνή
+;
+MSG_CREDITS_MUI
+τα παράθυρα
+;
+MSG_CREDITS_AHI
+ο ήχος
+;
+MSG_CREDITS_CLIB
+η βιβλιοθήκη C των προτιμήσεων
+;
+MSG_CREDITS_VAMOS
+οι δοκιμές χωρίς Amiga
+;
+MSG_CREDITS_AMIBERRY
+ένα Amiga σε κάθε υπολογιστή
+;
+MSG_CREDITS_ICONS
+τα εικονίδια του παραθύρου Πληροφορίες
+;
+MSG_NO_URL
+Δεν ανοίγει το %s:\nτο OpenURL δεν είναι εγκατεστημένο.
 ;

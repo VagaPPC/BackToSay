@@ -330,7 +330,10 @@ in ENV:BackToSay/ (ENVARC: copy).
       MUI windows, the boing in ARGB through cybergraphics. `make try-mos`
       makes the drawer for the Mac mini, with the 68k tests of try-os4
       (tools/try/RunTryMOS).
-   2) One installer and one archive for OS3, OS4 and MorphOS.
+   2) One installer and one archive for OS3, OS4 and MorphOS: the native
+      files of MorphOS in Files/MOS, stripped keeping __abox__ and
+      __start; the installer knows MorphOS by MOSSYS:. Installed and
+      removed on the Mac mini.
 6. Full installer, release 1.0.
 
 After 1.0: Piper/Wyoming plugin, Russian, AMMX on 68080, singing mode

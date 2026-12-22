@@ -11,6 +11,7 @@
 #                            DIR/BackToSay/Files/Utilities/Say.info and
 #                            DIR/BackToSay/Files/Prefs/BackToSay.info,
 #                            and the same two in Files/OS4 for AmigaOS 4
+#                            and in Files/MOS for MorphOS
 #
 # The installer's icon is Install-template.info, the one of the owner's
 # ng-nfs-handler, with our tooltypes in place of its own. Say and the
@@ -162,7 +163,8 @@ def main():
                                           "MINUSER=EXPERT")))
     with open(os.path.join(here, "Say-template.info"), "rb") as f:
         say_icon = f.read()
-    for files in ("Files", os.path.join("Files", "OS4")):
+    for files in ("Files", os.path.join("Files", "OS4"),
+                  os.path.join("Files", "MOS")):
         # Say's window has a process and a stack of its own
         say = os.path.join(top, "BackToSay", files, "Utilities", "Say.info")
         with open(say, "wb") as f:

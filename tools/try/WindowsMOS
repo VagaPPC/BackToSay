@@ -1,0 +1,17 @@
+; BackToSay: the windows only, on MorphOS: Say, then the preferences,
+; with the files of this drawer, to look at them by hand.
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try-mos". Run from this drawer with Execute.
+FailAt 21
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:Libs ADD
+Assign LIBS: TRY:Data ADD
+Echo "1/2 The window of Say: look at it, then quit Say."
+Say-mos
+Echo "2/2 The BackToSay preferences: look at them, then Cancel."
+BackToSay
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:Libs REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Echo "Finished."

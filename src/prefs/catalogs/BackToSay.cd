@@ -242,9 +242,6 @@ About BackToSay
 MSG_ABOUT_TEXT (76//)
 Free speech for the Amiga, built on espeak-ng: old programs\nspeak again, in many languages.
 ;
-MSG_ABOUT_AUTHOR (77//)
-Author: %s
-;
 MSG_ABOUT_LICENSE (78//)
 Free software under the GNU General Public License, version 3\nor later, with no warranty: see COPYING. The windows may use MUI\nunder the exception in COPYING.MUI.
 ;
@@ -387,11 +384,53 @@ MSG_THANKS_ALFREDONE (133//)
 First supporter, a great Amiga fan
 ;
 MSG_THANKS_EMECK (134//)
-Supporter, discoverer of a very serious bug, and for the brilliant suggestions
+Supporter, bug hunter and a brilliant source of suggestions
 ;
 MSG_THANKS_WALKERO (135//)
 For his great passion and support of OS4
 ;
 MSG_THANKS_IGP (136//)
 For the channel and the great culture
+;
+MSG_ABOUT_BY (137//)
+by
+;
+MSG_ABOUT_MAIL (138//)
+Mail:
+;
+MSG_ABOUT_DONATE (139//)
+Donate:
+;
+MSG_CREDITS_BUTTON (140//)
+Credits
+;
+MSG_CREDITS_TITLE (141//)
+Credits and license
+;
+MSG_CREDITS_BUILT (142//)
+BackToSay is built on these programs, and tested with them;\nthanks to their authors:
+;
+MSG_CREDITS_ESPEAK (143//)
+the voice
+;
+MSG_CREDITS_MUI (144//)
+the windows
+;
+MSG_CREDITS_AHI (145//)
+the sound
+;
+MSG_CREDITS_CLIB (146//)
+the C library of the preferences
+;
+MSG_CREDITS_VAMOS (147//)
+the tests without an Amiga
+;
+MSG_CREDITS_AMIBERRY (148//)
+an Amiga on every computer
+;
+MSG_CREDITS_ICONS (149//)
+the icons of the About window
+;
+MSG_NO_URL (150//)
+%s cannot be opened:\nOpenURL is not installed.
 ;

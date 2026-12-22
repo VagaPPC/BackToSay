@@ -816,7 +816,7 @@ try-os4: need-68k need-os4 $(OS4MODULES) $(B)/os4/ttsbench $(O)/narrator_oracle 
 	@# manuals for HELP: and the logo of the About, as make dist puts them
 	cp $(B)/os4/BackToSay $(TRY4)/
 	cp $(OS4_SDK)/clib4/clib4.library $(TRY4)/Libs/ # the preferences need it
-	cp src/gui/images/VagaPPC.iff $(TRY4)/Data/BackToSay/
+	cp $(GUI_IMAGES) $(TRY4)/Data/BackToSay/
 	for ct in $(PREFS_LANGUAGES); do \
 	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
 	  mkdir -p "$(TRY4)/Catalogs/$$name" && \
@@ -854,11 +854,11 @@ try-mos: need-68k need-mos $(MOSMODULES) $(B)/mos/ttsbench $(O68)/narrator_oracl
 	cp $(B)/mos/Say $(TRYM)/Say-mos
 	mkdir -p $(TRYM)/L
 	cp $(B)/mos/speak-handler $(TRYM)/L/
-	cp tests/texts/en-medium.txt tools/try/RunTryMOS tools/try/DebugSayMOS tools/try/MountList tools/try/say-input.txt $(TRYM)/
+	cp tests/texts/en-medium.txt tools/try/RunTryMOS tools/try/DebugSayMOS tools/try/WindowsMOS tools/try/MountList tools/try/say-input.txt $(TRYM)/
 	@# the windows: the preferences, their catalogs in PROGDIR:Catalogs, the
 	@# manuals for HELP: and the logo of the About, as make dist puts them
 	cp $(B)/mos/BackToSay $(TRYM)/
-	cp src/gui/images/VagaPPC.iff $(TRYM)/Data/BackToSay/
+	cp $(GUI_IMAGES) $(TRYM)/Data/BackToSay/
 	for ct in $(PREFS_LANGUAGES); do \
 	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
 	  mkdir -p "$(TRYM)/Catalogs/$$name" && \
@@ -947,6 +947,9 @@ bench-mos: bench need-mos $(B)/mos/ttsbench tools/bench/ppcscript.sh
 # same commit with espeak-ng (GPL), apart, for whoever asks until they are on
 # GitHub.
 VERSION := $(shell sed -n 's/^\#define BTS_VERSION \([0-9]*\)$$/\1/p' src/version.h).$(shell sed -n 's/^\#define BTS_REVISION \([0-9]*\)$$/\1/p' src/version.h)
+# The pictures of the About window, next to the voice data: the logo of
+# the author, and the AISS icons (Martin Merz) and that of Ko-fi, as in VFM.
+GUI_IMAGES := src/gui/images/VagaPPC.iff src/gui/images/mail.png src/gui/images/kofi.png src/gui/images/emoticon_boing.png
 DIST := $(B)/dist
 # The manual, from Markdown (.claude/rules/help.md): one per language of
 # docs/guide, in the drawer of HELP: named as its catalog drawer.
@@ -962,7 +965,7 @@ DEFAULT_PREFS_SRC := tools/install/default_prefs.c src/core/prefs.c src/core/eff
 $(B)/host/default_prefs: $(DEFAULT_PREFS_SRC) $(wildcard src/core/*.h)
 	@mkdir -p $(@D)
 	$(Q)$(CC) -std=c99 -Wall -Wextra -Werror -o $@ $(DEFAULT_PREFS_SRC) -lm
-dist: need-68k need-os4 $(MODULES) $(OS4MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
+dist: need-68k need-os4 need-mos $(MODULES) $(OS4MODULES) mos $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
 	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
 	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
 	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
@@ -972,7 +975,7 @@ dist: need-68k need-os4 $(MODULES) $(OS4MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_B
 	cp $(B)/os3/O2-fpu/backtosay.library $(DIST)/BackToSay/Files/LibsFPU/
 	cp -r $(BE)/espeak-ng-data/lang $(BE)/espeak-ng-data/voices $(PHON:%=$(BE)/espeak-ng-data/%) $(LANGS:%=$(BE)/espeak-ng-data/%_dict) $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data/
 	cp -r $(BE)/Languages $(DIST)/BackToSay/Files/Libs/BackToSay/
-	cp src/gui/images/VagaPPC.iff $(DIST)/BackToSay/Files/Libs/BackToSay/ # the logo of the About
+	cp $(GUI_IMAGES) $(DIST)/BackToSay/Files/Libs/BackToSay/ # the logo and the icons of the About
 	cp $(B)/os3/Say $(DIST)/BackToSay/Files/Utilities/
 	mkdir -p $(DIST)/BackToSay/Files/L $(DIST)/BackToSay/Files/DOSDrivers
 	cp $(B)/os3/speak-handler $(DIST)/BackToSay/Files/L/
@@ -1010,6 +1013,21 @@ dist: need-68k need-os4 $(MODULES) $(OS4MODULES) $(B)/os3/BTSCheck $(B)/$(DATA_B
 	cp $(B)/os4/speak-handler $(DIST)/BackToSay/Files/OS4/L/
 	cp $(B)/os4/BackToSay $(DIST)/BackToSay/Files/OS4/Prefs/
 	cp $(OS4_SDK)/clib4/LICENSE $(OS4_SDK)/clib4/LICENSE-GPL $(OS4_SDK)/clib4/LICENSE-OPENLIBM $(DIST)/BackToSay/Licenses/clib4/
+	@# MorphOS: the native files in Files/MOS, as those of AmigaOS 4.
+	@# Stripped, keeping __abox__ and __start, without which MorphOS does
+	@# not start them as native (.claude/rules/mos.md); then the check of
+	@# make mos again, on the stripped files.
+	mkdir -p $(DIST)/BackToSay/Files/MOS/Devs $(DIST)/BackToSay/Files/MOS/Libs $(DIST)/BackToSay/Files/MOS/Utilities $(DIST)/BackToSay/Files/MOS/L $(DIST)/BackToSay/Files/MOS/Prefs
+	cp $(B)/mos/narrator.device $(DIST)/BackToSay/Files/MOS/Devs/
+	cp $(B)/mos/translator.library $(B)/mos/backtosay.library $(DIST)/BackToSay/Files/MOS/Libs/
+	cp $(B)/mos/Say $(DIST)/BackToSay/Files/MOS/Utilities/
+	cp $(B)/mos/speak-handler $(DIST)/BackToSay/Files/MOS/L/
+	cp $(B)/mos/BackToSay $(DIST)/BackToSay/Files/MOS/Prefs/
+	for f in Devs/narrator.device Libs/translator.library Libs/backtosay.library Utilities/Say L/speak-handler Prefs/BackToSay; do \
+	  $(MOS_TC)/bin/ppc-morphos-strip --strip-unneeded -K __abox__ -K __start $(DIST)/BackToSay/Files/MOS/$$f && \
+	  $(MOS_TC)/bin/ppc-morphos-readelf -s $(DIST)/BackToSay/Files/MOS/$$f | grep -cE ' OBJECT +GLOBAL +DEFAULT +ABS __abox__$$' >/dev/null && \
+	  $(MOS_TC)/bin/ppc-morphos-readelf -s $(DIST)/BackToSay/Files/MOS/$$f | grep -cE ' FUNC +GLOBAL +DEFAULT +[0-9]+ __start$$' >/dev/null || \
+	  { echo "dist: $$f lost __abox__ or __start" >&2; exit 1; }; done
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay
 	sed 's|@VERSION@|$(VERSION) build $(lastword $(subst build, ,$(NAME)))|g' tools/install/ReadMe.txt > $(DIST)/BackToSay/ReadMe.txt

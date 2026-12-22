@@ -1,7 +1,7 @@
 # BackToSay
 
 Un narrator.device, translator.library, Say e SPEAK: liberi per AmigaOS 3,
-basati su espeak-ng. I vecchi programmi che parlano con il narrator
+AmigaOS 4 e MorphOS, basati su espeak-ng. I vecchi programmi che parlano con il narrator
 dell'Amiga (AMOS, Wordworth, SayToy, gli script che usano Say) continuano a
 funzionare così come sono, con una voce nuova, in inglese, italiano,
 francese, tedesco, spagnolo, greco o polacco.
@@ -17,14 +17,17 @@ Traduzione della versione inglese 45.0. Bozza da rivedere.
 - Un 68020 o superiore. Una FPU lo rende più veloce. Un 68060, una Vampire
   o un PiStorm parlano senza fatica; anche un 68020 o un 68030 parlano, ma
   la voce occupa quasi tutto il processore mentre parla.
-- AmigaOS 3.0 o successivo.
+- AmigaOS 3.0 o successivo. Oppure AmigaOS 4.1, o MorphOS 3.19 o
+  successivo, con file nativi per il PowerPC; i vecchi programmi 68k
+  parlano attraverso questi, nell'emulatore come sempre.
 - AHI, con la sua unità 0 impostata nelle preferenze di AHI. Nelle
   preferenze di BackToSay si può scegliere un'altra unità.
 - MUI 3.8 o successivo per la finestra di Say e per le preferenze. I
   vecchi programmi, SPEAK: e Say dalla Shell parlano anche senza MUI.
 - Circa 2 MB di memoria libera mentre parla, un po' di più per una lingua
   con un dizionario grande.
-- L'Installer 43 di Commodore in C:, per l'installazione.
+- L'Installer 43 di Commodore in C:, per l'installazione. AmigaOS 4 e
+  MorphOS hanno il loro Installer.
 
 ## Installare e togliere {#install}
 
@@ -36,6 +39,8 @@ Fai doppio clic su Install-BackToSay. Copia:
 - SYS:Utilities/Say, L:speak-handler e DEVS:DOSDrivers/SPEAK;
 - SYS:Prefs/BackToSay, le sue traduzioni in LOCALE:Catalogs/ e questo
   manuale in HELP:.
+
+Su AmigaOS 4 e MorphOS negli stessi posti vanno i file nativi.
 
 Chiede quali lingue installare: l'inglese sempre, la lingua delle
 preferenze Locale già spuntata, e quelle di un'installazione precedente.
@@ -330,4 +335,6 @@ BackToSay è software libero sotto la GNU General Public License, versione
 usare MUI sotto l'eccezione in COPYING.MUI.
 
 La voce è espeak-ng, le finestre sono MUI, il suono è AHI. La finestra
-Informazioni di Say e delle preferenze elenca gli Special Boing Thanks.
+Informazioni di Say e delle preferenze ha la mail dell'autore e la pagina
+per le donazioni (le apre OpenURL), gli Special Boing Thanks e i Crediti:
+i programmi su cui è fatto BackToSay, e la licenza.

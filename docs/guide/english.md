@@ -1,7 +1,7 @@
 # BackToSay
 
 A free narrator.device, translator.library, Say and SPEAK: for AmigaOS 3,
-built on espeak-ng. Old programs that speak with the Amiga narrator (AMOS,
+AmigaOS 4 and MorphOS, built on espeak-ng. Old programs that speak with the Amiga narrator (AMOS,
 Wordworth, SayToy, scripts that use Say) keep working unchanged, with a new
 voice, in English, Italian, French, German, Spanish, Greek or Polish.
 
@@ -13,14 +13,17 @@ part; the Guide menu of Say and of the preferences opens this one.
 - A 68020 or better. An FPU makes it faster. A 68060, a Vampire or a
   PiStorm speak comfortably; a 68020 or 68030 speaks too, but the voice
   takes most of the processor while it speaks.
-- AmigaOS 3.0 or newer.
+- AmigaOS 3.0 or newer. Or AmigaOS 4.1, or MorphOS 3.19 or newer, with
+  files native for the PowerPC; the old 68k programs speak through them,
+  under the emulator as always.
 - AHI, with its unit 0 set up in the AHI preferences. Another unit can be
   chosen in the BackToSay preferences.
 - MUI 3.8 or newer for the window of Say and for the preferences. Old
   programs, SPEAK: and Say from the Shell speak without MUI.
 - About 2 MB of free memory while it speaks, a little more for a language
   with a large dictionary.
-- The Commodore Installer 43 in C:, for the installation.
+- The Commodore Installer 43 in C:, for the installation. AmigaOS 4 and
+  MorphOS have their own Installer.
 
 ## Installing and removing {#install}
 
@@ -32,6 +35,8 @@ Double-click Install-BackToSay. It copies:
 - SYS:Utilities/Say, L:speak-handler and DEVS:DOSDrivers/SPEAK;
 - SYS:Prefs/BackToSay, its translations in LOCALE:Catalogs/ and this
   manual in HELP:.
+
+On AmigaOS 4 and MorphOS the same places get the native files.
 
 It asks which languages to install: English always, the language of the
 Locale preferences ticked, and those of an earlier installation. Start it
@@ -323,4 +328,6 @@ BackToSay is free software under the GNU General Public License, version
 the exception in COPYING.MUI.
 
 The voice is espeak-ng, the windows are MUI, the sound is AHI. The About
-window of Say and of the preferences lists the Special Boing Thanks.
+window of Say and of the preferences has the mail of the author and the
+page for donations (OpenURL opens them), the Special Boing Thanks, and
+Credits: the programs BackToSay is built on, and the license.

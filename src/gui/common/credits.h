@@ -18,8 +18,12 @@
 
 #include "prefs_strings.h"
 
-/* "Nick (Name Surname)": the owner gives the name before the beta */
-#define BTS_AUTHOR "vagappc"
+/* The author and the links of the About window, as in VFM. */
+#define BTS_AUTHOR "VagaPPC"
+#define BTS_AUTHOR_NAME "(Benedetto Lorello)"
+#define BTS_MAIL "vagappc@yahoo.it"
+#define BTS_MAIL_URL "mailto:" BTS_MAIL
+#define BTS_DONATE_URL "https://ko-fi.com/vagappc"
 
 static const struct {
     const char *nick;
@@ -33,6 +37,21 @@ static const struct {
     { "emeck", MSG_THANKS_EMECK },
     { "Walkero", MSG_THANKS_WALKERO },
     { "IGP Tech Blog", MSG_THANKS_IGP },
+};
+
+/* The programs BackToSay is built on, in the Credits window (and in the
+ * ReadMe of the archive). */
+static const struct {
+    const char *name;
+    long what;
+} credits[] = {
+    { "espeak-ng", MSG_CREDITS_ESPEAK },
+    { "MUI", MSG_CREDITS_MUI },
+    { "AHI", MSG_CREDITS_AHI },
+    { "clib4 (AmigaOS 4), libnix (AmigaOS 3, MorphOS)", MSG_CREDITS_CLIB },
+    { "amitools, vamos", MSG_CREDITS_VAMOS },
+    { "Amiberry", MSG_CREDITS_AMIBERRY },
+    { "AISS (Martin Merz), Ko-fi", MSG_CREDITS_ICONS },
 };
 
 #endif

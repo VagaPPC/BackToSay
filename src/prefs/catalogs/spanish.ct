@@ -235,9 +235,6 @@ Acerca de BackToSay
 MSG_ABOUT_TEXT
 Voz libre para el Amiga, basada en espeak-ng: los programas\nantiguos vuelven a hablar, en muchos idiomas.
 ;
-MSG_ABOUT_AUTHOR
-Autor: %s
-;
 MSG_ABOUT_LICENSE
 Software libre bajo la GNU General Public License, versión 3 o\nposterior, sin ninguna garantía: vea COPYING. Las ventanas pueden\nusar MUI con la excepción de COPYING.MUI.
 ;
@@ -359,11 +356,53 @@ MSG_THANKS_ALFREDONE
 Primer seguidor, gran fan de Amiga
 ;
 MSG_THANKS_EMECK
-Seguidor, descubridor de un error muy grave y por las sugerencias geniales
+Seguidor, cazador de errores y fuente de sugerencias geniales
 ;
 MSG_THANKS_WALKERO
 Por su gran pasión y su apoyo a OS4
 ;
 MSG_THANKS_IGP
 Por su canal y su gran cultura
+;
+MSG_ABOUT_BY
+por
+;
+MSG_ABOUT_MAIL
+Correo:
+;
+MSG_ABOUT_DONATE
+Donar:
+;
+MSG_CREDITS_BUTTON
+Créditos
+;
+MSG_CREDITS_TITLE
+Créditos y licencia
+;
+MSG_CREDITS_BUILT
+BackToSay está hecho con estos programas, y probado con ellos;\ngracias a sus autores:
+;
+MSG_CREDITS_ESPEAK
+la voz
+;
+MSG_CREDITS_MUI
+las ventanas
+;
+MSG_CREDITS_AHI
+el sonido
+;
+MSG_CREDITS_CLIB
+la biblioteca C de las preferencias
+;
+MSG_CREDITS_VAMOS
+las pruebas sin un Amiga
+;
+MSG_CREDITS_AMIBERRY
+un Amiga en cada ordenador
+;
+MSG_CREDITS_ICONS
+los iconos de la ventana Acerca de
+;
+MSG_NO_URL
+No se puede abrir %s:\nOpenURL no está instalado.
 ;
