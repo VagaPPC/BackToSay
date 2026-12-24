@@ -11,7 +11,7 @@ Ceci est le manuel de tout le paquet. La fenêtre d'aide de Say résume la
 partie qui le concerne ; le menu Guide de Say et des préférences ouvre ce
 manuel.
 
-Traduction de la version anglaise 45.0. Brouillon à relire.
+Traduction de la version anglaise 45.1. Brouillon à relire.
 
 ## Ce qu'il faut {#needs}
 

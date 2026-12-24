@@ -1,0 +1,39 @@
+Short:        Free narrator.device and Say, espeak-ng
+Author:       VagaPPC (Benedetto Lorello) <vagappc@yahoo.it>
+Uploader:     VagaPPC (Benedetto Lorello) <vagappc@yahoo.it>
+Type:         util/sys
+Version:      @VERSION@
+Architecture: m68k-amigaos >= 3.0.0; ppc-amigaos >= 4.1.0; ppc-morphos >= 3.19
+Requires:     AHI (on AmigaOS 3 also audio.device), MUI 3.8 for the windows
+Distribution: Aminet
+URL:          https://github.com/VagaPPC/BackToSay
+
+BackToSay is a free narrator.device, translator.library, Say and SPEAK:
+for AmigaOS 3 (68020 or better), AmigaOS 4 and MorphOS, native on the
+PowerPC, built on espeak-ng.
+
+Old programs that speak with the Amiga narrator - AMOS, Wordworth, SayToy,
+scripts that use Say - keep working unchanged, with a new, clear voice in
+English, Italian, French, German, Spanish, Greek or Polish. On AmigaOS 4
+and MorphOS the 68k programs speak through the native files.
+
+- narrator.device with the requests, values, errors and timing of the
+  original, mouth shapes included; unit 1 reads plain text
+- translator.library: text to the narrator's phonemes
+- Say, with a MUI window (voice, effects, phonemes) and the Shell options
+  of the original; SPEAK: with its options
+- commands in the text: a language, an effect (robot, alien, child...),
+  a woman's or a man's voice, for a part or from there on
+- the BackToSay preferences: voices, rate, pitch, effects, AHI unit; on
+  AmigaOS 3 also the sound chip through audio.device, without AHI
+- the manual in AmigaGuide (English, Italian; French, German, Spanish,
+  Polish and Greek as drafts)
+
+Install: unpack, open the drawer BackToSay and double-click
+Install-BackToSay. It keeps the original files and puts them back when
+you choose Uninstall. Read ReadMe.txt in the drawer first.
+
+BackToSay is free software under the GNU General Public License, version 3
+or later. Its sources, espeak-ng included, are at
+https://github.com/VagaPPC/BackToSay
+Problems and results: https://github.com/VagaPPC/BackToSay/issues

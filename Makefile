@@ -978,10 +978,12 @@ bench-mos: bench need-mos $(B)/mos/ttsbench tools/bench/ppcscript.sh
 	@du -sh $(KIT); echo "On MorphOS: CD to this drawer, then Execute RunBenchMOS"
 
 # ---------------------------------------------------------------- dist ----
-# The archive for testers. Only from a tree with nothing left to commit, except
-# logs/; DIRTY=1 builds it anyway, as a trial. dist-src: the sources of the
-# same commit with espeak-ng (GPL), apart, for whoever asks until they are on
-# GitHub.
+# The archive. Only from a tree with nothing left to commit, except logs/;
+# DIRTY=1 builds it anyway, as a trial. The name has the build number
+# (BackToSay_45.1-build57.lha), but RELEASE=1 gives that of a public release,
+# BackToSay_45.1.lha, from which Easy2Install reads the version
+# (docs/plan.md, Distribution), and its readme for Aminet next to it.
+# dist-src: the sources of the same commit with espeak-ng (GPL), apart.
 VERSION := $(shell sed -n 's/^\#define BTS_VERSION \([0-9]*\)$$/\1/p' src/version.h).$(shell sed -n 's/^\#define BTS_REVISION \([0-9]*\)$$/\1/p' src/version.h)
 # The pictures of the About window, next to the voice data: the logo of
 # the author, and the AISS icons (Martin Merz) and that of Ko-fi, as in VFM.
@@ -1007,7 +1009,9 @@ $(B)/host/default_prefs: $(DEFAULT_PREFS_SRC) $(wildcard src/core/*.h)
 dist: need-68k need-os4 need-mos $(MODULES) $(OS4MODULES) mos $(B)/os3/BTSCheck $(B)/$(DATA_BE)/.ready $(B)/host/default_prefs guides
 	@test -n '$(DIRTY)' || test -z "$$(git status --porcelain | grep -v '^?? logs/$$')" || { echo "dist: commit first (or DIRTY=1 for a trial)" >&2; exit 1; }
 	@command -v lha >/dev/null || { echo "dist: lha not found" >&2; exit 1; }
-	$(eval NAME := $(VERSION)-build$(shell git rev-list --count HEAD))
+	$(eval BUILDNUM := $(shell git rev-list --count HEAD))
+	$(eval NAME := $(VERSION)$(if $(RELEASE),,-build$(BUILDNUM)))
+	@test -z '$(RELEASE)' || test -z '$(DIRTY)' || { echo "dist: RELEASE=1 only from a clean tree" >&2; exit 1; }
 	rm -rf $(DIST) && mkdir -p $(DIST)/BackToSay/Files/Devs $(DIST)/BackToSay/Files/Libs/BackToSay/espeak-ng-data $(DIST)/BackToSay/Files/LibsFPU $(DIST)/BackToSay/Files/Utilities $(DIST)/BackToSay/Files/C
 	cp $(B)/os3/narrator.device $(DIST)/BackToSay/Files/Devs/
 	cp $(B)/os3/translator.library $(B)/os3/O2-soft/backtosay.library $(DIST)/BackToSay/Files/Libs/
@@ -1069,9 +1073,13 @@ dist: need-68k need-os4 need-mos $(MODULES) $(OS4MODULES) mos $(B)/os3/BTSCheck 
 	  { echo "dist: $$f lost __abox__ or __start" >&2; exit 1; }; done
 	cp COPYING $(DIST)/BackToSay/
 	sed 's|@VERSION@|$(VERSION)|g' tools/install/Install-BackToSay > $(DIST)/BackToSay/Install-BackToSay
-	sed 's|@VERSION@|$(VERSION) build $(lastword $(subst build, ,$(NAME)))|g' tools/install/ReadMe.txt > $(DIST)/BackToSay/ReadMe.txt
+	sed 's|@VERSION@|$(VERSION) build $(BUILDNUM)|g' tools/install/ReadMe.txt > $(DIST)/BackToSay/ReadMe.txt
+	sed 's|@VERSION@|$(VERSION)|g' tools/install/Aminet.readme > $(DIST)/BackToSay_$(NAME).readme
 	python3 tools/install/make_icons.py $(DIST)
-	! grep -rn '@[A-Z]*@' $(DIST)/BackToSay/Install-BackToSay $(DIST)/BackToSay/ReadMe.txt
+	! grep -rn '@[A-Z]*@' $(DIST)/BackToSay/Install-BackToSay $(DIST)/BackToSay/ReadMe.txt $(DIST)/BackToSay_$(NAME).readme
+	@# Aminet: lines of at most 78 columns, Short of at most 40
+	@! awk 'length > 78' $(DIST)/BackToSay_$(NAME).readme | grep . || { echo "dist: readme line over 78" >&2; exit 1; }
+	@sed -n 's/^Short: *//p' $(DIST)/BackToSay_$(NAME).readme | awk 'length > 40 { exit 1 }' || { echo "dist: Short over 40" >&2; exit 1; }
 	cd $(DIST) && lha aq BackToSay_$(NAME).lha BackToSay.info BackToSay
 	@ls -l $(DIST)/*.lha | awk '{print $$5, $$NF}'
 dist-src:

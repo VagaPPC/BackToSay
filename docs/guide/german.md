@@ -11,7 +11,7 @@ Dies ist das Handbuch des ganzen Pakets. Das Hilfefenster von Say fasst den
 Teil über Say zusammen; das Menü Anleitung von Say und von den
 Einstellungen öffnet dieses Handbuch.
 
-Übersetzung der englischen Version 45.0. Entwurf, noch zu prüfen.
+Übersetzung der englischen Version 45.1. Entwurf, noch zu prüfen.
 
 ## Was gebraucht wird {#needs}
 

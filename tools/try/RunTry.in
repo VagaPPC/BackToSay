@@ -18,7 +18,7 @@ Echo "2/5 Speed of the female voice"
 ttsbench-@BUILD@ >>speed-@BUILD@.txt -d Data/BackToSay/espeak-ng-data -l @BUILD@ -v gmw/en+bts-female -f en-medium.txt -n 1
 Type speed-@BUILD@.txt
 Echo "3/5 Timing of narrator.device: it speaks for about two minutes"
-narrator_timing >timing-@BUILD@.txt narrator.device 45.0
+narrator_timing >timing-@BUILD@.txt narrator.device 45.1
 Type timing-@BUILD@.txt
 Echo "4/5 Our Say: a man, a faster woman, then a text file"
 Say Hello. This is our Say.

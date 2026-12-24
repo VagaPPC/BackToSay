@@ -9,7 +9,7 @@ hiszpańsku, grecku lub polsku.
 To jest podręcznik całego pakietu. Okno pomocy Say streszcza część o Say;
 menu "Podręcznik" w Say i w ustawieniach otwiera ten dokument.
 
-Tłumaczenie wersji angielskiej 45.0. Wersja robocza do sprawdzenia.
+Tłumaczenie wersji angielskiej 45.1. Wersja robocza do sprawdzenia.
 
 ## Co jest potrzebne {#needs}
 

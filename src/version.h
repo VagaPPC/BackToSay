@@ -14,7 +14,7 @@
 #define BACKTOSAY_VERSION_H
 
 #define BTS_VERSION 45
-#define BTS_REVISION 0
-#define BTS_VERSION_TEXT "45.0 (" BTS_DATE ") build " BTS_BUILD
+#define BTS_REVISION 1
+#define BTS_VERSION_TEXT "45.1 (" BTS_DATE ") build " BTS_BUILD
 
 #endif

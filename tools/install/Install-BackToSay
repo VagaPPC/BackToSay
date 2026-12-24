@@ -264,8 +264,8 @@
           "about 20 KB. A text in a language that is not installed is "
           "spoken in English. The windows are in the language of the "
           "Locale when it is ticked, in English otherwise; the manuals "
-          "other than English are drafts. Start this installer again to "
-          "add or remove languages.")
+          "other than English and Italian are drafts. Start this installer "
+          "again to add or remove languages.")
     (choices "English" "Italian" "French" "German" "Spanish" "Greek"
              "Polish")
     (default #packs)))

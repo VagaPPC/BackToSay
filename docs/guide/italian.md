@@ -10,7 +10,7 @@ Questo è il manuale di tutto il pacchetto. La finestra Aiuto di Say ne
 riassume la parte su Say; il menu Guida di Say e delle preferenze apre
 questo.
 
-Traduzione della versione inglese 45.0. Bozza da rivedere.
+Traduzione della versione inglese 45.1.
 
 ## Che cosa serve {#needs}
 

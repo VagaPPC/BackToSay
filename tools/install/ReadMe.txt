@@ -1,5 +1,5 @@
 BackToSay @VERSION@
-====================
+========================
 
 A free narrator.device, translator.library and Say for AmigaOS 3,
 AmigaOS 4 and MorphOS (native on the last two, for the PowerPC), built on
@@ -197,9 +197,9 @@ turns it off.
 
 Known limits
 ------------
-- The manual and the windows in Italian, French, German, Spanish, Polish
-  and Greek are drafts that no native speaker has read yet: corrections
-  are welcome.
+- The manual and the windows in French, German, Spanish, Polish and Greek
+  are drafts that no native speaker has read yet: corrections are
+  welcome.
 - The first sentence after a restart starts about half a second after the
   request, while BackToSay measures the speed of the Amiga.
 - On a 68030 the voice needs most of the processor while it speaks.

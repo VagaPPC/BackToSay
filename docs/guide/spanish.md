@@ -9,7 +9,7 @@ francés, alemán, español, griego o polaco.
 Este es el manual de todo el paquete. La ventana de ayuda de Say resume su
 parte sobre Say; el menú Guía de Say y de las preferencias abre este.
 
-Traducción de la versión inglesa 45.0. Borrador por revisar.
+Traducción de la versión inglesa 45.1. Borrador por revisar.
 
 ## Qué hace falta {#needs}
 

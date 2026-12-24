@@ -73,7 +73,7 @@ Echo "3/8 The questions of translator 37.1, from a 68k program"
 translator_oracle >translator-mos.txt
 Echo >>results-mos.txt "translator_oracle: return code $RC"
 Echo "4/8 Timing of narrator.device: it speaks for about two minutes"
-narrator_timing >timing-mos.txt narrator.device 45.0
+narrator_timing >timing-mos.txt narrator.device 45.1
 Echo >>results-mos.txt "narrator_timing: return code $RC"
 Type timing-mos.txt
 Echo "5/8 Our Say for AmigaOS 3: a man, a faster woman, then a text file"
