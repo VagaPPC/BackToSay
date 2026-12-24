@@ -1,0 +1,20 @@
+; BackToSay: the preferences with their Output (NAR-090), on AmigaOS 3
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try". Run from this drawer with Execute, after a restart.
+; Choose an Output, press Use, close the window: Say then speaks through it.
+FailAt 21
+; what is in memory and not in use goes, so that the files of now are loaded
+Avail >NIL: FLUSH
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:@LIBS@ ADD
+Assign LIBS: TRY:Data ADD
+Echo "The preferences: choose the Output, then Use"
+BackToSay
+Wait 2
+Say This is the output you chose in the preferences.
+Echo "Return code $RC"
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:@LIBS@ REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Echo "Finished."

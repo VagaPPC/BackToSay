@@ -17,7 +17,9 @@ part; the Guide menu of Say and of the preferences opens this one.
   files native for the PowerPC; the old 68k programs speak through them,
   under the emulator as always.
 - AHI, with its unit 0 set up in the AHI preferences. Another unit can be
-  chosen in the BackToSay preferences.
+  chosen in the BackToSay preferences. On AmigaOS 3 BackToSay can also
+  speak without AHI, through audio.device, the sound chip of the Amiga:
+  the installer chooses it when AHI is missing.
 - MUI 3.8 or newer for the window of Say and for the preferences. Old
   programs, SPEAK: and Say from the Shell speak without MUI.
 - About 2 MB of free memory while it speaks, a little more for a language
@@ -258,6 +260,11 @@ factory rate, pitch and sex of the narrator.
   pitch of the voice itself, not the same for male and female.
 - **Effect**: see [Effects](#effects).
 - **Volume**: a share of the volume each program asks for.
+- **Output**, AmigaOS 3 only: **AHI**, the default, or **audio.device
+  (Paula)**, the sound chip of the Amiga, 8 bits, also without AHI. With
+  audio.device the voice takes the channels each program asks for, and
+  leaves the others to the programs that play music on them; while a game
+  holds all four, the program that speaks gets an error and stays silent.
 - **AHI unit**: the unit the voice goes to; the AHI preferences say which
   sound card and mode each unit uses.
 - **Programs with the factory voice use this one**: with this off, those
@@ -276,7 +283,8 @@ A change counts from the next sentence: no restart is needed.
 
 The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as `VOICE=it-female`, `RATE.it-female=170`,
-`PITCH.it-female=NATURAL`, `VOLUME=80`, `AHIUNIT=0`, `EFFECT=robot`.
+`PITCH.it-female=NATURAL`, `VOLUME=80`, `AHIUNIT=0`, `EFFECT=robot`,
+`OUTPUT=AUDIO.DEVICE`.
 
 ## SPEAK: {#speak}
 
@@ -323,7 +331,8 @@ understood; his .accent files are not needed.
 ## When something goes wrong {#log}
 
 - **No sound**: check that AHI is installed and that its unit 0 (or the
-  unit chosen in the preferences) has a sound card and a mode.
+  unit chosen in the preferences) has a sound card and a mode. On
+  AmigaOS 3 without AHI, choose audio.device as the Output.
 - **Slow voice, gaps**: the processor is too slow for the voice or the
   effect; choose no effect, or a simpler one.
 - **The debug log**: open the preferences, turn on "Write the debug log",

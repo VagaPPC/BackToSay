@@ -244,9 +244,18 @@ int main(int argc, char **argv)
         translate(three, clear, out);
         translate_as(three, clear, copy, 900, "italiano");
         CHECK("detected Italian", strcmp(out, copy) == 0);
+        /* TRN-023: no letters, the language of the last text */
+        translate(three, "123, 45.\n", out);
+        translate_as(three, "123, 45.\n", copy, 900, "italiano");
+        CHECK("no letters: the last language", strcmp(out, copy) == 0);
+        translate_as(three, "123, 45.\n", copy, 900, "english");
+        CHECK("no letters: Italian, not English", strcmp(out, copy) != 0);
         translate(three, "ciao", out);
         translate_as(three, "ciao", copy, 900, "english");
         CHECK("too short: the preferences", strcmp(out, copy) == 0);
+        translate(three, "12.", out);
+        translate_as(three, "12.", copy, 900, "english");
+        CHECK("no letters: the last language again", strcmp(out, copy) == 0);
 
         /* U1-010 and U1-009 */
         strcpy(opened1.language, "it");
@@ -268,6 +277,24 @@ int main(int argc, char **argv)
               n == n_text && !memcmp(heard_text, ahi_heard,
                                      n * sizeof(WORD)));
         opened1.charset = BTS_CHARSET_OF_LANGUAGE;
+
+        /* TRN-023 as on the Vampire: an Italian voice in the preferences,
+         * an English text, then a line feed or a number alone */
+        fh = Open((STRPTR)"ENV:BackToSay/BackToSay.prefs", MODE_NEWFILE);
+        if (fh != 0) {
+            Write(fh, (APTR)"VOICE=it-male\n", 14);
+            Close(fh);
+        }
+        if (engine != NULL)
+            bts_call(engine, BTS_LVO_RELOAD, NULL);
+        translate(three, "The ships of the harbour waited for the tide, and "
+                         "the people of the town were on the shore.", out);
+        translate(three, "12.", out);
+        translate_as(three, "12.", copy, 900, "italiano");
+        CHECK("Italian preferences: not Italian", strcmp(out, copy) != 0);
+        translate_as(three, "12.", copy, 900, "english");
+        CHECK("Italian preferences, no letters: the last language",
+              strcmp(out, copy) == 0);
 
         /* the switch off */
         fh = Open((STRPTR)"ENV:BackToSay/BackToSay.prefs", MODE_NEWFILE);

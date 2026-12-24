@@ -430,3 +430,15 @@ Non si può aprire %s:\nOpenURL non è installato.
 MSG_THANKS_SKIZZOLFS
 Per il suo prezioso orecchio da musicista
 ;
+MSG_OUTPUT
+Uscita
+;
+MSG_OUTPUT_AHI
+AHI
+;
+MSG_OUTPUT_AUDIO
+audio.device (Paula)
+;
+MSG_HELP_OUTPUT
+Dove va la voce. AHI: la scheda audio o il modo che le\npreferenze di AHI danno all'unità. audio.device: il chip\naudio dell'Amiga, 8 bit, anche senza AHI; la voce prende i\ncanali che ogni programma chiede e lascia liberi gli altri.
+;

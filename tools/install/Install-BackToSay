@@ -51,10 +51,19 @@
     (set #fpu (= #cpu 5))
   )
 )
-(if (= (exists "DEVS:ahi.device") 0)
-  (message "AHI is not installed: there is no DEVS:ahi.device.\n\n"
-           "BackToSay speaks through AHI. Install AHI and set up its unit 0 "
-           "with the AHI preferences, then speech will work.")
+; NAR-090: without AHI, AmigaOS 3 speaks through audio.device; OS4 and
+; MorphOS need AHI
+(set #ahi (<> (exists "DEVS:ahi.device") 0))
+(if (= #ahi 0)
+  (if #ppc
+    (message "AHI is not installed: there is no DEVS:ahi.device.\n\n"
+             "BackToSay speaks through AHI. Install AHI and set up its unit "
+             "0 with the AHI preferences, then speech will work.")
+    (message "AHI is not installed: there is no DEVS:ahi.device.\n\n"
+             "BackToSay will speak through audio.device, the sound chip of "
+             "the Amiga, in 8 bits. If you install AHI later, choose AHI as "
+             "the Output in the BackToSay preferences.")
+  )
 )
 
 ; --------------------------------------------------------------- the choice
@@ -392,12 +401,19 @@
     (dest "ENV:BackToSay")
     (choices "BackToSay.prefs")
     (nogauge)))
+; no AHI on AmigaOS 3: audio.device; the last line of a key counts
+(if (AND (= #ahi 0) (= #ppc 0))
+  (
+    (P_shell "Echo >>ENVARC:BackToSay/BackToSay.prefs OUTPUT=AUDIO.DEVICE")
+    (P_shell "Echo >>ENV:BackToSay/BackToSay.prefs OUTPUT=AUDIO.DEVICE")
+  )
+)
 (complete 100)
 
 ; The old narrator.device may still be in memory: then the greeting comes
 ; from it, and a restart is needed anyway.
 (P_shell "Avail >NIL: FLUSH")
-(if (exists "DEVS:ahi.device")
+(if (OR #ahi (= #ppc 0))
   ; a little slower than 150, and a pause after the first word, so that
   ; it does not come as a surprise; in English whatever the system
   ; language, since the sentence is English (SAY-012)

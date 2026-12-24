@@ -158,7 +158,9 @@ static void header(void)
     dt.dat_StrDate = (STRPTR)date;
     DateToStr(&dt);
     LOG("---- BackToSay debug log on, %s, settings: %s", date, raw);
-    LOG("backtosay.library " BTS_VERSION_TEXT ", for %s",
+    /* the time of the build tells apart trial builds of one commit */
+    LOG("backtosay.library " BTS_VERSION_TEXT ", made " __DATE__ " " __TIME__
+        ", for %s",
 #if defined(__amigaos4__) || defined(__MORPHOS__)
         "PowerPC"
 #elif defined(__HAVE_68881__)

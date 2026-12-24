@@ -410,3 +410,15 @@ MSG_NO_URL
 MSG_THANKS_SKIZZOLFS
 Για το πολύτιμο αυτί του μουσικού
 ;
+MSG_OUTPUT
+Έξοδος
+;
+MSG_OUTPUT_AHI
+AHI
+;
+MSG_OUTPUT_AUDIO
+audio.device (Paula)
+;
+MSG_HELP_OUTPUT
+Πού πηγαίνει η φωνή. AHI: η κάρτα ήχου ή ο τρόπος που\nδίνουν οι προτιμήσεις του AHI στη μονάδα. audio.device: το\nτσιπ ήχου του Amiga, 8 bit, και χωρίς AHI· η φωνή παίρνει τα\nκανάλια που ζητά κάθε πρόγραμμα και αφήνει ελεύθερα τα άλλα.
+;

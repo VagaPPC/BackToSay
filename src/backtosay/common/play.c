@@ -11,7 +11,9 @@
 /* Sound from memory to ahi.device. The worker makes it faster than it is
  * heard, in chunks: two are always at AHI, one linked to the other, and the
  * rest waits here. The device is open only while there is something to say,
- * so that programs which use the sound chip themselves find it free. */
+ * so that programs which use the sound chip themselves find it free. On
+ * AmigaOS 3 the preferences may choose audio.device instead (NAR-090):
+ * paula.c plays the same two slots there. */
 #include <devices/ahi.h>
 #include <devices/timer.h>
 #include <exec/memory.h>
@@ -21,6 +23,12 @@
 #include <stdlib.h>
 
 #include "internal.h"
+#ifdef BTS_PAULA
+#include "../os3/paula.h"
+static int paula; /* 1: audio.device is open, not AHI */
+#else
+#define paula 0
+#endif
 
 #define RATE 22050       /* of the voice data */
 #define CHUNK_SAMPLES 5120 /* 232 ms */
@@ -154,12 +162,25 @@ void play_end(void)
         CloseDevice((struct IORequest *)&timer);
 }
 
-int play_open(int unit)
+LONG play_open(int unit, int output, const UBYTE *masks, int count,
+               int priority)
 {
     LONG error;
 
-    if (ahi_open)
-        return 1;
+    if (ahi_open || paula)
+        return 0;
+#ifdef BTS_PAULA
+    if (output == BTS_OUTPUT_AUDIO) {
+        error = paula_open(masks, count, priority, port, ticks_per_s);
+        paula = error == 0;
+        return error;
+    }
+#else
+    (void)output;
+    (void)masks;
+    (void)count;
+    (void)priority;
+#endif
     slot[0].io->ahir_Version = 4;
     error = OpenDevice((CONST_STRPTR)AHINAME, (ULONG)unit,
                        (struct IORequest *)slot[0].io, 0);
@@ -167,7 +188,7 @@ int play_open(int unit)
         LOG("ahi.device 4 unit %d cannot be opened: error %ld; is AHI "
             "installed and its unit set in the AHI preferences?",
             unit, (long)error);
-        return 0;
+        return ND_NoAudLib;
     }
     if (log_enabled) {
         const struct Library *d = &slot[0].io->ahir_Std.io_Device->dd_Library;
@@ -179,11 +200,16 @@ int play_open(int unit)
     slot[1].io->ahir_Std.io_Unit = slot[0].io->ahir_Std.io_Unit;
     slot[1].io->ahir_Version = 4;
     ahi_open = 1;
-    return 1;
+    return 0;
 }
 
 void play_close(void)
 {
+#ifdef BTS_PAULA
+    if (paula)
+        paula_close();
+    paula = 0;
+#endif
     if (ahi_open)
         CloseDevice((struct IORequest *)slot[0].io);
     ahi_open = 0;
@@ -299,6 +325,14 @@ static void send(int i, struct chunk *c)
         oldest = i;
         oldest_start = now();
     }
+#ifdef BTS_PAULA
+    if (paula) {
+        slot[i].chunk = c;
+        paula_send(i, c->data + c->from, c->to - c->from,
+                   slot[!i].chunk == NULL);
+        return;
+    }
+#endif
     io->ahir_Std.io_Message.mn_Node.ln_Pri = 75; /* "speech" in the AHI guide */
     io->ahir_Std.io_Command = CMD_WRITE;
     io->ahir_Std.io_Data = c->data + c->from;
@@ -313,20 +347,52 @@ static void send(int i, struct chunk *c)
     SendIO((struct IORequest *)io);
 }
 
+/* The slot has finished, or was aborted. */
+static int done(int i)
+{
+#ifdef BTS_PAULA
+    if (paula)
+        return paula_done(i);
+#endif
+    return CheckIO((struct IORequest *)slot[i].io) != NULL;
+}
+
+static LONG wait_slot(int i)
+{
+#ifdef BTS_PAULA
+    if (paula)
+        return paula_wait(i);
+#endif
+    return WaitIO((struct IORequest *)slot[i].io);
+}
+
+static void abort_slot(int i)
+{
+#ifdef BTS_PAULA
+    if (paula) {
+        paula_abort(i);
+        return;
+    }
+#endif
+    AbortIO((struct IORequest *)slot[i].io);
+}
+
 /* Takes back what AHI has finished. */
 static void collect(void)
 {
-    while (slot[oldest].chunk != NULL &&
-           CheckIO((struct IORequest *)slot[oldest].io)) {
+    while (slot[oldest].chunk != NULL && done(oldest)) {
         struct job *job = slot[oldest].chunk->job;
-        const LONG error = WaitIO((struct IORequest *)slot[oldest].io);
+        const LONG error = wait_slot(oldest);
 
         if (error != 0) {
-            /* for example, no free channel and no way to mix */
+            /* for example, no free channel and no way to mix; with
+             * audio.device, a channel taken by a program of a higher
+             * priority */
             job->error = ND_CantAlloc;
             job->actual = 0;
-            LOG("write %lu: ahi.device could not play: error %ld",
-                (unsigned long)job->number, (long)error);
+            LOG("write %lu: %s could not play: error %ld",
+                (unsigned long)job->number,
+                paula ? "audio.device" : "ahi.device", (long)error);
         } else if (slot[!oldest].chunk == NULL && !job->made &&
                    !job->aborted) {
             bts->holes++; /* silence in the middle of the write */
@@ -361,33 +427,36 @@ static long heard_now(void)
  * Not CMD_STOP of AHI: it would stop the other programs too. */
 static void halt(void)
 {
-    struct AHIRequest *io, *next;
     struct chunk *c;
     long heard;
+    int first, behind;
+    LONG error;
 
     collect();
     if (!play_busy())
         return;
     clear_alarm(); /* the sample it rings at will come later */
     heard = heard_now();
-    io = slot[oldest].io;
-    next = slot[!oldest].chunk ? slot[!oldest].io : NULL;
-    if (next != NULL) /* before the other, or it would start */
-        AbortIO((struct IORequest *)next);
-    AbortIO((struct IORequest *)io);
-    WaitIO((struct IORequest *)io);
-    if (next != NULL) {
-        WaitIO((struct IORequest *)next);
+    first = oldest;
+    behind = slot[!oldest].chunk != NULL;
+    if (behind) /* before the other, or it would start */
+        abort_slot(!first);
+    abort_slot(first);
+    error = wait_slot(first);
+    if (behind) {
+        wait_slot(!first);
         AddHead((struct List *)&ready, (struct Node *)slot[!oldest].chunk);
         slot[!oldest].chunk = NULL;
     }
     c = slot[oldest].chunk;
     slot[oldest].chunk = NULL;
-    /* AHI tells how much was heard only from version 6. */
-    if (io->ahir_Std.io_Error == 0)
+    /* AHI tells how much was heard only from version 6; audio.device does
+     * not, and the clock says it. */
+    if (error == 0)
         heard = c->to - c->from;
-    else if (io->ahir_Std.io_Device->dd_Library.lib_Version >= 6)
-        heard = io->ahir_Std.io_Actual / 2;
+    else if (!paula &&
+             slot[first].io->ahir_Std.io_Device->dd_Library.lib_Version >= 6)
+        heard = slot[first].io->ahir_Std.io_Actual / 2;
     c->job->heard = c->start + c->from + heard;
     if (heard >= c->to - c->from) {
         forget(c);

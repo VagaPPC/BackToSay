@@ -47,6 +47,10 @@ static struct AHIRequest *ahi_now[3]; /* heard now, linked to it, NULL */
 static long ahi_from;            /* bytes of the first already heard */
 static WORD *ahi_heard;          /* NULL: not kept */
 static long ahi_samples, ahi_room;
+/* Another device that plays in the same time (fake_paula.h): samples until
+ * its next write ends, -1 if it is silent; and play so many. */
+static long (*other_left)(void);
+static void (*other_play)(long samples);
 
 static LONG ahi_open(struct IORequest *io)
 {
@@ -187,17 +191,22 @@ static ULONG timer_clock(struct EClockVal *clock __asm("a0"))
  * samples. Returns how many, 0 if nothing is on its way. */
 static inline long fake_pass(long most)
 {
-    long n = most;
+    long n = most, other;
 
     Forbid();
+    other = other_left ? other_left() : -1;
+    if (other >= 0 && other < n)
+        n = other;
     if (timer_waits && (long)(timer_end - fake_now) < n)
         n = timer_end - fake_now;
     if (ahi_now[0] &&
         ((long)ahi_now[0]->ahir_Std.io_Length - ahi_from) / 2 < n)
         n = (ahi_now[0]->ahir_Std.io_Length - ahi_from) / 2;
-    if (!timer_waits && !ahi_now[0])
+    if (!timer_waits && !ahi_now[0] && other < 0)
         n = 0;
     ahi_play(n);
+    if (other_play)
+        other_play(n);
     fake_now += n;
     if (timer_waits && (long)(timer_end - fake_now) <= 0) {
         timer_reply(0);

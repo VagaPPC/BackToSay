@@ -628,6 +628,25 @@ static int use_voice(struct bts_voice *v)
     return 1;
 }
 
+/* TRN-023: the language of the last Translate() with letters, -1 if none. */
+static int last_language = -1;
+
+/* A letter: ASCII, or a byte from A0 up, where the 8-bit sets (Greek too)
+ * and UTF-8 have theirs; a sign there counts as one, which is harmless. */
+static int has_letters(const char *s, long length)
+{
+    long i;
+
+    for (i = 0; i < length; i++) {
+        const unsigned char c = (unsigned char)s[i];
+        if ((c | 32) >= 'a' && (c | 32) <= 'z')
+            return 1;
+        if (c >= 0xA0)
+            return 1;
+    }
+    return 0;
+}
+
 /* One Translate(): each run of text with the voice of its language, the
  * language of the voice of the preferences where no command chose one
  * (TRN-016 to TRN-019). *failed: no memory for any voice (TRN-015). */
@@ -654,6 +673,13 @@ static LONG translate_runs(struct translation *t, int *failed)
             LOG("Translate: the text is in %s", bts_languages[found].code);
         }
     }
+    /* TRN-023: a text without letters, such as the line feed that ends a
+     * file, keeps the language of the last one: loading another voice for
+     * it would stop the one that speaks */
+    if (t->in != NULL && !has_letters(t->in, length) && last_language >= 0)
+        fallback = last_language;
+    else if (t->in != NULL && has_letters(t->in, length))
+        last_language = fallback;
     if (t->accent != NULL)
         accent = *t->accent;
     else
@@ -702,6 +728,7 @@ static void translate_all(void)
         LONG result = 0;
         int failed = 0;
 
+        settings_check(); /* a BTS_LVO_RELOAD between two of them counts */
         Forbid();
         t = (struct translation *)RemHead((struct List *)&bts->translations);
         Permit();
@@ -780,9 +807,10 @@ static void make_piece(struct job *job)
         }
         return;
     }
-    if (!play_open(prefs.ahi_unit))
-        job->error = ND_NoAudLib;
-    else if (!use_voice(&job->voice))
+    job->error = play_open(prefs.ahi_unit, prefs.output, job->io->ch_masks,
+                           job->io->nm_masks,
+                           job->io->message.io_Message.mn_Node.ln_Pri);
+    if (job->error == 0 && !use_voice(&job->voice))
         job->error = ND_NoMem;
     if (job->error == 0) {
         making = job;
@@ -866,6 +894,7 @@ static LONG prepare(void)
     memset(kept, 0, sizeof(kept)); /* the memory of the last worker is gone */
     languages_stale = 1;
     kept_next = 0;
+    last_language = -1;
     loaded = NOTHING; /* and its voice, with espeak_Terminate() */
     if (!bts_libc_open() || !play_start())
         return ND_NoMem;

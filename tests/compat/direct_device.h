@@ -50,6 +50,10 @@ static unsigned long audio_bytes, audio_period;
 /* Sees every write of the silent audio.device before it ends: for
  * narrator_sound.c, which measures the sound. */
 static void (*audio_tap)(const struct IOAudio *io);
+/* An audio.device that plays in time instead (fake_paula.h). */
+static int (*audio_hook)(struct IOAudio *io);
+static LONG (*audio_abort_hook)(struct IOAudio *io);
+static void (*audio_close_hook)(void);
 
 static void reply(struct IORequest *io)
 {
@@ -57,8 +61,12 @@ static void reply(struct IORequest *io)
         ReplyMsg(&io->io_Message);
 }
 
+static void reply(struct IORequest *io);
+
 static void audio_begin(struct IOAudio *io __asm("a1"))
 {
+    if (audio_hook && audio_hook(io))
+        return;
     io->ioa_Request.io_Message.mn_Node.ln_Type = NT_MESSAGE;
     io->ioa_Request.io_Error = 0;
     if (io->ioa_Request.io_Command == ADCMD_ALLOCATE) {
@@ -77,7 +85,10 @@ static void audio_begin(struct IOAudio *io __asm("a1"))
     reply(&io->ioa_Request);
 }
 
-static LONG audio_abort(void) { return 0; }
+static LONG audio_abort(struct IOAudio *io __asm("a1"))
+{
+    return audio_abort_hook ? audio_abort_hook(io) : 0;
+}
 static LONG audio_null(void) { return 0; }
 
 static APTR exec_open;
@@ -115,6 +126,8 @@ static void my_close(struct IORequest *io __asm("a1"))
 {
     if (io->io_Device == (struct Device *)&ahi.lib)
         ahi_opened--;
+    if (io->io_Device == (struct Device *)&audio.lib && audio_close_hook)
+        audio_close_hook();
     io->io_Device = NULL;
 }
 
@@ -129,6 +142,8 @@ static void begin(struct IORequest *io)
 
 static LONG my_do(struct IORequest *io __asm("a1"))
 {
+    /* as exec: DoIO() sets io_Flags to IOF_QUICK, and SendIO() clears it;
+     * flags of a device are lost there, as on an Amiga (NAR-090) */
     io->io_Flags = IOF_QUICK; /* the silent device always ends at once */
     begin(io);
     return io->io_Error;

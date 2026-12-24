@@ -334,12 +334,15 @@ $(B)/bts_build.h: FORCE
 	@{ echo "#define BTS_BUILD \"$$(git rev-list --count HEAD)\""; echo "#define BTS_DATE \"$$(git log -1 --format=%cd --date=format:%d.%m.%Y)\""; } > $@.new
 	@cmp -s $@.new $@ || cp $@.new $@
 MODFLAGS = $(OURWARN) -include $(B)/bts_build.h -fomit-frame-pointer -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/libc/common $(OURLIBC) -idirafter $(M68K_TC)/m68k-amigaos/include
-LIBRARY := os3/library common/entries common/queue common/speak common/play common/events common/log common/settings
+LIBRARY := os3/library os3/paula common/entries common/queue common/speak common/play common/events common/log common/settings
 define modules
 $(B)/os3/$1/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_os3_gates.c Makefile | $(B)/os3/$1 source
 	@mkdir -p $$(@D)
 	$(Q)$(M68K_CC) -$(firstword $(subst -, ,$1)) $(call cpu,$1) $$(MODFLAGS) -I$(GEN) -MD -MP -c -o $$@ $$<
 -include $(wildcard $(B)/os3/$1/lib_*/*.d)
+# log.c writes the time of the build in the debug log: made again with any
+# source of the library, it tells apart trial builds of one commit
+$(B)/os3/$1/lib_common/log.o: $(wildcard src/backtosay/*/*.c src/backtosay/*/*.h)
 $(B)/os3/$1/backtosay.library: $(LIBRARY:%=$(B)/os3/$1/lib_%.o) $(call objects,$(B)/os3/$1) $(call coreobjects,$(B)/os3/$1) $(call libcobjects,$(B)/os3/$1)
 	$(call nofloatcalls,$1,$$^)
 	$(Q)$(M68K_CC) $(call cpu,$1) -nostdlib -s -o $$@ $$^ -lgcc
@@ -413,7 +416,7 @@ $(B)/os4/ttsbench: $(B)/os4/libc4_start.o $(call objects,$(B)/os4) $(B)/os4/stub
 # backtosay.library: the same parts as on OS3, with the glue of OS4
 # (interfaces and 68k entry points from backtosay.sfd). Old timeval names in
 # timer.device requests, as on OS3. Not stripped, as ttsbench.
-OS4LIBRARY := os4/library $(filter-out os3/library,$(LIBRARY))
+OS4LIBRARY := os4/library $(filter-out os3/%,$(LIBRARY))
 OS4MODFLAGS = $(OURWARN) -Wno-pointer-sign -include $(B)/bts_build.h -fno-strict-aliasing -D__USE_OLD_TIMEVAL__ -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/engine/os4 -Isrc/libc/common -I$(GEN) -I$(GEN)/os4 $(OS4LIBC)
 $(B)/os4/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_os4_gates.c Makefile | $(B)/os4 source
 	@mkdir -p $(@D)
@@ -472,7 +475,7 @@ $(B)/mos/ttsbench: $(B)/mos/libcm_start.o $(call objects,$(B)/mos) $(B)/mos/stub
 # backtosay.library: the same parts as on OS3, with the glue of MorphOS
 # (one table of native gates from backtosay.sfd, which the 68k callers
 # reach through the emulation). Not stripped, as ttsbench.
-MOSLIBRARY := mos/library $(filter-out os3/library,$(LIBRARY))
+MOSLIBRARY := mos/library $(filter-out os3/%,$(LIBRARY))
 MOSMODFLAGS = $(OURWARN) -Wno-pointer-sign -include $(B)/bts_build.h -fno-toplevel-reorder -fno-strict-aliasing -Iinclude -Isrc -Isrc/backtosay/common -Isrc/engine -Isrc/engine/mos -Isrc/libc/common -I$(GEN) $(MOSLIBC)
 $(B)/mos/lib_%.o: src/backtosay/%.c $(B)/bts_build.h $(GEN)/backtosay_table.h $(GEN)/backtosay_proto.h $(GEN)/backtosay_mos_gates.c Makefile | $(B)/mos source
 	@mkdir -p $(@D)
@@ -705,6 +708,15 @@ $(B)/vamos/prefs.ok: $(O)/test_narrator $(B)/os3/narrator.device $(B)/os3/O2-sof
 	grep -qF 'opened, unit 2,' $(PREFDIR)/out/prefs.log
 	! grep -F 'unit 0,' $(PREFDIR)/out/prefs.log
 	touch $@
+# audio.device instead of AHI (NAR-090), with the audio.device of
+# fake_paula.h: the same sound in 8 bits, the channels of the masks.
+PAULADIR = $(B)/vamos/paula
+$(B)/vamos/paula.ok: $(O)/test_paula $(B)/os3/narrator.device $(B)/os3/O2-soft/Libs/backtosay.library $(B)/$(DATA_BE)/.ready | $(B)/vamos/ref need-vamos
+	rm -rf $(PAULADIR) && mkdir -p $(PAULADIR)/env/BackToSay $(PAULADIR)/out
+	printf 'FILE="out:paula.log"\n' > $(PAULADIR)/env/BackToSay/Debug
+	timeout 300 $(VAMOS_TASKS) -V org:$(B)/os3 -a LIBS:org:O2-soft/Libs -V envvol:$(PAULADIR)/env -a ENV:envvol: -V out:$(PAULADIR)/out -- $< org:narrator.device < /dev/null > $(PAULADIR)/test.out 2> $(PAULADIR)/test.vlog || { cat $(PAULADIR)/test.out; tail -n 5 $(PAULADIR)/test.vlog; exit 1; }
+	grep -qF 'audio.device 37.0 opened, channels 3, period 160, priority 5' $(PAULADIR)/out/paula.log
+	touch $@
 # Unit 1 says the sample of every pack in its language (U1-003); without
 # the Polish dictionary, Polish is spoken in English (U1-004). Devitt's
 # functions of translator.library, and unit 0 saying the text it kept
@@ -730,7 +742,7 @@ $(B)/vamos/languages.ok: $(O)/test_text $(O)/test_accents $(B)/os3/narrator.devi
 	grep -qF 'so in English' $(LANGDIR)/out/nopl.log
 	@cat $(LANGDIR)/all.out
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/speak.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/languages.ok
+test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/speak.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/paula.ok $(B)/vamos/languages.ok
 	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4, $$(grep -c '^== ' $(B)/vamos/speak.out) to SPEAK: as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
@@ -747,7 +759,8 @@ $(ASKERS): $(O)/%: tests/compat/%.c
 $(O)/test_narrator: tests/vamos/test_narrator.c
 $(O)/test_text: tests/vamos/test_text.c
 $(O)/test_accents: tests/vamos/test_accents.c
-$(ASKERS) $(O)/test_narrator $(O)/test_text $(O)/test_accents: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
+$(O)/test_paula: tests/vamos/test_paula.c
+$(ASKERS) $(O)/test_narrator $(O)/test_text $(O)/test_accents $(O)/test_paula: $(wildcard tests/compat/*.h) Makefile $(B)/os3/O2-soft/ttsbench | $(O)
 	$(Q)$(M68K_CC) $(CPU_soft) -noixemul -O2 -Wall -Wno-pointer-sign -Iinclude -s -o $@ $(filter %.c,$^) $(call libs,O2-soft)
 # The same programs for 68000, for the drawer of MorphOS: its emulation
 # misreads at least one 68020 form that gcc writes, an operand in memory
@@ -884,7 +897,7 @@ try-mos-results:
 # of its voices and the original Say, if SAY in local.mk names the drawer that
 # has its Utilities and Libs, with an Amiga path.
 TRY := $(B)/try
-try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready
+try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(DATA_BE)/.ready $(B)/os3/BackToSay $(PREFS_CATALOGS)
 	rm -rf $(TRY)/Libs $(TRY)/LibsFPU
 	mkdir -p $(TRY)/Devs $(TRY)/Data/BackToSay/espeak-ng-data $(TRY)/Libs $(TRY)/LibsFPU
 	cp $(B)/os3/narrator.device $(TRY)/Devs/
@@ -901,8 +914,22 @@ try: need-68k $(MODULES) $(O)/narrator_timing $(B)/os3/O2-soft/ttsbench $(B)/$(D
 	cp tests/texts/en-medium.txt $(TRY)/
 	sed 's|@SAY@|$(SAY)|g; s|@LIBS@|Libs|g; s|@BUILD@|O2-soft|g' tools/try/RunTry.in > $(TRY)/RunTry
 	sed 's|@SAY@|$(SAY)|g; s|@LIBS@|LibsFPU|g; s|@BUILD@|O2-fpu|g' tools/try/RunTry.in > $(TRY)/RunTryFPU
-	! grep -n '@[A-Z]*@' $(TRY)/RunTry $(TRY)/RunTryFPU
-	@echo "On the Amiga: CD to $(TRY), then Execute RunTry (or RunTryFPU)"
+	@# the preferences, for their Output (NAR-090), with their catalogs
+	cp $(B)/os3/BackToSay $(TRY)/
+	cp $(GUI_IMAGES) $(TRY)/Data/BackToSay/
+	for ct in $(PREFS_LANGUAGES); do \
+	  name=$$(sed -n 's/^## language //p' src/prefs/catalogs/$$ct.ct | iconv -f UTF-8 -t LATIN1) && \
+	  mkdir -p "$(TRY)/Catalogs/$$name" && \
+	  cp $(B)/prefs/Catalogs/$$ct/BackToSay.catalog "$(TRY)/Catalogs/$$name/" || exit 1; \
+	done
+	sed 's|@LIBS@|Libs|g; s|@BUILD@|O2-soft|g; s|@FPU@||g' tools/try/RunPaula.in > $(TRY)/RunPaula
+	sed 's|@LIBS@|LibsFPU|g; s|@BUILD@|O2-fpu|g; s|@FPU@|FPU|g' tools/try/RunPaula.in > $(TRY)/RunPaulaFPU
+	sed 's|@LIBS@|Libs|g; s|@BUILD@|O2-soft|g; s|@FPU@||g' tools/try/UpdateInstalled.in > $(TRY)/UpdateInstalled
+	sed 's|@LIBS@|LibsFPU|g; s|@BUILD@|O2-fpu|g; s|@FPU@|FPU|g' tools/try/UpdateInstalled.in > $(TRY)/UpdateInstalledFPU
+	cp tools/try/RestoreInstalled $(TRY)/
+	sed 's|@LIBS@|Libs|g' tools/try/PrefsPaula.in > $(TRY)/PrefsPaula
+	! grep -n '@[A-Z]*@' $(TRY)/RunTry $(TRY)/RunTryFPU $(TRY)/RunPaula $(TRY)/RunPaulaFPU $(TRY)/PrefsPaula $(TRY)/UpdateInstalled $(TRY)/UpdateInstalledFPU
+	@echo "On the Amiga: CD to $(TRY), then Execute RunTry (or RunTryFPU); audio.device: RunPaula (or RunPaulaFPU)"
 
 # The questions about time need a real Amiga, or Amiberry: a drawer with the
 # program and a script. TIMING, in local.mk, lists VERSION=FILE as the Amiga

@@ -27,6 +27,7 @@ void bts_prefs_defaults(struct bts_prefs *p)
     }
     p->volume = 100;
     p->ahi_unit = 0;
+    p->output = BTS_OUTPUT_AHI;
     p->factory = 1;
     p->detect = 1;
     strcpy(p->effect, "none");
@@ -144,6 +145,11 @@ static int take(struct bts_prefs *p, int pass, const char *key, int key_length,
     } else if (same(key, key_length, "AHIUNIT") && n >= 0 &&
                n <= BTS_PREFS_MAX_UNIT) {
         p->ahi_unit = n;
+    } else if (same(key, key_length, "OUTPUT") &&
+               (same(value, length, "AHI") ||
+                same(value, length, "AUDIO.DEVICE"))) {
+        p->output = same(value, length, "AHI") ? BTS_OUTPUT_AHI
+                                               : BTS_OUTPUT_AUDIO;
     } else if (same(key, key_length, "FACTORY") &&
                (same(value, length, "ON") || same(value, length, "OFF"))) {
         p->factory = same(value, length, "ON");
@@ -224,9 +230,10 @@ int bts_prefs_format(const struct bts_prefs *p, char *to, int room)
     bts_voice_name(p->voice, name);
     used = put(to, room, used,
                "# BackToSay preferences, written by SYS:Prefs/BackToSay\n"
-               "VOICE=%s\nVOLUME=%d\nEFFECT=%s\nAHIUNIT=%d\nFACTORY=%s\n"
-               "DETECT=%s\n",
+               "VOICE=%s\nVOLUME=%d\nEFFECT=%s\nAHIUNIT=%d\nOUTPUT=%s\n"
+               "FACTORY=%s\nDETECT=%s\n",
                name, p->volume, p->effect, p->ahi_unit,
+               p->output == BTS_OUTPUT_AUDIO ? "AUDIO.DEVICE" : "AHI",
                p->factory ? "ON" : "OFF", p->detect ? "ON" : "OFF");
     for (i = 0; i < BTS_VOICES; i++) {
         bts_voice_name(i, name);

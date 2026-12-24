@@ -1,0 +1,65 @@
+; BackToSay: our narrator.device through audio.device, the sound chip
+; (NAR-090), on AmigaOS 3
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try". Run from this drawer with Execute, after a restart, so
+; that no other narrator.device or translator.library is in memory. Your
+; preferences are kept in T: and put back at the end. What happens is
+; written to RAM: while it speaks (a log on a slow or shared disk would make
+; holes in the voice), then copied to paula-@BUILD@.log in this drawer.
+; If BackToSay is installed, the installed files come first: Execute
+; UpdateInstalled@FPU@ before, then restart.
+FailAt 21
+; what is in memory and not in use goes, so that the files of now are loaded
+Avail >NIL: FLUSH
+Assign TRY: ""
+Assign DEVS: TRY:Devs ADD
+Assign LIBS: TRY:@LIBS@ ADD
+Assign LIBS: TRY:Data ADD
+MakeDir >NIL: ENV:BackToSay
+Delete >NIL: T:BTS-prefs.saved T:BTS-debug.saved QUIET
+If EXISTS ENV:BackToSay/BackToSay.prefs
+  Copy ENV:BackToSay/BackToSay.prefs T:BTS-prefs.saved QUIET
+EndIf
+If EXISTS ENV:BackToSay/Debug
+  Copy ENV:BackToSay/Debug T:BTS-debug.saved QUIET
+EndIf
+Delete >NIL: RAM:paula-@BUILD@.log QUIET
+Echo >ENV:BackToSay/Debug "FILE=*"RAM:paula-@BUILD@.log*""
+If EXISTS DEVS:ahi.device
+  Echo "1/4 Through AHI, as before"
+  Echo >ENV:BackToSay/BackToSay.prefs "OUTPUT=AHI"
+  Wait 2
+  Say Hello. This is the voice through A H I.
+Else
+  Echo "1/4 AHI is not installed: skipped."
+EndIf
+Echo "2/4 Through audio.device: the same voice, from the sound chip"
+Echo >ENV:BackToSay/BackToSay.prefs "OUTPUT=AUDIO.DEVICE"
+Wait 2
+Say Hello. This is the voice through audio dot device, the sound chip of the Amiga.
+Echo "Return code $RC"
+Echo "3/4 A woman, faster, and a longer text: press Ctrl-C to stop it early"
+Say -f -s180 And this is a woman, a little faster.
+Say -x en-medium.txt
+Echo "Return code $RC"
+Echo "4/4 Back to AHI"
+Echo >ENV:BackToSay/BackToSay.prefs "OUTPUT=AHI"
+Wait 2
+If EXISTS DEVS:ahi.device
+  Say And the voice is back on A H I.
+EndIf
+; your preferences and debug settings again
+Delete >NIL: ENV:BackToSay/BackToSay.prefs ENV:BackToSay/Debug QUIET
+If EXISTS T:BTS-prefs.saved
+  Copy T:BTS-prefs.saved ENV:BackToSay/BackToSay.prefs QUIET
+EndIf
+If EXISTS T:BTS-debug.saved
+  Copy T:BTS-debug.saved ENV:BackToSay/Debug QUIET
+EndIf
+Delete >NIL: T:BTS-prefs.saved T:BTS-debug.saved QUIET
+Assign >NIL: DEVS: TRY:Devs REMOVE
+Assign >NIL: LIBS: TRY:@LIBS@ REMOVE
+Assign >NIL: LIBS: TRY:Data REMOVE
+Wait 2
+Copy RAM:paula-@BUILD@.log TRY: QUIET
+Echo "Finished. The log: paula-@BUILD@.log"

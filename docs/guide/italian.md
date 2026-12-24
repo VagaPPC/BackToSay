@@ -21,7 +21,9 @@ Traduzione della versione inglese 45.0. Bozza da rivedere.
   successivo, con file nativi per il PowerPC; i vecchi programmi 68k
   parlano attraverso questi, nell'emulatore come sempre.
 - AHI, con la sua unità 0 impostata nelle preferenze di AHI. Nelle
-  preferenze di BackToSay si può scegliere un'altra unità.
+  preferenze di BackToSay si può scegliere un'altra unità. Su AmigaOS 3
+  BackToSay può parlare anche senza AHI, con audio.device, il chip audio
+  dell'Amiga: l'installer lo sceglie quando AHI manca.
 - MUI 3.8 o successivo per la finestra di Say e per le preferenze. I
   vecchi programmi, SPEAK: e Say dalla Shell parlano anche senza MUI.
 - Circa 2 MB di memoria libera mentre parla, un po' di più per una lingua
@@ -263,6 +265,12 @@ velocità, l'altezza e il sesso di fabbrica del narrator.
   l'altezza della voce stessa, diversa per maschile e femminile.
 - **Effetto**: vedi [Effetti](#effects).
 - **Volume**: una parte del volume che ogni programma chiede.
+- **Uscita**, solo su AmigaOS 3: **AHI**, il predefinito, oppure
+  **audio.device (Paula)**, il chip audio dell'Amiga, a 8 bit, anche
+  senza AHI. Con audio.device la voce prende i canali che ogni programma
+  chiede e lascia gli altri ai programmi che ci suonano musica; mentre un
+  gioco li tiene tutti e quattro, il programma che parla riceve un errore
+  e resta muto.
 - **Unità AHI**: l'unità a cui va la voce; le preferenze di AHI dicono
   quale scheda audio e quale modo usa ogni unità.
 - **I programmi con la voce di fabbrica usano questa**: spenta, quei
@@ -282,7 +290,7 @@ Una modifica vale dalla frase successiva: non serve riavviare.
 Le impostazioni sono un file di testo, ENV:BackToSay/BackToSay.prefs
 (ENVARC: per Salva), con righe come `VOICE=it-female`,
 `RATE.it-female=170`, `PITCH.it-female=NATURAL`, `VOLUME=80`, `AHIUNIT=0`,
-`EFFECT=robot`.
+`EFFECT=robot`, `OUTPUT=AUDIO.DEVICE`.
 
 ## SPEAK: {#speak}
 
@@ -330,6 +338,7 @@ i suoi file .accent non servono.
 
 - **Nessun suono**: controlla che AHI sia installato e che la sua unità 0
   (o l'unità scelta nelle preferenze) abbia una scheda audio e un modo.
+  Su AmigaOS 3 senza AHI, scegli audio.device come Uscita.
 - **Voce lenta, buchi**: il processore è troppo lento per la voce o per
   l'effetto; scegli nessun effetto, o uno più semplice.
 - **Il log di debug**: apri le preferenze, attiva "Scrivi il log

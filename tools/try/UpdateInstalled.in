@@ -1,0 +1,27 @@
+; BackToSay: put the files of this drawer in place of the installed ones,
+; for an Amiga where BackToSay is installed: there the installed files come
+; before those of the drawer. The installed ones are kept in TRY:Installed;
+; RestoreInstalled puts them back. Restart afterwards.
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try". Run from this drawer with Execute.
+FailAt 21
+Assign TRY: ""
+If NOT EXISTS LIBS:backtosay.library
+  Echo "BackToSay is not installed: nothing to update; use RunPaula@FPU@."
+  Quit 5
+EndIf
+If NOT EXISTS TRY:Installed/backtosay.library
+  MakeDir >NIL: TRY:Installed
+  Copy DEVS:narrator.device LIBS:backtosay.library LIBS:translator.library TRY:Installed QUIET
+  If EXISTS SYS:Prefs/BackToSay
+    Copy SYS:Prefs/BackToSay TRY:Installed QUIET
+  EndIf
+EndIf
+Copy TRY:Devs/narrator.device DEVS: QUIET
+Copy TRY:@LIBS@/backtosay.library TRY:@LIBS@/translator.library LIBS: QUIET
+If EXISTS SYS:Prefs/BackToSay
+  Copy TRY:BackToSay SYS:Prefs QUIET
+EndIf
+Version DEVS:narrator.device FILE FULL
+Version LIBS:backtosay.library FILE FULL
+Echo "Updated (@BUILD@). Restart the Amiga, then Execute RunPaula@FPU@."

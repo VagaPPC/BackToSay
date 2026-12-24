@@ -409,3 +409,15 @@ Nie można otworzyć %s:\nOpenURL nie jest zainstalowany.
 MSG_THANKS_SKIZZOLFS
 Za jego cenny słuch muzyka
 ;
+MSG_OUTPUT
+Wyjście
+;
+MSG_OUTPUT_AHI
+AHI
+;
+MSG_OUTPUT_AUDIO
+audio.device (Paula)
+;
+MSG_HELP_OUTPUT
+Dokąd idzie głos. AHI: karta dźwiękowa lub tryb, który\nustawienia AHI dają jednostce. audio.device: układ dźwięku\nAmigi, 8 bitów, także bez AHI; głos bierze kanały, o które\nprosi każdy program, a pozostałe zostawia wolne.
+;

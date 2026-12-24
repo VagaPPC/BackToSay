@@ -16,7 +16,9 @@ Needs
   old 68k programs speak through the native files, under the emulator as
   always.
 - AHI, with its unit 0 set up in the AHI preferences (another unit can be
-  chosen in the BackToSay preferences).
+  chosen in the BackToSay preferences). On AmigaOS 3 it can also speak
+  without AHI, through audio.device, the sound chip, in 8 bits: the
+  installer chooses it when there is no DEVS:ahi.device.
 - MUI 3.8 or newer for the preferences program (or edit its file by hand)
   and the window of Say. Without it the installer asks whether to go on:
   old programs, SPEAK: and Say from the Shell speak without MUI.
@@ -111,7 +113,9 @@ SYS:Prefs/BackToSay sets the voice of the programs that never choose one
 (most of them: they keep the factory rate, pitch and sex of the narrator,
 and Say without options is one of them): a language and male or female,
 each voice with its own rate and pitch (or the voice's own), and, for every
-program, the volume and the AHI unit. "System language" is the language of
+program, the volume and the AHI unit. On AmigaOS 3 the Output chooses AHI
+or audio.device: with audio.device the voice takes the channels each
+program asks for and leaves the others to the music. "System language" is the language of
 the Locale preferences. "Recognise the language of the text" reads a text
 that is clearly in another installed language with that language's voice,
 when nothing else chose it. Old programs that send text through translator.library
@@ -128,7 +132,8 @@ next sentence, no restart needed.
 The debug log can be turned on there too.
 The settings are a text file, ENV:BackToSay/BackToSay.prefs (ENVARC: for
 Save), with lines such as VOICE=it-female, RATE.it-female=170,
-PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON, EFFECT=robot:
+PITCH.it-female=NATURAL, VOLUME=80, AHIUNIT=0, FACTORY=ON, EFFECT=robot,
+OUTPUT=AUDIO.DEVICE:
 without MUI it can be changed with any editor.
 
 Effects

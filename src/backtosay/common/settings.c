@@ -97,11 +97,12 @@ static void read_prefs(void)
 
         bts_voice_name(prefs.voice, name);
         LOG("preferences%s: voice %s, rate %d, pitch %d%s, volume %d%%, AHI "
-            "unit %d, factory requests %s, detection %s",
+            "unit %d, factory requests %s, detection %s%s",
             fh == 0 ? " (no file, defaults)" : "", name, v->rate, v->pitch,
             v->pitch == BTS_PREFS_NATURAL ? " (natural)" : "", prefs.volume,
             prefs.ahi_unit, prefs.factory ? "use it" : "keep their own values",
-            prefs.detect ? "on" : "off");
+            prefs.detect ? "on" : "off",
+            prefs.output == BTS_OUTPUT_AUDIO ? ", output audio.device" : "");
     }
 }
 

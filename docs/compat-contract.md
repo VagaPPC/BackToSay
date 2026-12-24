@@ -185,7 +185,8 @@ differ on purpose). tests/vamos/test_narrator.c checks rules 010, 017, 019-025,
              Source: timing of 37.7
              Test:   narrator_timing.c, "AbortIO of a read" [local]
 
-    NAR-025  The sound goes through ahi.device, open only while there is
+    NAR-025  The sound goes through ahi.device (on AmigaOS 3, or
+             audio.device: NAR-090), open only while there is
              something to say. A write that has something to say fails with
              ND_NoAudLib (-3) if ahi.device does not open, and with
              ND_CantAlloc (-6) if it opens but cannot play.
@@ -488,15 +489,39 @@ What the fields do to the voice:
                      the effect of the text", "unit 1: default is the
                      request's own"
 
+    NAR-090  Output, ours, AmigaOS 3 only: OUTPUT=AUDIO.DEVICE in the
+             preferences sends the sound to audio.device instead of
+             ahi.device, 8 bits at about 22050 Hz from Chip RAM. The first
+             write to speak allocates the channels with its ch_masks and
+             nm_masks, in their order, at the priority of the request
+             (ln_Pri), without waiting: the same channels on both sides
+             play the same sound. They stay allocated until there is
+             nothing left to say; a write that comes meanwhile with other
+             masks uses them too. No channel free gives ND_CantAlloc (-6)
+             at once; audio.device missing gives ND_NoAudLib (-3); a
+             channel taken by a program of a higher priority ends the write
+             with ND_CantAlloc. The V37 priority field still has no effect
+             (NAR-076). OUTPUT=AHI is the default; OS4 and MorphOS ignore
+             the key, their audio.device being built on AHI.
+             Source: our decision, 2026-12-22 (the owner: audio.device as a
+             choice of the preferences, AHI the default, the masks of the
+             request, 8 bits at 22050 Hz); the masks and their order as
+             the header and audio.device describe them
+             Test:   tests/vamos/test_paula.c, with the audio.device of
+                     tests/compat/fake_paula.h (masks, priority, channels
+                     held or taken, CMD_STOP, AbortIO, the sound in 8
+                     bits); tests/host/test_prefs.c (the key); the sound on
+                     a real Amiga
+
 ## 5. Error codes
 
 | Code | Name | When | Rule |
 |---|---|---|---|
 | -2 | ND_NoMem | no memory; same number as IOERR_ABORTED | NAR-017 for aborted |
-| -3 | ND_NoAudLib | ahi.device cannot be opened | NAR-025 |
+| -3 | ND_NoAudLib | ahi.device, or audio.device, cannot be opened | NAR-025, NAR-090 |
 | -4 | ND_MakeBad | never returned by us | |
 | -5 | ND_UnitErr | unit not 0 or 1 | NAR-002 |
-| -6 | ND_CantAlloc | no channel masks, or AHI cannot play | NAR-046, NAR-025 |
+| -6 | ND_CantAlloc | no channel masks, AHI cannot play, or no channel of audio.device | NAR-046, NAR-025, NAR-090 |
 | -7 | ND_Unimpl | unknown command | NAR-013 |
 | -8 | ND_NoWrite | read with no write to follow | NAR-030 |
 | -9 | ND_Expunged | never returned by us: exec waits | |
@@ -878,6 +903,18 @@ starting with "text" in the expected answers are for comparison, not rules.
              Source: our decision, 2026-12-19 (plan, "cautious detection")
              Test:   tests/host/test_detect.c; tests/vamos/test_accents.c,
                      "detected Italian", "too short", "switch off"
+
+    TRN-023  A text without letters (spaces, line feeds, digits,
+             punctuation) that no command gives a language takes the
+             language of the last Translate() with letters, not that of the
+             preferences: so the line feed that ends a file read in English
+             does not load the Italian voice of an Italian system, which
+             stopped the English one for 2.6 s on the Vampire V4. With no
+             earlier text, the preferences choose, as before.
+             Source: our decision, 2026-12-22 (a hole in the debug log of
+             the owner's Vampire)
+             Test:   tests/vamos/test_accents.c, "no letters: the last
+                     language"
 
 Slots: Translate -30, then Devitt's TranslateAs -36, LoadAccent -42,
 SetAccent -48 (his translator.fd). New functions come after them.

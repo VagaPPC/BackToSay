@@ -437,3 +437,15 @@ MSG_NO_URL (150//)
 MSG_THANKS_SKIZZOLFS (151//)
 For his valuable ear as a musician
 ;
+MSG_OUTPUT (152//)
+Output
+;
+MSG_OUTPUT_AHI (153//)
+AHI
+;
+MSG_OUTPUT_AUDIO (154//)
+audio.device (Paula)
+;
+MSG_HELP_OUTPUT (155//)
+Where the voice goes. AHI: the sound card or the mode\nthe AHI preferences give to the unit. audio.device: the\nsound chip of the Amiga, 8 bit, also without AHI; the voice\ntakes the channels each program asks for, and leaves the others.
+;

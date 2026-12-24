@@ -29,6 +29,9 @@
  * own rate, 150 included: the factory one stays BTS_DEFAULT_RATE. */
 #define BTS_PREFS_RATE 140
 #define BTS_PREFS_MAX_UNIT 3 /* AHI units 0 to 3 */
+/* Where the sound goes (NAR-090): OUTPUT=AHI or OUTPUT=AUDIO.DEVICE. */
+#define BTS_OUTPUT_AHI 0
+#define BTS_OUTPUT_AUDIO 1
 
 /* What each voice of src/core/languages.h says when a program keeps the
  * factory rate and pitch. */
@@ -43,6 +46,7 @@ struct bts_prefs {
     struct bts_voice_prefs voices[BTS_VOICES];
     int volume;    /* percent of every request's volume, 0 to 100 */
     int ahi_unit;  /* 0 to BTS_PREFS_MAX_UNIT */
+    int output;    /* BTS_OUTPUT_AHI, or BTS_OUTPUT_AUDIO on AmigaOS 3 */
     int factory;   /* 1: factory requests use the voice above */
     int detect;    /* 1: the cautious detection of the language (TRN-022) */
     char effect[16]; /* "none": the only one until the effects */

@@ -70,7 +70,9 @@ in ENV:BackToSay/ (ENVARC: copy).
   3.2, 3.9, ApolloOS checked by the owner; native OS4 and MorphOS binaries keeping 68k entry points. AROS by a
   collaborator from our sources.
 - Minimum CPU (decided 2026-12-17, plan B): 68060, Vampire, PiStorm. Measured
-  on the Vampire V4 only; 68060 and PiStorm to be confirmed in the beta. Speed
+  on the Vampire V4; PiStorm works (the owner, 2026-12-22); the 68060 is
+  taken as fine, since a fast 68030 runs it and -m68020-60 has no
+  instruction the 68060 lacks. Speed
   is measured, not deduced from the CPU type. Better systems may get more.
 - Below the minimum, for example on a fast 68030, the programs start; the
   preferences warn, only then, when the plain voice takes more than 80% of
@@ -85,10 +87,14 @@ in ENV:BackToSay/ (ENVARC: copy).
   fintrz, reported by a beta tester): -m68020-60 since 2026-12-20. Not
   measured: the owner decided the speed is enough (a tester runs it even on
   a 68020, with much CPU). MUI stays needed for Say and the preferences.
-- After the beta (decided 2026-12-20): audio.device when there is no AHI,
-  so that an Amiga without AHI keeps the voice of the original narrator
-  (8 bit, Chip RAM buffers, a new audio part). Until then AHI is needed and
-  the installer says so.
+- Before 1.0 (decided 2026-12-22, moved from "after the beta"): on OS3
+  only, a cycle gadget in the preferences chooses the output, AHI (the
+  default) or audio.device. With audio.device the voice is 8 bit at
+  22050 Hz from small Chip RAM buffers, on the channels the request asks
+  in nm_masks, with its priority, as the original narrator: programs that
+  play on the other channels keep them. OS4 and MorphOS keep AHI (their
+  audio.device is built on it). The installer writes audio.device in the
+  preferences when DEVS:ahi.device is missing.
 
 ## Distribution
 

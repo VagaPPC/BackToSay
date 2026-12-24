@@ -1,0 +1,15 @@
+; BackToSay: put back the files UpdateInstalled kept in TRY:Installed.
+; SPDX-License-Identifier: GPL-3.0-or-later
+; Made by "make try". Run from this drawer with Execute, then restart.
+FailAt 21
+Assign TRY: ""
+If NOT EXISTS TRY:Installed/backtosay.library
+  Echo "Nothing kept in TRY:Installed: nothing to put back."
+  Quit 5
+EndIf
+Copy TRY:Installed/narrator.device DEVS: QUIET
+Copy TRY:Installed/backtosay.library TRY:Installed/translator.library LIBS: QUIET
+If EXISTS TRY:Installed/BackToSay
+  Copy TRY:Installed/BackToSay SYS:Prefs QUIET
+EndIf
+Echo "Put back. Restart the Amiga."

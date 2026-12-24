@@ -409,3 +409,15 @@ MSG_NO_URL
 MSG_THANKS_SKIZZOLFS
 Für sein wertvolles Musikergehör
 ;
+MSG_OUTPUT
+Ausgabe
+;
+MSG_OUTPUT_AHI
+AHI
+;
+MSG_OUTPUT_AUDIO
+audio.device (Paula)
+;
+MSG_HELP_OUTPUT
+Wohin die Stimme geht. AHI: die Soundkarte oder der Modus,\nden die AHI-Einstellungen der Einheit geben. audio.device:\nder Soundchip des Amiga, 8 Bit, auch ohne AHI; die Stimme\nnimmt die Kanäle, die jedes Programm verlangt, und lässt die anderen frei.
+;

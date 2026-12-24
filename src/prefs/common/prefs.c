@@ -91,6 +91,8 @@ enum { ID_SAVE = 1, ID_USE, ID_CANCEL, ID_TEST, ID_STOP, ID_EFFECT,
 static Object *app, *window, *voice, *rate, *natural, *pitch, *volume, *unit,
     *factory, *detect, *effect, *test_text, *log_on, *log_file, *log_text,
     *speed;
+/* NAR-090: AHI or audio.device, on AmigaOS 3 only; NULL elsewhere. */
+static Object *output;
 
 /* What ENV: held when the program started, for Cancel after Test. */
 static char before[BTS_PREFS_ROOM];
@@ -197,6 +199,10 @@ static void show(const struct bts_prefs *p)
     sliders_from(current);
     set(volume, MUIA_Numeric_Value, p->volume);
     set(unit, MUIA_Cycle_Active, p->ahi_unit);
+    if (output != NULL) {
+        set(output, MUIA_Cycle_Active, p->output);
+        set(unit, MUIA_Disabled, p->output == BTS_OUTPUT_AUDIO);
+    }
     set(factory, MUIA_Selected, p->factory);
     set(detect, MUIA_Selected, p->detect);
     set(effect, MUIA_Cycle_Active, bts_effect_find(p->effect)); /* NAR-088 */
@@ -211,6 +217,9 @@ static void shown(struct bts_prefs *p)
     p->voice = current;
     p->volume = (int)get_value(volume, MUIA_Numeric_Value);
     p->ahi_unit = (int)get_value(unit, MUIA_Cycle_Active);
+    if (output != NULL)
+        p->output = get_value(output, MUIA_Cycle_Active) != 0
+                        ? BTS_OUTPUT_AUDIO : BTS_OUTPUT_AHI;
     p->factory = get_value(factory, MUIA_Selected) != 0;
     p->detect = get_value(detect, MUIA_Selected) != 0;
     i = (int)get_value(effect, MUIA_Cycle_Active);
@@ -423,6 +432,9 @@ static Object *button(long id)
 
 static const char *effects[BTS_EFFECTS + 1];
 static const char *const units[] = { "0", "1", "2", "3", NULL };
+#if !defined(__amigaos4__) && !defined(__MORPHOS__)
+static const char *outputs[3]; /* in the order of BTS_OUTPUT_ */
+#endif
 static struct NewMenu menu[] = {
     { NM_TITLE, NULL, 0, 0, 0, 0 },
     { NM_ITEM, NULL, 0, 0, 0, (APTR)ID_GUIDE },
@@ -469,6 +481,13 @@ static Object *make_app(void)
     pitch = slider(MSG_PITCH, 65, 320);
     volume = slider(MSG_VOLUME, 0, 100);
     unit = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_AHI_UNIT), (IPTR)units);
+#if !defined(__amigaos4__) && !defined(__MORPHOS__)
+    outputs[BTS_OUTPUT_AHI] = S(MSG_OUTPUT_AHI);
+    outputs[BTS_OUTPUT_AUDIO] = S(MSG_OUTPUT_AUDIO);
+    output = MUI_MakeObject(MUIO_Cycle, (IPTR)S(MSG_OUTPUT), (IPTR)outputs);
+    if (output != NULL)
+        set(output, MUIA_ShortHelp, (IPTR)S(MSG_HELP_OUTPUT));
+#endif
     factory = check(MSG_FACTORY, MSG_HELP_FACTORY);
     detect = check(MSG_DETECT, MSG_HELP_DETECT);
     test_text = MUI_MakeObject(MUIO_String, (IPTR)S(MSG_TEST_TEXT),
@@ -519,6 +538,13 @@ static Object *make_app(void)
                     Child, (IPTR)label(MSG_EFFECT), Child, (IPTR)effect,
                 End,
                 Child, (IPTR)ColGroup(2), GroupFrameT((IPTR)S(MSG_SOUND_GROUP)),
+#if !defined(__amigaos4__) && !defined(__MORPHOS__)
+                    Child, (IPTR)label(MSG_OUTPUT),
+                    Child, (IPTR)HGroup,
+                        Child, (IPTR)output,
+                        Child, (IPTR)MUI_MakeObject(MUIO_HSpace, 0),
+                    End,
+#endif
                     Child, (IPTR)label(MSG_AHI_UNIT),
                     Child, (IPTR)HGroup,
                         Child, (IPTR)unit,
@@ -572,6 +598,9 @@ static Object *make_app(void)
              MUIM_Application_ReturnID, ID_APPLY);
     DoMethod(quit, MUIM_Notify, MUIA_Pressed, FALSE, (IPTR)app, 2,
              MUIM_Application_ReturnID, ID_CANCEL);
+    if (output != NULL) /* the unit is of AHI only */
+        DoMethod(output, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
+                 (IPTR)unit, 3, MUIM_Set, MUIA_Disabled, MUIV_TriggerValue);
     DoMethod(effect, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,
              (IPTR)app, 2, MUIM_Application_ReturnID, ID_EFFECT);
     DoMethod(voice, MUIM_Notify, MUIA_Cycle_Active, MUIV_EveryTime,

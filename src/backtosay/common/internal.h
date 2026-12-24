@@ -27,6 +27,11 @@
 
 #include <stddef.h>
 
+/* AmigaOS 3 may play through audio.device too (NAR-090, os3/paula.c). */
+#if !defined(__amigaos4__) && !defined(__MORPHOS__)
+#define BTS_PAULA
+#endif
+
 #include "backtosay.h"
 
 #include "effects.h"
@@ -209,7 +214,11 @@ long events_heard(struct job *job, long heard);
 /* play.c: sound, in chunks, from memory to ahi.device */
 int play_start(void);        /* once. 0: no timer or no memory */
 void play_end(void);
-int play_open(int unit);     /* 0: no ahi.device; the unit of the prefs */
+/* 0, or the error of the write: ND_NoAudLib (no ahi.device), and with
+ * audio.device ND_CantAlloc or ND_NoMem. The unit and output of the prefs;
+ * masks, count and priority of the first request, for audio.device. */
+LONG play_open(int unit, int output, const UBYTE *masks, int count,
+               int priority);
 void play_close(void);       /* nothing may be playing */
 ULONG play_signal(void);     /* when to call play_pump() and play_tell() */
 /* Returns how many samples it took: fewer when memory is short. */
