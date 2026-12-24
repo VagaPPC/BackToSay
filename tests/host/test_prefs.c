@@ -297,11 +297,37 @@ static void effects(void)
     same("effect: an unknown word is none", v.effect, BTS_EFFECT_NONE);
 }
 
+/* NAR-091: the sex chosen in the text takes the other voice of the same
+ * pair of the preferences, the system's too */
+static void sexes(void)
+{
+    struct bts_prefs p;
+    struct bts_request r = factory();
+    struct bts_voice v;
+    const int it = 1;
+
+    bts_prefs_defaults(&p);
+    p.voice = bts_voice_index(BTS_SYSTEM, 0);
+    p.voices[bts_voice_index(BTS_SYSTEM, 1)].rate = 190;
+    p.voices[bts_voice_index(it, 1)].rate = 160;
+    bts_prefs_convert_effect(&p, &r, it, it, BTS_EFFECT_OWN, BTS_SEX_FEMALE,
+                             &v);
+    same("sex: female", v.female, 1);
+    same("sex: the system's female voice", v.wpm, 190);
+    bts_prefs_convert_effect(&p, &r, 0, it, BTS_EFFECT_OWN, BTS_SEX_FEMALE,
+                             &v);
+    same("sex: in another language, its female voice", v.female, 1);
+    bts_prefs_convert_effect(&p, &r, it, it, BTS_EFFECT_OWN, BTS_SEX_MALE,
+                             &v);
+    same("sex: male", v.female, 0);
+}
+
 int main(void)
 {
     parse();
     convert();
     effects();
+    sexes();
     printf("prefs: %s\n", failed ? "FAILED" : "passed");
     return failed;
 }

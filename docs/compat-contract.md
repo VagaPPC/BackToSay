@@ -513,6 +513,30 @@ What the fields do to the voice:
                      bits); tests/host/test_prefs.c (the key); the sound on
                      a real Amiga
 
+    NAR-091  The sex in the text, ours: the in-text commands of NAR-089 also
+             take female and male. From there on, or inside a scope, a
+             request with the factory rate, pitch and sex speaks with the
+             voice of that sex and language of the preferences, with its
+             rate and pitch (the other of the same pair: system-male
+             becomes system-female in the language of the system); any
+             other request keeps its own rate and pitch
+             and changes only its sex, a boy or girl of NAR-084 staying a
+             child. default brings back the sex of the request together
+             with its effect. They work where the effects work: unit 1,
+             Translate() (which writes 7F \female or 7F \male into its
+             phonemes where the sex changes), the phonemes of unit 0, and
+             the typed commands of Say and SPEAK: (SAY-016, SAY-017,
+             SPK-013). A name that is no language, effect or sex changes
+             nothing, as NAR-089 says; before 45.1 it was read as default.
+             Source: our decision, 2026-12-24 (the owner: a woman's voice
+             chosen from the text)
+             Test:   tests/host/test_accents.c (sexes, "an unknown name is
+                     not default"); tests/host/test_prefs.c (sexes);
+                     tests/vamos/test_accents.c, "Translate()
+                     keeps the sex in the phonemes", "unit 0: the sex of
+                     the phonemes", "unit 1: the sex of the text", "unit 1:
+                     default brings back the sex"
+
 ## 5. Error codes
 
 | Code | Name | When | Rule |
@@ -1069,8 +1093,11 @@ speaks them as text.
              the voice never waits for the window. The menu has Guide (since
              2026-12-20), which opens the manual of the package,
              HELP:<language>/BackToSay.guide, in MultiView; the preferences
-             have it too.
-             Source: our decision, 2026-12-19 (plan step 8)
+             have it too. Without HELP: it is in LOCALE:Help/; the drawer
+             of a language has the name the Locale gives (italiano) or its
+             English name (italian), which AmigaOS 4 uses: both are tried.
+             Source: our decision, 2026-12-19 (plan step 8); the English
+             names of LOCALE:Help seen on the X5000, 2026-12-24
              Test:   none automatic (vamos has no MUI): tried on the Vampire,
                      where the mouth follows the voice; in Amiberry it may
                      lag behind

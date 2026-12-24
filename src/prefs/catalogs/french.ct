@@ -16,20 +16,8 @@ Préférences de BackToSay
 MSG_VOICE_GROUP
 Voix
 ;
-MSG_LANGUAGE
-_Langue
-;
-MSG_LANGUAGE_ENGLISH
-Anglais
-;
 MSG_VOICE
 _Voix
-;
-MSG_MALE
-Masculine
-;
-MSG_FEMALE
-Féminine
 ;
 MSG_RATE
 _Débit
@@ -112,9 +100,6 @@ Dernières sauvées
 MSG_MENU_RESTORE
 Restaurer
 ;
-MSG_ABOUT
-BackToSay %s\n\nSynthèse vocale libre pour l'Amiga, basée sur espeak-ng.\nGPL-3.0-or-later : voir la documentation.
-;
 MSG_OK
 _OK
 ;
@@ -124,20 +109,8 @@ Les préférences de BackToSay ont besoin de MUI (ou Zune).\n\nSans MUI, modifie
 MSG_NO_NARRATOR
 Impossible d'ouvrir narrator.device (erreur %ld).
 ;
-MSG_NO_TRANSLATOR
-Impossible d'ouvrir translator.library.
-;
-MSG_CANT_SAY
-Ce texte ne peut pas être prononcé (erreur %ld).
-;
 MSG_CANT_WRITE
 Impossible d'écrire les préférences dans\n%s
-;
-MSG_HELP_LANGUAGE
-Les autres langues viennent avec les paquets de langues.
-;
-MSG_HELP_EFFECT
-Les effets viendront dans une version suivante.
 ;
 MSG_HELP_NATURAL
 La hauteur propre de la voix, différente pour masculine et féminine.
@@ -327,6 +300,27 @@ De la voix
 ;
 MSG_SAY_NO_COMMAND
 Aucune commande
+;
+MSG_HELP_BUTTON
+_Aide
+;
+MSG_HELP_WINDOW
+Say : aide
+;
+MSG_HELP_HELP
+Comment utiliser Say, les commandes dans le texte et les phonèmes.\nLe manuel complet s'ouvre avec Guide, dans le menu.
+;
+MSG_HELPTXT_USE
+\ebSay\en\nTapez un texte et appuyez sur Entrée ou Parler. Ses phonèmes apparaissent dessous : modifiez-les et appuyez sur Entrée, ou Parler, pour les entendre tels qu'ils sont écrits. Avec "Le texte est en phonèmes" activé, le texte lui-même est dit comme des phonèmes.\nAvec "Voix des préférences" activé, Say parle comme la plupart des programmes, avec la voix et l'effet des préférences ; désactivé, avec la voix, le débit et la hauteur choisis ici. Déposez un fichier texte sur la fenêtre pour l'entendre.
+;
+MSG_HELPTXT_COMMANDS
+\ebCommandes dans le texte et les phonèmes\en\nLa liste Effet les écrit là où se trouve le curseur ; on peut aussi les taper.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     un effet, à partir de là\n\\none      aucun effet\n\\female \\male\n          une voix de femme ou d'homme, à partir de là\n\\default   l'effet et la voix de nouveau\n\\français  une langue, à partir de là\n          (\\english, \\deutsch... dans le texte)\n\\{ ... \\}  seulement la partie entre les deux\nExemple : Bonjour \\robot je suis un robot \\default et maintenant non.\nLes programmes écrivent les mêmes commandes avec le caractère 7F (hex) avant le \\.\nDans un fichier : Say COMMANDS=ON -x file, ou SPEAK:opt/c1.
+;
+MSG_HELPTXT_NARRATOR
+\ebPhonèmes de narrator.device\en\nLes phonèmes du narrator de l'Amiga, toujours dits par une voix anglaise. Des espaces séparent les mots. Les exemples sont des mots anglais.\nVoyelles\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nVoyelle et consonne\nIL UL bottle  IM UM bottom  IN UN button\nConsonnes\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nSpéciaux\nDX T bref (butter)     LX L après une voyelle\nRX R après une voyelle Q  coup de glotte\nQX un instant de silence\nAccent tonique : un chiffre après une voyelle, LX ou RX : 1-2 faible, 3-6 normal, 7-9 fort.\nPonctuation : espace ( ) entre les mots, - courte pause, virgule pause, . ou # fin de phrase, ? question.\nExemple : /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK
+\ebPhonèmes d'espeak-ng\en\nDans le texte, les phonèmes d'espeak-ng entre [[ et ]] sont dits comme des phonèmes de la langue du texte. Quelques-uns des plus courants :\na e i o u  voyelles    @  voyelle faible\n:  long (i: pire)      '  accent après\n,  accent faible       _  courte pause\ntS tchèque  dZ djinn   S  chat   Z  jour\nT  thin     D  this    N  ring   j  yeux\nExemple : Disons [[bO~Z'ur]] à tous.\nChaque langue a ses propres symboles : voir docs/phonemes.md dans la documentation d'espeak-ng, sur GitHub.
 ;
 MSG_MENU_GUIDE
 Guide...

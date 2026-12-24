@@ -1,8 +1,8 @@
 ; BackToSay - free speech stack for Amiga systems
 ; SPDX-License-Identifier: GPL-3.0-or-later
 ;
-; Install-BackToSay: the minimal installer of the beta, for the Commodore
-; Installer 43 and the Installer of AmigaOS 4. It puts our narrator.device,
+; Install-BackToSay: the installer of BackToSay, for the Commodore
+; Installer 43 and the Installers of AmigaOS 4 and MorphOS. It puts our narrator.device,
 ; translator.library, Say and speak-handler in the places of the
 ; originals, keeps the originals the first time, and can put them back.
 ; One archive for the three systems: the native files of AmigaOS 4 are in
@@ -25,7 +25,7 @@
 ; Short: on a screen of 256 lines the box of the user level comes right
 ; under it. What it needs is checked below, each with a message.
 (set #intro
-  (cat "BackToSay " #version " (beta)\n\n"
+  (cat "BackToSay " #version "\n\n"
        "A free narrator.device, translator.library and Say, "
        "built on espeak-ng"
        (if #os4 ", native for AmigaOS 4."
@@ -65,7 +65,6 @@
              "the Output in the BackToSay preferences.")
   )
 )
-
 ; --------------------------------------------------------------- the choice
 
 (set #installed (>= (/ (getversion "LIBS:backtosay.library") 65536) 45))
@@ -84,8 +83,7 @@
 ; with catalogs of other programs. Not inside a foreach on the drawers,
 ; which must not lose its place in LOCALE:Catalogs. One Delete each: one
 ; that fails may stop the others; ? in place of the accented letters keeps
-; this script ASCII. The names locale.library wants, then the English names
-; of the trials before build 34.
+; this script ASCII.
 ; A Shell command whose failure is not ours to stop on: a Delete of a
 ; drawer that holds catalogs of other programs, a Mount of a SPEAK: that is
 ; there already. The Installer of AmigaOS 4 stops when a command run
@@ -104,17 +102,21 @@
 ; The manual, in HELP: as programs look for it; HELP: is LOCALE:Help on
 ; a standard system, assigned in the Startup-sequence.
 (set #help (if (exists "HELP:" (noreq)) "HELP:" "LOCALE:Help"))
+; AmigaOS 4 and MorphOS keep the manuals of the system in a drawer of their
+; own, where their users look for them: a copy goes there too
+(set #docs (if #os4 "SYS:Documentation/BackToSay"
+               (if #mos "SYS:Docs/BackToSay" "")))
+; #name may be a pattern (fran?ais): Delete takes it, delete does not
 (procedure P_no_guide #name
-  (delete (tackon (tackon #help #name) "BackToSay.guide") (optional "force"))
+  (P_shell (cat "Delete >NIL: \"" (tackon (tackon #help #name) "BackToSay.guide")
+                "\" QUIET"))
   (P_shell (cat "Delete >NIL: \"" (tackon #help #name) "\" QUIET")))
 
 (procedure P_drawer #name
   (P_shell (cat "Delete >NIL: LOCALE:Catalogs/" #name " QUIET")))
 (procedure P_drawers
   (P_drawer "italiano") (P_drawer "deutsch") (P_drawer "fran?ais")
-  (P_drawer "espa?ol") (P_drawer "polski") (P_drawer "greek")
-  (P_drawer "italian") (P_drawer "german") (P_drawer "french")
-  (P_drawer "spanish") (P_drawer "polish"))
+  (P_drawer "espa?ol") (P_drawer "polski") (P_drawer "greek"))
 
 ; ---------------------------------------------------------------- uninstall
 
@@ -135,8 +137,6 @@
     (delete "LIBS:translator.library" (optional "force"))
     (delete "LIBS:backtosay.library" (optional "force"))
     (delete "SYS:Utilities/Say" (optional "force"))
-    (delete "SYS:Tools/BackToSay-Debug" (optional "force"))
-    (delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
     (delete "ENV:BackToSay/Debug" (optional "force"))
     (delete "SYS:Prefs/BackToSay" (optional "force"))
     (delete "SYS:Prefs/BackToSay.info" (optional "force"))
@@ -146,7 +146,13 @@
               (optional "force")))
     (P_drawers)
     (P_no_guide "english")
-    (P_no_guide "italiano")
+    (P_no_guide "italiano") (P_no_guide "italian")
+    (P_no_guide "fran?ais") (P_no_guide "french")
+    (P_no_guide "deutsch") (P_no_guide "german")
+    (P_no_guide "espa?ol") (P_no_guide "spanish")
+    (P_no_guide "greek")
+    (P_no_guide "polski") (P_no_guide "polish")
+    (if #ppc (P_shell (cat "Delete \"" #docs "\" ALL QUIET FORCE >NIL:")))
     ; the icon only if it was ours: there was no Say before
     (if (= (exists (tackon #backup "Utilities/Say")) 0)
       (delete "SYS:Utilities/Say.info" (optional "force"))
@@ -176,6 +182,38 @@
 
 ; ------------------------------------------------------------------ install
 
+; The license, before anything is copied: the GPL asks no acceptance to
+; use the program, so the choice is only to go on or to stop.
+(message "BackToSay is free software under the GNU General Public License, "
+         "version 3 or later, and comes with NO WARRANTY.\n\n"
+         "You may use it, share it and change it under the terms of that "
+         "license: see COPYING in this drawer. The sources are at "
+         "https://github.com/VagaPPC/BackToSay\n\n"
+         "Proceed to install it, or stop here.")
+
+; AHI there, but its unit 0 does not open: the unit of the preferences
+; written below. Only when there are no preferences yet: a file already
+; there may name another unit.
+(if (AND #ahi (= (exists "ENVARC:BackToSay/BackToSay.prefs") 0)
+         (<> (run (cat (tackon #files "C/BTSCheck") " AHI")) 0))
+  (if #ppc
+    (message "AHI is installed, but its unit 0 does not open.\n\n"
+             "Set up unit 0 with the AHI preferences, choosing the sound "
+             "card and a mode, then speech will work.")
+    (set #ahi
+      (= (askbool
+           (prompt "AHI is installed, but its unit 0 does not open.\n\n"
+                   "Speak through audio.device, the sound chip of the "
+                   "Amiga, in 8 bits? Or keep AHI and set up its unit 0 "
+                   "with the AHI preferences after the installation.")
+           (help "The BackToSay preferences change the output later too: "
+                 "Output, AHI or audio.device.")
+           (choices "Use audio.device" "Keep AHI")
+           (default 1))
+         0))
+  )
+)
+
 ; Say's window and the preferences need MUI 3.8 (muimaster.library 19);
 ; the old programs, SPEAK: and Say from the Shell speak without it.
 (if (< (/ (getversion "LIBS:muimaster.library") 65536) 19)
@@ -196,27 +234,40 @@
   )
 )
 
-; The languages: English always; the others ticked if the Locale speaks
-; them or they are installed already. BTSCheck LANGUAGE says the language
-; of the Locale (1 Italian ... 6 Polish, 0 none of ours): the Installer
+; The languages: each one ticked brings its voice, its manual and the
+; windows in it. The English voice is always installed, as old programs
+; speak English; its manual only when English is ticked. Ticked at first:
+; the language of the Locale and those installed already; English the
+; first time, later only if its manual is there.
+; BTSCheck LANGUAGE says the language of the Locale (1 Italian ... 6
+; Polish, 0 none of ours), in the order of the choices: the Installer
 ; itself runs in English.
 (set #system (run (cat (tackon #files "C/BTSCheck") " LANGUAGE")))
-(set #packs (if (> #system 0) (shiftleft 1 (- #system 1)) 0))
+(set #packs (BITOR (if (OR (= (exists "LIBS:BackToSay" (noreq)) 0)
+                           (exists (tackon #help "english/BackToSay.guide")
+                                   (noreq)))
+                     1 0)
+                   (if (> #system 0) (shiftleft 1 #system) 0)))
 (procedure P_had #bit #code
   (if (exists (cat "LIBS:BackToSay/Languages/" #code))
     (set #packs (BITOR #packs #bit))
   )
 )
-(P_had 1 "it") (P_had 2 "fr") (P_had 4 "de") (P_had 8 "es") (P_had 16 "el")
-(P_had 32 "pl")
+(P_had 2 "it") (P_had 4 "fr") (P_had 8 "de") (P_had 16 "es") (P_had 32 "el")
+(P_had 64 "pl")
 (set #packs
   (askoptions
-    (prompt "Which languages do you want BackToSay to speak? "
-            "English is always installed.")
-    (help "Each language is from 70 to 170 KB in LIBS:BackToSay. A text "
-          "in a language that is not installed is spoken in English. Start "
-          "this installer again to add or remove languages.")
-    (choices "Italian" "French" "German" "Spanish" "Greek" "Polish")
+    (prompt "Which languages do you want? Each one brings its voice, "
+            "the manual and the windows in that language. The English "
+            "voice is always installed.")
+    (help "Each voice is from 70 to 170 KB in LIBS:BackToSay, each manual "
+          "about 20 KB. A text in a language that is not installed is "
+          "spoken in English. The windows are in the language of the "
+          "Locale when it is ticked, in English otherwise; the manuals "
+          "other than English are drafts. Start this installer again to "
+          "add or remove languages.")
+    (choices "English" "Italian" "French" "German" "Spanish" "Greek"
+             "Polish")
     (default #packs)))
 
 ; The originals only the first time: later the files in place are ours.
@@ -254,7 +305,8 @@
 )
 (complete 20)
 
-; Every beta is version 45.0, the build number is only in the text, and
+; Every build of a release has the same version, the build number is only
+; in the text, and
 ; copylib keeps a file of the same version: our own files go first, so
 ; that the new build is always copied. The originals are safe in #backup.
 ; The icon starts the Installer as expert: copylib asks nothing, or an
@@ -318,8 +370,8 @@
     )
   )
 )
-(P_pack 1 "it") (P_pack 2 "fr") (P_pack 4 "de") (P_pack 8 "es")
-(P_pack 16 "el") (P_pack 32 "pl")
+(P_pack 2 "it") (P_pack 4 "fr") (P_pack 8 "de") (P_pack 16 "es")
+(P_pack 32 "el") (P_pack 64 "pl")
 (complete 90)
 (copyfiles
   (prompt "Installing Say")
@@ -352,19 +404,19 @@
 ; at once, without a restart, unless a SPEAK: is mounted already. The
 ; file of a DOSDrivers drawer has no name in it (the name is that of the
 ; file): "Mount SPEAK: FROM" would want a MountList.
-(P_shell "Mount >NIL: DEVS:DOSDrivers/SPEAK")
-; BackToSay-Debug of the first trials: the preferences turn the log on now
-(delete "SYS:Tools/BackToSay-Debug" (optional "force"))
-(delete "SYS:Tools/BackToSay-Debug.info" (optional "force"))
-; the catalogs of the trials before build 34, in drawers locale.library
-; never reads (it wants italiano, deutsch...)
-(foreach "LOCALE:Catalogs" "#?"
-  (if (or (= @each-name "italian") (= @each-name "german")
-          (= @each-name "french") (= @each-name "spanish")
-          (= @each-name "polish"))
-    (delete (tackon (tackon "LOCALE:Catalogs" @each-name) "BackToSay.catalog")
-            (optional "force"))))
-(P_drawers)
+; Mount says it fails, with a requester, when SPEAK: is there already
+; (X5000, 24.12.2026): it is mounted only when Assign does not find it.
+(delete #script (optional "force" "nofail"))
+(textfile (dest #script)
+          (append (cat "FailAt 21\n"
+                       "Assign >NIL: SPEAK: EXISTS\n"
+                       "If WARN\n"
+                       "  Mount >NIL: DEVS:DOSDrivers/SPEAK"
+                       (if #os4 " *>NIL:" "") "\n"
+                       "EndIf\n"
+                       "Quit 0\n")))
+(execute #script)
+(delete #script (optional "force" "nofail"))
 (copyfiles
   (prompt "Installing the BackToSay preferences")
   (help @copyfiles-help)
@@ -372,21 +424,80 @@
   (dest "SYS:Prefs")
   (all)
   (nogauge))
-; the translations of the preferences; English is built in
-(copyfiles
-  (prompt "Installing the translations of the preferences")
-  (help @copyfiles-help)
-  (source (tackon #files "Catalogs"))
-  (dest "LOCALE:Catalogs")
-  (all)
-  (nogauge))
-(copyfiles
-  (prompt "Installing the manual")
-  (help @copyfiles-help)
-  (source (tackon #files "Help"))
-  (dest #help)
-  (all)
-  (nogauge))
+; The manual and the windows in each language ticked, and away those of a
+; language not ticked. One file at a time, each into a drawer made first:
+; a whole Help tree copied with (all) left the italiano drawer empty on the
+; X5000 (24.12.2026). The drawers of LOCALE:Help have the English names of
+; the languages on AmigaOS 4 (italian, german), the names of the Locale
+; elsewhere (italiano, fran\347ais); Say and the preferences look for both
+; (gui.c). The names of the Locale come from the drawers of the archive
+; through a pattern, so that this file stays in plain ASCII. English has
+; no catalog: it is built in.
+(if (= (exists #help (noreq)) 0) (makedir #help))
+(if #ppc
+  (if (AND (exists (pathonly #docs) (noreq)) (= (exists #docs (noreq)) 0))
+    (makedir #docs)))
+(procedure P_language #bit #pattern #os4name
+  (if (BITAND #packs #bit)
+    (
+      (foreach (tackon #files "Help") #pattern
+        (
+          (set #to (tackon #help (if #os4 #os4name @each-name)))
+          (if (= (exists #to (noreq)) 0) (makedir #to))
+          (copyfiles
+            (prompt "Installing the manual")
+            (help @copyfiles-help)
+            (source (tackon (tackon (tackon #files "Help") @each-name)
+                            "BackToSay.guide"))
+            (dest #to)
+            (nogauge))
+          ; the drawer of the system manuals: all the guides side by side,
+          ; the English one under the plain name
+          (if (AND #ppc (exists #docs (noreq)))
+            (copyfiles
+              (prompt "Installing the manual")
+              (help @copyfiles-help)
+              (source (tackon (tackon (tackon #files "Help") @each-name)
+                              "BackToSay.guide"))
+              (dest #docs)
+              (newname (if (= @each-name "english") "BackToSay.guide"
+                           (cat "BackToSay_" @each-name ".guide")))
+              (nogauge)))
+        ))
+      (foreach (tackon #files "Catalogs") #pattern
+        (
+          (set #to (tackon "LOCALE:Catalogs" @each-name))
+          (if (= (exists #to (noreq)) 0) (makedir #to))
+          (copyfiles
+            (prompt "Installing the translation of the windows")
+            (help @copyfiles-help)
+            (source (tackon (tackon (tackon #files "Catalogs") @each-name)
+                            "BackToSay.catalog"))
+            (dest #to)
+            (nogauge))
+        ))
+    )
+    (
+      (P_no_guide #pattern)
+      (P_no_guide #os4name)
+      (P_shell (cat "Delete >NIL: \"LOCALE:Catalogs/" #pattern
+                    "/BackToSay.catalog\" QUIET"))
+      (if #ppc
+        (P_shell (cat "Delete >NIL: \""
+                      (tackon #docs (if (= #bit 1) "BackToSay.guide"
+                                        (cat "BackToSay_" #pattern ".guide")))
+                      "\" QUIET")))
+    )
+  )
+)
+(P_language 1 "english" "english")
+(P_language 2 "italiano" "italian")
+(P_language 4 "fran?ais" "french")
+(P_language 8 "deutsch" "german")
+(P_language 16 "espa?ol" "spanish")
+(P_language 32 "greek" "greek")
+(P_language 64 "polski" "polish")
+(P_drawers)
 ; a preferences file with the default values, unless there is one: without
 ; MUI it is the file to change by hand
 (if (= (exists "ENVARC:BackToSay/BackToSay.prefs") 0)

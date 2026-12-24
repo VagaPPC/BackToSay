@@ -742,7 +742,16 @@ $(B)/vamos/languages.ok: $(O)/test_text $(O)/test_accents $(B)/os3/narrator.devi
 	grep -qF 'so in English' $(LANGDIR)/out/nopl.log
 	@cat $(LANGDIR)/all.out
 	touch $@
-test-vamos-device: need-68k need-vamos $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/speak.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/paula.ok $(B)/vamos/languages.ok
+# BTSCheck as the Installer runs it: no 68020, the FPU, and AHI, which vamos
+# has not (the Installer then warns, and on AmigaOS 3 offers audio.device)
+$(B)/vamos/btscheck.ok: $(B)/os3/BTSCheck | need-vamos
+	$(Q)mkdir -p $(@D)
+	$(Q)rc=0; $(VAMOS) -q -C 68000 $< >/dev/null || rc=$$?; test $$rc = 20
+	$(Q)rc=0; $(VAMOS) -q -C 68020 $< >/dev/null || rc=$$?; test $$rc = 0
+	$(Q)rc=0; $(VAMOS) -q -C 68020 $< AHI >/dev/null || rc=$$?; test $$rc = 10
+	$(Q)rc=0; $(VAMOS) -q -C 68020 $< LANGUAGE >/dev/null || rc=$$?; test $$rc = 0
+	$(Q)touch $@
+test-vamos-device: need-68k need-vamos $(B)/vamos/btscheck.ok $(VARIANTS:%=$(B)/vamos/device-%.ok) $(B)/vamos/answers.ok $(VARIANTS:%=$(B)/vamos/translator-%.ok) $(B)/vamos/say.ok $(B)/vamos/speak.ok $(B)/vamos/log.ok $(B)/vamos/prefs.ok $(B)/vamos/paula.ok $(B)/vamos/languages.ok
 	@echo "test-vamos-device: passed ($(words $(VARIANTS)) variants; $$(grep -cvE '^#|$(OURS)' $(B)/vamos/answers.out) answers as narrator 37.7, $$(grep -cvE '^#|$(TRN_OURS)' $(B)/vamos/translator-O2-soft.out) as translator 37.1, $$(grep -c '^== ' $(B)/vamos/say.out) questions to Say as 37.4, $$(grep -c '^== ' $(B)/vamos/speak.out) to SPEAK: as 37.4)"
 
 test-vamos: need-68k need-vamos test-vamos-unit test-vamos-device $(TEXTS:%=$(B)/vamos/phonemes-%.ok) $(foreach v,$(VARIANTS),$(AUDIO:%=$(B)/vamos/$v-%.ok))
@@ -982,9 +991,12 @@ DIST := $(B)/dist
 # docs/guide, in the drawer of HELP: named as its catalog drawer.
 GUIDE_LANGUAGES := $(basename $(notdir $(wildcard docs/guide/*.md)))
 GUIDE_VERSION = $(VERSION) ($(shell date +%d.%m.%Y))
+# the Amiga set of a guide: that of its catalog (codeset 5 Polish, 10 Greek)
+guide_set = $(if $(filter 5,$(call ct_codeset,$1)),iso-8859-2,$(if $(filter 10,$(call ct_codeset,$1)),iso-8859-7,latin-1))
+ct_codeset = $(if $(wildcard src/prefs/catalogs/$1.ct),$(shell sed -n 's/^\#\# codeset //p' src/prefs/catalogs/$1.ct))
 $(B)/guide/%.guide: docs/guide/%.md tools/guide/md2guide.py
 	@mkdir -p $(@D)
-	$(Q)python3 tools/guide/md2guide.py $< $@ "$(GUIDE_VERSION)"
+	$(Q)python3 tools/guide/md2guide.py $< $@ "$(GUIDE_VERSION)" "$(call guide_set,$*)"
 guides: $(GUIDE_LANGUAGES:%=$(B)/guide/%.guide)
 # The preferences file with the default values, for the installer: written
 # on Linux by the code the library reads it with.

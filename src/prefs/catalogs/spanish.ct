@@ -16,20 +16,8 @@ Preferencias de BackToSay
 MSG_VOICE_GROUP
 Voz
 ;
-MSG_LANGUAGE
-_Idioma
-;
-MSG_LANGUAGE_ENGLISH
-Inglés
-;
 MSG_VOICE
 _Voz
-;
-MSG_MALE
-Masculina
-;
-MSG_FEMALE
-Femenina
 ;
 MSG_RATE
 Ve_locidad
@@ -112,9 +100,6 @@ MSG_MENU_LAST_SAVED
 MSG_MENU_RESTORE
 Restaurar
 ;
-MSG_ABOUT
-BackToSay %s\n\nVoz libre para el Amiga, basada en espeak-ng.\nGPL-3.0-or-later: vea la documentación.
-;
 MSG_OK
 _OK
 ;
@@ -124,20 +109,8 @@ Las preferencias de BackToSay necesitan MUI (o Zune).\n\nSin MUI, cambie a mano 
 MSG_NO_NARRATOR
 No se puede abrir narrator.device (error %ld).
 ;
-MSG_NO_TRANSLATOR
-No se puede abrir translator.library.
-;
-MSG_CANT_SAY
-Este texto no se puede pronunciar (error %ld).
-;
 MSG_CANT_WRITE
 No se pueden escribir las preferencias en\n%s
-;
-MSG_HELP_LANGUAGE
-Los demás idiomas llegan con los paquetes de idiomas.
-;
-MSG_HELP_EFFECT
-Los efectos llegan en una versión posterior.
 ;
 MSG_HELP_NATURAL
 El tono propio de la voz, distinto para masculina y femenina.
@@ -327,6 +300,27 @@ De la voz
 ;
 MSG_SAY_NO_COMMAND
 Ningún comando
+;
+MSG_HELP_BUTTON
+_Ayuda
+;
+MSG_HELP_WINDOW
+Say: ayuda
+;
+MSG_HELP_HELP
+Cómo usar Say, las órdenes en el texto y los fonemas.\nEl manual completo se abre con Guía, en el menú.
+;
+MSG_HELPTXT_USE
+\ebSay\en\nEscriba un texto y pulse Intro o Hablar. Debajo aparecen sus fonemas: cámbielos y pulse Intro, o Hablar, para oírlos tal como están escritos. Con "Texto en fonemas" activo, el propio texto se dice como fonemas.\nCon "Voz de las preferencias" activada, Say habla como la mayoría de los programas, con la voz y el efecto de las preferencias; desactivada, con la voz, la velocidad y el tono elegidos aquí. Suelte un fichero de texto en la ventana para oírlo.
+;
+MSG_HELPTXT_COMMANDS
+\ebÓrdenes en el texto y los fonemas\en\nLa lista Efecto las escribe donde está el cursor; también se pueden teclear.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     un efecto, desde ahí en adelante\n\\none      ningún efecto\n\\female \\male\n          voz de mujer o de hombre, desde ahí en adelante\n\\default   de nuevo el efecto y la voz\n\\español  un idioma, desde ahí en adelante\n          (\\english, \\deutsch... en el texto)\n\\{ ... \\}  solo la parte entre los dos\nEjemplo: Hola \\robot soy un robot \\default y ahora ya no.\nLos programas escriben las mismas órdenes con el carácter 7F (hex) antes de la \\.\nEn un fichero: Say COMMANDS=ON -x fichero, o SPEAK:opt/c1.
+;
+MSG_HELPTXT_NARRATOR
+\ebFonemas de narrator.device\en\nLos fonemas del narrator del Amiga, que siempre dice una voz inglesa. Los espacios separan las palabras. Los ejemplos son palabras inglesas.\nVocales\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nVocal y consonante\nIL UL bottle  IM UM bottom  IN UN button\nConsonantes\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nEspeciales\nDX T breve (butter)    LX L tras una vocal\nRX R tras una vocal    Q  golpe de glotis\nQX un momento de silencio\nAcento: una cifra después de una vocal, LX o RX: 1-2 débil, 3-6 normal, 7-9 fuerte.\nPuntuación: espacio ( ) entre palabras, - pausa breve, coma pausa, . o # final de frase, ? pregunta.\nEjemplo: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK
+\ebFonemas de espeak-ng\en\nEn el texto, los fonemas de espeak-ng entre [[ y ]] se dicen como fonemas del idioma del texto. Algunos comunes en español:\na e i o u  vocales\n'  acento en lo que sigue    _  pausa breve\ntS chico     n^ niño       x  jamón       T  cielo (España)\nQ  gato      D  dedo       l^ calle       J^ yo\n*  r (pero)  R  rr (perro)\nEjemplo: Decimos [['ola]] a todos.\nCada idioma tiene sus propios símbolos: vea docs/phonemes.md en la documentación de espeak-ng, en GitHub.
 ;
 MSG_MENU_GUIDE
 Guía...

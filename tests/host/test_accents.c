@@ -157,7 +157,62 @@ static void effects(void)
     bts_accent_start(&s, BTS_ACCENT_DEFAULT);
     effect_runs("unknown name", &s, "\177\\opera z", "en/own: z|");
     bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    effect_runs("an unknown name is not default", &s,
+                "\177\\robot a \177\\opera b", "en/robot: a |en/robot: b|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
     effect_runs("no 7F, no command", &s, "\\robot z", "en/own:\\robot z|");
+}
+
+/* NAR-091: the runs with their sex, "language/effect/sex:text|". */
+static void sex_runs(const char *what, struct bts_accent_state *s,
+                     const char *text, const char *expected)
+{
+    char got[400];
+    long at = 0, length = (long)strlen(text);
+    struct bts_segment g;
+    size_t n = 0;
+
+    got[0] = 0;
+    while (bts_accent_next(s, text, length, &at, 0, &g))
+        n += (size_t)snprintf(got + n, sizeof(got) - n, "%s/%s/%s:%.*s|",
+                              bts_languages[g.language].code,
+                              g.effect == BTS_EFFECT_OWN
+                                  ? "own" : bts_effect_names[g.effect],
+                              g.sex == BTS_SEX_OWN      ? "own"
+                              : g.sex == BTS_SEX_FEMALE ? "f"
+                                                        : "m",
+                              (int)(g.end - g.start), text + g.start);
+    if (strcmp(got, expected) != 0) {
+        printf("%s: [%s], expected [%s] FAILED\n", what, got, expected);
+        failed = 1;
+    }
+}
+
+static void sexes(void)
+{
+    struct bts_accent_state s;
+
+    same("male", bts_sex_of_name("Male"), BTS_SEX_MALE);
+    same("female", bts_sex_of_name("FEMALE"), BTS_SEX_FEMALE);
+    same("no sex", bts_sex_of_name("fem"), -2);
+    same("no language is named male", bts_language_of_accent("male"), -1);
+    same("nor female", bts_language_of_accent("female"), -1);
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    sex_runs("female for good", &s, "a \177\\female b",
+             "en/own/own:a |en/own/f: b|");
+    sex_runs("kept to the next call", &s, "c", "en/own/f:c|");
+    sex_runs("male", &s, "\177\\male d", "en/own/m: d|");
+    sex_runs("default brings back the sex too", &s,
+             "\177\\robot\177\\female e \177\\default f",
+             "en/robot/f: e |en/own/own: f|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    sex_runs("sex in a scope", &s,
+             "a \177\\female\177{b \177\\italiano c\177} d",
+             "en/own/own:a |en/own/f:b |it/own/f: c|en/own/own: d|");
+    bts_accent_start(&s, BTS_ACCENT_DEFAULT);
+    sex_runs("effect and sex together", &s,
+             "\177\\child\177\\female\177{x\177} y",
+             "en/child/f:x|en/own/own: y|");
 }
 
 /* SAY-016, SPK-013, SAY-017: commands typed without 7F */
@@ -181,6 +236,7 @@ static void typed(void)
     typed_one("\\italiano ciao", "\177\\italiano ciao", 64);
     typed_one("\\{ a \\}", "\177{ a \177}", 64);
     typed_one("\\default", "\177\\default", 64);
+    typed_one("\\female hi \\Male", "\177\\female hi \177\\Male", 64);
     typed_one("\\x and \\ and \\", "\\x and \\ and \\", 64);
     typed_one("C:\\path", "C:\\path", 64);
     /* the room ends: never more than room - 1, and no half command */
@@ -197,6 +253,7 @@ int main(void)
     names();
     commands();
     effects();
+    sexes();
     printf("accents: %s\n", failed ? "FAILED" : "passed");
     return failed;
 }

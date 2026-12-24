@@ -79,6 +79,7 @@ void bts_accent_start(struct bts_accent_state *s, int language)
     memset(s, 0, sizeof(*s));
     s->language = s->before = language;
     s->effect = s->effect_before = BTS_EFFECT_OWN;
+    s->sex = s->sex_before = BTS_SEX_OWN;
 }
 
 /* 1 if name is word, any case. */
@@ -91,6 +92,17 @@ static int accent_word(const char *name, const char *word)
     return *name == 0 && *word == 0;
 }
 
+int bts_sex_of_name(const char *name)
+{
+    if (name == NULL)
+        return -2;
+    if (accent_word(name, BTS_SEX_MALE_NAME))
+        return BTS_SEX_MALE;
+    if (accent_word(name, BTS_SEX_FEMALE_NAME))
+        return BTS_SEX_FEMALE;
+    return -2;
+}
+
 /* One command at text[*at], which is BTS_COMMAND; *at goes past it. */
 static void command(struct bts_accent_state *s, const char *text,
                     long length, long *at)
@@ -99,7 +111,7 @@ static void command(struct bts_accent_state *s, const char *text,
 
     if (i < length && text[i] == '\\') {
         char name[32];
-        int n = 0, language, effect = -2;
+        int n = 0, language, effect = -2, sex = -2;
 
         for (i++; i < length && is_letter(text[i]); i++)
             if (n < (int)sizeof(name) - 1)
@@ -108,20 +120,28 @@ static void command(struct bts_accent_state *s, const char *text,
         language = bts_language_of_accent(name);
         if (language < 0) { /* NAR-089: else maybe an effect */
             effect = bts_effect_of_name(name);
-            if (effect < 0 && accent_word(name, BTS_EFFECT_OWN_NAME))
-                effect = BTS_EFFECT_OWN;
-            if (effect < BTS_EFFECT_OWN)
-                effect = -2;
+            if (effect < 0) /* -1 of no effect is BTS_EFFECT_OWN too */
+                effect = accent_word(name, BTS_EFFECT_OWN_NAME)
+                             ? BTS_EFFECT_OWN : -2;
+            if (effect == -2) /* NAR-091: else maybe a sex */
+                sex = bts_sex_of_name(name);
         }
-        if (language >= 0 || effect != -2) { /* unknown: nothing changes */
+        /* unknown: nothing changes */
+        if (language >= 0 || effect != -2 || sex != -2) {
             if (!s->changed) {
                 s->before = s->language;
                 s->effect_before = s->effect;
+                s->sex_before = s->sex;
             }
             if (language >= 0)
                 s->language = language;
-            else
+            else if (sex != -2)
+                s->sex = sex;
+            else {
                 s->effect = effect;
+                if (effect == BTS_EFFECT_OWN) /* default: the sex too */
+                    s->sex = BTS_SEX_OWN;
+            }
             s->changed = 1;
         }
     } else if (i < length && text[i] == '{') {
@@ -130,6 +150,8 @@ static void command(struct bts_accent_state *s, const char *text,
                 (signed char)(s->changed ? s->before : s->language);
             s->scope_effect[s->depth] =
                 (signed char)(s->changed ? s->effect_before : s->effect);
+            s->scope_sex[s->depth] =
+                (signed char)(s->changed ? s->sex_before : s->sex);
         }
         s->depth++;
         s->changed = 0;
@@ -138,6 +160,7 @@ static void command(struct bts_accent_state *s, const char *text,
         if (s->depth > 0 && --s->depth < BTS_SCOPES) {
             s->language = s->scope[s->depth];
             s->effect = s->scope_effect[s->depth];
+            s->sex = s->scope_sex[s->depth];
         }
         s->changed = 0;
         i++;
@@ -165,6 +188,7 @@ int bts_accent_next(struct bts_accent_state *s, const char *text,
         segment->language =
             s->language == BTS_ACCENT_DEFAULT ? fallback : s->language;
         segment->effect = s->effect;
+        segment->sex = s->sex;
         *at = i;
         if (!spaces) {
             s->changed = 0;
@@ -208,6 +232,7 @@ long bts_typed_commands(const char *in, long length, char *out, long room)
             if (k > 0 && n + 1 < room - 1 &&
                 (bts_language_of_accent(name) >= 0 ||
                  bts_effect_of_name(name) >= 0 ||
+                 bts_sex_of_name(name) != -2 ||
                  strcmp(name, BTS_EFFECT_OWN_NAME) == 0))
                 out[n++] = (char)BTS_COMMAND;
         }

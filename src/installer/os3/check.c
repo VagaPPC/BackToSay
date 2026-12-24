@@ -17,8 +17,12 @@
  *                      in bts_languages (src/core/languages.c); 0, English,
  *                      if it is none of ours. The Installer cannot tell: our
  *                      icon starts it in English.
+ *   BTSCheck AHI       0 if ahi.device 4 opens unit 0, the unit of the
+ *                      preferences the Installer writes; 10 if it does not
+ *                      (AHI there but its unit 0 not set up).
  * start() must be the only function here and this the first object of the
  * link: the program starts at its first instruction. */
+#include <devices/ahi.h>
 #include <exec/execbase.h>
 #include <libraries/locale.h>
 
@@ -32,6 +36,7 @@ struct ExecBase *SysBase;
 struct LocaleBase *LocaleBase;
 /* in .data: a literal would go in .text, before start() */
 static char locale_name[] = "locale.library";
+static char ahi_name[] = "ahi.device";
 
 /* In .text itself: with --gc-sections the others' sections come after it. */
 __attribute__((section(".text")))
@@ -46,6 +51,26 @@ LONG start(register const char *args __asm("a0"),
     while (length > 0 && (*args == ' ' || *args == '\t')) {
         args++;
         length--;
+    }
+    if (length > 0 && (*args | 32) == 'a') {
+        struct MsgPort *port = CreateMsgPort();
+        struct AHIRequest *io;
+        LONG answer = 10;
+
+        if (port == NULL)
+            return 10;
+        io = (struct AHIRequest *)CreateIORequest(port, sizeof(*io));
+        if (io != NULL) {
+            io->ahir_Version = 4;
+            if (OpenDevice((CONST_STRPTR)ahi_name, 0, (struct IORequest *)io,
+                           0) == 0) {
+                answer = 0;
+                CloseDevice((struct IORequest *)io);
+            }
+            DeleteIORequest((struct IORequest *)io);
+        }
+        DeleteMsgPort(port);
+        return answer;
     }
     if (length == 0 || (*args | 32) != 'l') {
         const UWORD flags = SysBase->AttnFlags;

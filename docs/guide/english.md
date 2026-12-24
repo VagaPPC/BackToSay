@@ -19,7 +19,8 @@ part; the Guide menu of Say and of the preferences opens this one.
 - AHI, with its unit 0 set up in the AHI preferences. Another unit can be
   chosen in the BackToSay preferences. On AmigaOS 3 BackToSay can also
   speak without AHI, through audio.device, the sound chip of the Amiga:
-  the installer chooses it when AHI is missing.
+  the installer chooses it when AHI is missing, and offers it when the
+  unit 0 of AHI does not open.
 - MUI 3.8 or newer for the window of Say and for the preferences. Old
   programs, SPEAK: and Say from the Shell speak without MUI.
 - About 2 MB of free memory while it speaks, a little more for a language
@@ -38,11 +39,16 @@ Double-click Install-BackToSay. It copies:
 - SYS:Prefs/BackToSay, its translations in LOCALE:Catalogs/ and this
   manual in HELP:.
 
-On AmigaOS 4 and MorphOS the same places get the native files.
+On AmigaOS 4 and MorphOS the same places get the native files, and the
+manual goes also in SYS:Documentation/BackToSay (AmigaOS 4) or
+SYS:Docs/BackToSay (MorphOS).
 
-It asks which languages to install: English always, the language of the
-Locale preferences ticked, and those of an earlier installation. Start it
-again to add or remove languages.
+It asks which languages to install: each one brings its voice, this
+manual and the windows in that language. English, the language of the
+Locale preferences and those of an earlier installation are ticked. The
+English voice is always installed, as old programs speak English; the
+English manual only when English is ticked. Start it again to add or
+remove languages.
 
 The first time, the original narrator.device, translator.library, Say and
 SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga
@@ -120,7 +126,7 @@ return code 5.
 
 ## Commands in the text {#commands}
 
-A text can change the effect and the language as it goes. In the window
+A text can change the effect, the voice and the language as it goes. In the window
 of Say the commands are typed as they are shown here; programs write the
 character 7F (hex) before the backslash.
 
@@ -129,7 +135,9 @@ character 7F (hex) before the backslash.
 \grave \monday \rockstar \child
            an effect, from there on
 \none      no effect
-\default   the effect of the voice again
+\female \male
+           a woman's or a man's voice, from there on
+\default   the effect and the voice again
 \italiano  a language, from there on
            (\english, \deutsch... in the text)
 \{ ... \}  only the part between them
@@ -349,7 +357,8 @@ what you did and, if you can, the debug log.
 
 BackToSay is free software under the GNU General Public License, version
 3 or later, with no warranty: see COPYING. The windows may use MUI under
-the exception in COPYING.MUI.
+the exception in COPYING.MUI. The sources, espeak-ng included, are at
+https://github.com/VagaPPC/BackToSay
 
 The voice is espeak-ng, the windows are MUI, the sound is AHI. The About
 window of Say and of the preferences has the mail of the author and the

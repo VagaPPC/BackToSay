@@ -1,5 +1,5 @@
-BackToSay @VERSION@ - beta for testers
-==========================================
+BackToSay @VERSION@
+====================
 
 A free narrator.device, translator.library and Say for AmigaOS 3,
 AmigaOS 4 and MorphOS (native on the last two, for the PowerPC), built on
@@ -18,7 +18,8 @@ Needs
 - AHI, with its unit 0 set up in the AHI preferences (another unit can be
   chosen in the BackToSay preferences). On AmigaOS 3 it can also speak
   without AHI, through audio.device, the sound chip, in 8 bits: the
-  installer chooses it when there is no DEVS:ahi.device.
+  installer chooses it when there is no DEVS:ahi.device, and offers it
+  when AHI's unit 0 does not open.
 - MUI 3.8 or newer for the preferences program (or edit its file by hand)
   and the window of Say. Without it the installer asks whether to go on:
   old programs, SPEAK: and Say from the Shell speak without MUI.
@@ -34,16 +35,20 @@ Double-click Install-BackToSay. It copies:
   (the build for an FPU if the Amiga has one), LIBS:BackToSay/ (the voice
   data), SYS:Utilities/Say, L:speak-handler and DEVS:DOSDrivers/SPEAK,
   SYS:Prefs/BackToSay and its translations in LOCALE:Catalogs/, and the
-  manual in HELP:english/ and HELP:italiano/ (menu Guide of Say and of the
-  preferences).
-  On AmigaOS 4 and MorphOS the same places get the native files. On
+  manual in HELP:<language>/ (menu Guide of Say and of the preferences).
+  On AmigaOS 4 and MorphOS the same places get the native files, and the
+  manual goes also in SYS:Documentation/BackToSay (AmigaOS 4) or
+  SYS:Docs/BackToSay (MorphOS). On
   AmigaOS 4 LIBS: also gets
   clib4.library 2.5, which the preferences need, unless a newer one is
   there; Uninstall leaves it, as other programs use it. Its licences are
   in Licenses/clib4.
-It asks which languages to install: English always, the language of the
-Locale preferences ticked, and also those of an earlier installation.
-Start it again to add or remove languages.
+It asks which languages to install: each one brings its voice, the manual
+and the windows in that language. English, the language of the Locale
+preferences and those of an earlier installation are ticked. The English
+voice is always installed, as old programs speak English; the English
+manual only when English is ticked. Start it again to add or remove
+languages.
 The first time, the original narrator.device, translator.library, Say and
 SPEAK: are kept in SYS:Storage/BackToSay-originals/. Restart the Amiga
 after the installation.
@@ -150,8 +155,9 @@ the Amiga still speaks in time with them, and never in the first second
 after a restart; otherwise they come without that part, a little plainer.
 A text can change the effect itself, as it changes the language (see
 translator.library below): the character 7F (hex), then \robot or another
-of the words above, or \default for the effect of the voice; inside
-7F { and 7F } only for that part. This works in texts for translator.library
+of the words above, \female or \male for a woman's or a man's voice, or
+\default for the effect and the voice of before; inside 7F { and 7F }
+only for that part. This works in texts for translator.library
 and unit 1, and in the phonemes of narrator.device; in the window of Say
 they are typed without the 7F, and so in a file for Say COMMANDS=ON or
 SPEAK:opt/c1, since a text editor cannot type 7F.
@@ -189,9 +195,11 @@ default, is when the file becomes BackToSay.log.old and starts again), and
   Delete ENV:BackToSay/Debug
 turns it off.
 
-Known limits of this beta
--------------------------
-- The translations of the preferences are drafts.
+Known limits
+------------
+- The manual and the windows in Italian, French, German, Spanish, Polish
+  and Greek are drafts that no native speaker has read yet: corrections
+  are welcome.
 - The first sentence after a restart starts about half a second after the
   request, while BackToSay measures the speed of the Amiga.
 - On a 68030 the voice needs most of the processor while it speaks.
@@ -216,7 +224,9 @@ Thanks. Mail and donations: see that window.
 License and reports
 -------------------
 BackToSay is free software under the GNU General Public License, version 3
-or later: see COPYING. Its sources, espeak-ng included, are available from
-the author on request.
-Problems and results: please send them with your Amiga, CPU, OS version,
-AHI version, what you did and, if you can, the debug log.
+or later: see COPYING. Its sources, espeak-ng included, are at
+https://github.com/VagaPPC/BackToSay
+Problems and results: please send them, at
+https://github.com/VagaPPC/BackToSay/issues or by the mail of the About
+window, with your Amiga, CPU, OS version, AHI version, what you did and,
+if you can, the debug log.

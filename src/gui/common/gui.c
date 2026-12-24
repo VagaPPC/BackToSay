@@ -731,6 +731,35 @@ static int file_exists(const char *name)
     return 1;
 }
 
+/* The guide in place/<language>/, for one language of the Locale: by the
+ * name the Locale gives, then by the other names of the same language of
+ * ours (languages.c). The drawers of LOCALE:Help have the English names on
+ * AmigaOS 4 (italian: X5000, 24.12.2026), the Locale's elsewhere
+ * (italiano). 1 if found, with its path in name. */
+static int guide_of(char *name, int room, const char *place,
+                    const char *language)
+{
+    const int ours = bts_language_of_locale(language);
+    const char *n;
+
+    snprintf(name, (size_t)room, "%s%s/BackToSay.guide", place, language);
+    if (file_exists(name))
+        return 1;
+    if (ours < 0)
+        return 0;
+    for (n = bts_languages[ours].names; *n != 0;) {
+        int k = 0;
+
+        while (n[k] != 0 && n[k] != '|')
+            k++;
+        snprintf(name, (size_t)room, "%s%.*s/BackToSay.guide", place, k, n);
+        if (file_exists(name))
+            return 1;
+        n += n[k] == '|' ? k + 1 : k;
+    }
+    return 0;
+}
+
 void gui_guide(Object *app, Object *parent)
 {
     char name[96], command[128];
@@ -747,15 +776,13 @@ void gui_guide(Object *app, Object *parent)
     int i, at, found = 0;
 
     /* the drawers have the names of the Locale languages, as those of
-     * LOCALE:Catalogs */
+     * LOCALE:Catalogs, or their English names on AmigaOS 4 */
     for (at = 0; at < 2 && !found; at++) {
         for (i = 0; locale != NULL && i < 10 && !found; i++)
-            if (locale->loc_PrefLanguages[i] != NULL) {
-                snprintf(name, sizeof(name), "%s%s/BackToSay.guide",
-                         places[at],
-                         (const char *)locale->loc_PrefLanguages[i]);
-                found = file_exists(name);
-            }
+            if (locale->loc_PrefLanguages[i] != NULL)
+                found = guide_of(name, (int)sizeof(name), places[at],
+                                 (const char *)
+                                     locale->loc_PrefLanguages[i]);
         if (!found) {
             snprintf(name, sizeof(name), "%senglish/BackToSay.guide",
                      places[at]);

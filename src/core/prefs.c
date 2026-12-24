@@ -9,6 +9,7 @@
  */
 
 #include "prefs.h"
+#include "accents.h"
 #include "effects.h"
 
 #include <stdarg.h>
@@ -261,12 +262,13 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
                        struct bts_voice *voice)
 {
     bts_prefs_convert_effect(p, r, language, system_language, BTS_EFFECT_OWN,
+                             BTS_SEX_OWN,
                              voice);
 }
 
 void bts_prefs_convert_effect(const struct bts_prefs *p,
                               const struct bts_request *r, int language,
-                              int system_language, int effect,
+                              int system_language, int effect, int sex,
                               struct bts_voice *voice)
 {
     struct bts_request mine = *r;
@@ -277,7 +279,12 @@ void bts_prefs_convert_effect(const struct bts_prefs *p,
     const struct bts_voice_prefs *v;
 
     if (bts_prefs_language(entry, system_language) != language)
-        entry = bts_voice_index(language, bts_voice_female(entry));
+        entry = bts_voice_index(language, sex != BTS_SEX_OWN
+                                              ? sex == BTS_SEX_FEMALE
+                                              : bts_voice_female(entry));
+    else if (sex != BTS_SEX_OWN) /* NAR-091: the other of the same pair, so
+                                  * system-male becomes system-female */
+        entry = (entry & ~1) | (sex == BTS_SEX_FEMALE ? 1 : 0);
     v = &p->voices[entry];
     if (factory) {
         mine.rate = v->rate;
@@ -288,6 +295,14 @@ void bts_prefs_convert_effect(const struct bts_prefs *p,
         if (r->mode != BTS_MODE_ROBOTIC && effect == BTS_EFFECT_OWN &&
             bts_effect_find(p->effect) == BTS_EFFECT_CHILD)
             mine.sex = mine.sex == BTS_SEX_FEMALE ? BTS_SEX_GIRL : BTS_SEX_BOY;
+    }
+    /* NAR-091: the sex chosen in the text, for any other request; a boy
+     * or a girl of NAR-084 stays a child */
+    if (!factory && sex != BTS_SEX_OWN) {
+        const int child = mine.sex == BTS_SEX_BOY || mine.sex == BTS_SEX_GIRL;
+
+        mine.sex = sex == BTS_SEX_FEMALE ? (child ? BTS_SEX_GIRL : BTS_SEX_FEMALE)
+                                         : (child ? BTS_SEX_BOY : BTS_SEX_MALE);
     }
     /* NAR-089: Child chosen in the text, for any request */
     if (effect == BTS_EFFECT_CHILD && mine.sex != BTS_SEX_BOY &&

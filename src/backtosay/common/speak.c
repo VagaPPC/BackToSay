@@ -389,6 +389,14 @@ static void in_charset(struct job *job)
     job->utf8 = 1;
 }
 
+/* For the log: the sex an in-text command chose (NAR-091). */
+static const char *sex_name(int sex)
+{
+    return sex == BTS_SEX_OWN      ? BTS_EFFECT_OWN_NAME
+           : sex == BTS_SEX_FEMALE ? BTS_SEX_FEMALE_NAME
+                                   : BTS_SEX_MALE_NAME;
+}
+
 /* The next run of the text of a write, with the voice of its language.
  * 0: none is left. */
 static int next_run(struct job *job)
@@ -400,14 +408,18 @@ static int next_run(struct job *job)
         return 0;
     bts_text_start(&job->reader, job->source + run.start,
                    run.end - run.start);
-    if (run.language != job->voice.language || run.effect != job->effect) {
+    if (run.language != job->voice.language || run.effect != job->effect ||
+        run.sex != job->sex) {
         bts_prefs_convert_effect(&prefs, &job->request, run.language,
-                                 system_language, run.effect, &job->voice);
-        LOG("write %lu: now in %s, effect %s", (unsigned long)job->number,
-            bts_languages[run.language].code,
+                                 system_language, run.effect, run.sex,
+                                 &job->voice);
+        LOG("write %lu: now in %s, effect %s, sex %s",
+            (unsigned long)job->number, bts_languages[run.language].code,
             run.effect == BTS_EFFECT_OWN ? BTS_EFFECT_OWN_NAME
-                                         : bts_effect_names[run.effect]);
+                                         : bts_effect_names[run.effect],
+            sex_name(run.sex));
         job->effect = run.effect;
+        job->sex = run.sex;
     }
     return 1;
 }
@@ -425,13 +437,16 @@ static int next_phoneme_run(struct job *job)
     bts_phonemes_start(&job->phonemes, job->source + run.start,
                        run.end - run.start);
     job->run_start = run.start;
-    if (run.effect != job->effect) {
+    if (run.effect != job->effect || run.sex != job->sex) {
         bts_prefs_convert_effect(&prefs, &job->request, job->voice.language,
-                                 system_language, run.effect, &job->voice);
-        LOG("write %lu: effect %s", (unsigned long)job->number,
+                                 system_language, run.effect, run.sex,
+                                 &job->voice);
+        LOG("write %lu: effect %s, sex %s", (unsigned long)job->number,
             run.effect == BTS_EFFECT_OWN ? BTS_EFFECT_OWN_NAME
-                                         : bts_effect_names[run.effect]);
+                                         : bts_effect_names[run.effect],
+            sex_name(run.sex));
         job->effect = run.effect;
+        job->sex = run.sex;
     }
     return 1;
 }
@@ -490,6 +505,7 @@ static struct job *next_job(void)
                 ((struct bts_unit *)io->io_Unit)->number == BTS_NARRATOR_TEXT_UNIT;
     job->heard = -1;
     job->effect = BTS_EFFECT_OWN;
+    job->sex = BTS_SEX_OWN;
     job->number = ++jobs_taken;
     job->started = play_ticks();
     if (log_enabled) {
@@ -657,7 +673,7 @@ static LONG translate_runs(struct translation *t, int *failed)
     struct bts_segment run;
     int fallback = bts_prefs_language(prefs.voice, system_language);
     long at = 0, stop = -1, length;
-    int other = 0, effect = BTS_EFFECT_OWN;
+    int other = 0, effect = BTS_EFFECT_OWN, sex = BTS_SEX_OWN;
 
     *failed = 0;
     if (t->room <= 0)
@@ -699,12 +715,26 @@ static LONG translate_runs(struct translation *t, int *failed)
             }
         }
         other |= language != BTS_ENGLISH;
-        /* NAR-089: the phonemes keep the effect, for unit 0 */
+        /* NAR-089, NAR-091: the phonemes keep the effect and the sex, for
+         * unit 0; default brings back both, so a sex follows it */
+        if (run.sex != sex && run.sex == BTS_SEX_OWN) {
+            bts_write_command(&w, BTS_EFFECT_OWN_NAME);
+            effect = BTS_EFFECT_OWN;
+            sex = BTS_SEX_OWN;
+        }
         if (run.effect != effect) {
             bts_write_command(&w, run.effect == BTS_EFFECT_OWN
                                       ? BTS_EFFECT_OWN_NAME
                                       : bts_effect_names[run.effect]);
+            if (run.effect == BTS_EFFECT_OWN)
+                sex = BTS_SEX_OWN;
             effect = run.effect;
+        }
+        if (run.sex != sex) {
+            bts_write_command(&w, run.sex == BTS_SEX_FEMALE
+                                      ? BTS_SEX_FEMALE_NAME
+                                      : BTS_SEX_MALE_NAME);
+            sex = run.sex;
         }
         stop = bts_translate_more(&w, t->in + run.start, run.end - run.start);
         if (stop >= 0)

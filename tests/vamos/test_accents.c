@@ -230,6 +230,44 @@ int main(int argc, char **argv)
                                      n * sizeof(WORD)));
     }
 
+    /* NAR-091: the sex chosen in the text and in the phonemes */
+    {
+        static char plain[] = "/HEH4LOW.", female[] = "\177\\female /HEH4LOW.";
+        static char male[] = "\177\\male /HEH4LOW.";
+        static char text[] = "hello", female_text[] = "\177\\female hello";
+
+        translate(two, "\177\\default", copy); /* the alien of before */
+        translate(two, female_text, out);
+        CHECK("Translate() keeps the sex in the phonemes",
+              strncmp(out, "\177\\female ", 9) == 0);
+        translate(two, "\177\\default", copy); /* for the next tests */
+        n_text = speak(&opened0, plain);
+        memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+        n = speak(&opened0, female);
+        CHECK("unit 0: the sex of the phonemes",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        n = speak(&opened0, out);
+        CHECK("unit 0: the phonemes of Translate() with the sex",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        n = speak(&opened0, male);
+        CHECK("unit 0: male is the voice of the preferences here",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+        strcpy(opened1.language, "en");
+        n_text = speak(&opened1.nr, text);
+        memcpy(heard_text, ahi_heard, n_text * sizeof(WORD));
+        n = speak(&opened1.nr, female_text);
+        CHECK("unit 1: the sex of the text",
+              n > 0 && (n != n_text ||
+                        memcmp(heard_text, ahi_heard, n * sizeof(WORD))));
+        n = speak(&opened1.nr, "\177\\female\177\\default hello");
+        CHECK("unit 1: default brings back the sex",
+              n == n_text && !memcmp(heard_text, ahi_heard,
+                                     n * sizeof(WORD)));
+    }
+
     /* TRN-022: the detection, where nothing chose the language */
     {
         static char clear[] = "Ciao, sono il nuovo narratore e oggi parlo "

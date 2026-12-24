@@ -16,20 +16,8 @@ BackToSay-Einstellungen
 MSG_VOICE_GROUP
 Stimme
 ;
-MSG_LANGUAGE
-_Sprache
-;
-MSG_LANGUAGE_ENGLISH
-Englisch
-;
 MSG_VOICE
 Sti_mme
-;
-MSG_MALE
-Männlich
-;
-MSG_FEMALE
-Weiblich
 ;
 MSG_RATE
 _Tempo
@@ -112,9 +100,6 @@ Zuletzt gespeichert
 MSG_MENU_RESTORE
 Wiederherstellen
 ;
-MSG_ABOUT
-BackToSay %s\n\nFreie Sprachausgabe für den Amiga, auf Basis von espeak-ng.\nGPL-3.0-or-later: siehe die Dokumentation.
-;
 MSG_OK
 _OK
 ;
@@ -124,20 +109,8 @@ Die BackToSay-Einstellungen brauchen MUI (oder Zune).\n\nOhne MUI ändern Sie di
 MSG_NO_NARRATOR
 narrator.device lässt sich nicht öffnen (Fehler %ld).
 ;
-MSG_NO_TRANSLATOR
-translator.library lässt sich nicht öffnen.
-;
-MSG_CANT_SAY
-Dieser Text kann nicht gesprochen werden (Fehler %ld).
-;
 MSG_CANT_WRITE
 Die Einstellungen können nicht geschrieben werden nach\n%s
-;
-MSG_HELP_LANGUAGE
-Weitere Sprachen kommen mit den Sprachpaketen.
-;
-MSG_HELP_EFFECT
-Die Effekte kommen in einer späteren Version.
 ;
 MSG_HELP_NATURAL
 Die eigene Tonhöhe der Stimme, anders für männlich und weiblich.
@@ -327,6 +300,27 @@ Der Stimme
 ;
 MSG_SAY_NO_COMMAND
 Kein Befehl
+;
+MSG_HELP_BUTTON
+H_ilfe
+;
+MSG_HELP_WINDOW
+Say: Hilfe
+;
+MSG_HELP_HELP
+So benutzen Sie Say, die Befehle im Text und die Phoneme.\nDas ganze Handbuch öffnet Anleitung im Menü.
+;
+MSG_HELPTXT_USE
+\ebSay\en\nGeben Sie einen Text ein und drücken Sie die Eingabetaste oder Sprechen. Darunter erscheinen seine Phoneme: ändern Sie sie und drücken Sie die Eingabetaste oder Sprechen, um sie so zu hören, wie sie geschrieben sind. Ist "Text in Phonemen" an, wird der Text selbst als Phoneme gesprochen.\nIst "Stimme der Einstellungen" an, spricht Say wie die meisten Programme, mit der Stimme und dem Effekt der Einstellungen; aus, mit der Stimme, dem Tempo und der Höhe, die hier gewählt sind. Ziehen Sie eine Textdatei auf das Fenster, um sie zu hören.
+;
+MSG_HELPTXT_COMMANDS
+\ebBefehle im Text und in den Phonemen\en\nDie Liste Effekt schreibt sie an die Stelle des Cursors; man kann sie auch von Hand eingeben.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     ein Effekt, ab dort\n\\none      kein Effekt\n\\female \\male\n          Stimme einer Frau oder eines Mannes, ab dort\n\\default   wieder der Effekt und die Stimme\n\\deutsch   eine Sprache, ab dort\n          (\\english, \\italiano... im Text)\n\\{ ... \\}  nur der Teil dazwischen\nBeispiel: Hallo \\robot ich bin ein Roboter \\default und jetzt nicht mehr.\nProgramme schreiben dieselben Befehle mit dem Zeichen 7F (hex) vor dem \\.\nIn einer Datei: Say COMMANDS=ON -x file, oder SPEAK:opt/c1.
+;
+MSG_HELPTXT_NARRATOR
+\ebPhoneme von narrator.device\en\nDie Phoneme des Amiga-Narrators, immer von einer englischen Stimme gesprochen. Leerzeichen trennen die Wörter. Die Beispiele sind englische Wörter.\nVokale\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nVokal und Konsonant\nIL UL bottle  IM UM bottom  IN UN button\nKonsonanten\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nBesondere\nDX kurzes T (butter) LX L nach Vokal\nRX R nach Vokal      Q  Glottisschlag\nQX ein Moment Stille\nBetonung: eine Ziffer nach einem Vokal, LX oder RX: 1-2 schwach, 3-6 normal, 7-9 stark.\nSatzzeichen: Leerzeichen ( ) zwischen Wörtern, - kurze Pause, Komma Pause, . oder # Satzende, ? Frage.\nBeispiel: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK
+\ebPhoneme von espeak-ng\en\nIm Text werden die Phoneme von espeak-ng zwischen [[ und ]] als Phoneme der Sprache des Textes gesprochen. Einige häufige, mit englischen Beispielwörtern:\na e i o u  Vokale    @  schwacher Vokal\n:  lang (i: see)     '  Betonung danach\n,  Nebenbetonung     _  kurze Pause\ntS chin   dZ jam     S  shoe   Z  vision\nT  thin   D  this    N  sing   j  yes\nBeispiel: Say [[h@l'oU]] to everyone.\nJede Sprache hat eigene Symbole: siehe docs/phonemes.md in der Dokumentation von espeak-ng, auf GitHub.
 ;
 MSG_MENU_GUIDE
 Anleitung...

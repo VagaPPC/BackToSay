@@ -17,20 +17,8 @@ MSG_WINDOW_TITLE
 MSG_VOICE_GROUP
 Φωνή
 ;
-MSG_LANGUAGE
-Γλώσσα
-;
-MSG_LANGUAGE_ENGLISH
-Αγγλικά
-;
 MSG_VOICE
 Φωνή
-;
-MSG_MALE
-Ανδρική
-;
-MSG_FEMALE
-Γυναικεία
 ;
 MSG_RATE
 Ταχύτητα
@@ -113,9 +101,6 @@ MSG_MENU_LAST_SAVED
 MSG_MENU_RESTORE
 Επαναφορά
 ;
-MSG_ABOUT
-BackToSay %s\n\nΕλεύθερη σύνθεση φωνής για το Amiga, βασισμένη στο espeak-ng.\nGPL-3.0-or-later: δείτε την τεκμηρίωση.
-;
 MSG_OK
 _OK
 ;
@@ -125,20 +110,8 @@ MSG_NO_MUI
 MSG_NO_NARRATOR
 Δεν ανοίγει το narrator.device (σφάλμα %ld).
 ;
-MSG_NO_TRANSLATOR
-Δεν ανοίγει το translator.library.
-;
-MSG_CANT_SAY
-Αυτό το κείμενο δεν μπορεί να ειπωθεί (σφάλμα %ld).
-;
 MSG_CANT_WRITE
 Οι προτιμήσεις δεν γράφονται στο\n%s
-;
-MSG_HELP_LANGUAGE
-Οι άλλες γλώσσες έρχονται με τα πακέτα γλωσσών.
-;
-MSG_HELP_EFFECT
-Τα εφέ έρχονται σε επόμενη έκδοση.
 ;
 MSG_HELP_NATURAL
 Το δικό της ύψος της φωνής, άλλο για ανδρική και γυναικεία.
@@ -328,6 +301,27 @@ MSG_SAY_OWN_EFFECT
 ;
 MSG_SAY_NO_COMMAND
 Καμία εντολή
+;
+MSG_HELP_BUTTON
+Βοήθεια
+;
+MSG_HELP_WINDOW
+Say: βοήθεια
+;
+MSG_HELP_HELP
+Πώς χρησιμοποιείται το Say, οι εντολές στο κείμενο και τα φωνήματα.\nΟλόκληρο το εγχειρίδιο ανοίγει με τον Οδηγό, στο μενού.
+;
+MSG_HELPTXT_USE
+\ebSay\en\nΓράψτε ένα κείμενο και πατήστε Enter ή Μίλα. Τα φωνήματά του εμφανίζονται από κάτω: αλλάξτε τα και πατήστε Enter, ή Μίλα, για να τα ακούσετε όπως είναι γραμμένα. Με ενεργό "Το κείμενο είναι φωνήματα", το ίδιο το κείμενο λέγεται ως φωνήματα.\nΜε ενεργή τη "Φωνή των προτιμήσεων", το Say μιλά όπως τα περισσότερα προγράμματα, με τη φωνή και το εφέ των προτιμήσεων. Ανενεργή, με τη φωνή, την ταχύτητα και το ύψος που επιλέγονται εδώ. Αφήστε ένα αρχείο κειμένου στο παράθυρο για να το ακούσετε.
+;
+MSG_HELPTXT_COMMANDS
+\ebΕντολές στο κείμενο και στα φωνήματα\en\nΗ λίστα Εφέ τις γράφει στη θέση του δρομέα. Γράφονται και με το χέρι.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     ένα εφέ, από εκεί και πέρα\n\\none      χωρίς εφέ\n\\female \\male\n          γυναικεία ή ανδρική φωνή, από εκεί και πέρα\n\\default   ξανά το εφέ και η φωνή\n\\greek     μια γλώσσα, από εκεί και πέρα\n          (\\english, \\deutsch... στο κείμενο)\n\\{ ... \\}  μόνο το μέρος ανάμεσά τους\nΠαράδειγμα: Γεια \\robot είμαι ρομπότ \\default και τώρα όχι πια.\nΤα προγράμματα γράφουν τις ίδιες εντολές με τον χαρακτήρα 7F (δεκαεξαδικό) πριν από το \\.\nΣε αρχείο: Say COMMANDS=ON -x file, ή SPEAK:opt/c1.
+;
+MSG_HELPTXT_NARRATOR
+\ebΦωνήματα του narrator.device\en\nΤα φωνήματα του narrator της Amiga, πάντα με αγγλική φωνή. Τα κενά χωρίζουν τις λέξεις. Τα παραδείγματα είναι αγγλικές λέξεις.\nΦωνήεντα\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nΦωνήεν και σύμφωνο\nIL UL bottle  IM UM bottom  IN UN button\nΣύμφωνα\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nΕιδικά\nDX σύντομο T (butter)  LX L μετά από φωνήεν\nRX R μετά από φωνήεν   Q  γλωττιδική διακοπή\nQX μια στιγμή σιωπής\nΤονισμός: ένα ψηφίο μετά από φωνήεν, LX ή RX: 1-2 ασθενής, 3-6 κανονικός, 7-9 ισχυρός.\nΣτίξη: κενό ( ) ανάμεσα στις λέξεις, - μικρή παύση, κόμμα παύση, . ή # τέλος πρότασης, ? ερώτηση.\nΠαράδειγμα: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK
+\ebΦωνήματα του espeak-ng\en\nΣτο κείμενο, τα φωνήματα του espeak-ng ανάμεσα σε [[ και ]] λέγονται ως φωνήματα της γλώσσας του κειμένου. Μερικά συνηθισμένα:\na e i o u  φωνήεντα    @  αδύναμο φωνήεν\n:  μακρό (i: see)      '  τόνος μετά\n,  ασθενέστερος τόνος  _  μικρή παύση\ntS chin   dZ jam     S  shoe   Z  vision\nT  θέμα   D  δέκα    N  άγχος  j  γεια\nΠαράδειγμα: Λέμε [[j'a]] σε όλους.\nΚάθε γλώσσα έχει δικά της σύμβολα: δείτε το docs/phonemes.md στην τεκμηρίωση του espeak-ng, στο GitHub.
 ;
 MSG_MENU_GUIDE
 Οδηγός...

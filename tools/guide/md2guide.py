@@ -24,14 +24,19 @@
 # links to every node. Errors stop the build: a line too wide, a link to a
 # node that does not exist, a character the Amiga set cannot hold.
 #
-#   md2guide.py IN.md OUT.guide "45.0 (20.12.2026)"
+#   md2guide.py IN.md OUT.guide "45.0 (20.12.2026)" [ENCODING]
+#
+# ENCODING is the Amiga set of the language, as the codeset of its catalog:
+# latin-1 (default: English, Italian, French, German, Spanish), iso-8859-2
+# (Polish), iso-8859-7 (Greek). MultiView shows the bytes in the font of
+# the system, which has that set when the Locale speaks the language.
 
 import re
 import sys
 import textwrap
 
 WIDTH = 76
-ENCODING = "latin-1"   # English and Italian; the Amiga set of both
+ENCODING = "latin-1"
 
 
 def fail(where, message):
@@ -130,7 +135,7 @@ def parse(lines, where):
     return title, main, nodes
 
 
-def convert(source, target, version):
+def convert(source, target, version, encoding=ENCODING):
     with open(source, encoding="utf-8") as f:
         lines = f.readlines()
     title, main, nodes = parse(lines, source)
@@ -164,7 +169,7 @@ def convert(source, target, version):
         out.append("@endnode")
     text = "\n".join(out) + "\n"
     try:
-        data = text.encode(ENCODING)
+        data = text.encode(encoding)
     except UnicodeEncodeError as e:
         fail(source, "a character the Amiga set cannot hold: %r"
              % text[e.start:e.end])
@@ -240,6 +245,6 @@ def render_inline(md, names, where):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 4:
-        sys.exit("usage: md2guide.py IN.md OUT.guide VERSION")
-    convert(sys.argv[1], sys.argv[2], sys.argv[3])
+    if len(sys.argv) not in (4, 5):
+        sys.exit("usage: md2guide.py IN.md OUT.guide VERSION [ENCODING]")
+    convert(sys.argv[1], sys.argv[2], sys.argv[3], *sys.argv[4:])

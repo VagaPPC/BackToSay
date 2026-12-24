@@ -16,20 +16,8 @@ Ustawienia BackToSay
 MSG_VOICE_GROUP
 Głos
 ;
-MSG_LANGUAGE
-_Język
-;
-MSG_LANGUAGE_ENGLISH
-Angielski
-;
 MSG_VOICE
 _Głos
-;
-MSG_MALE
-Męski
-;
-MSG_FEMALE
-Żeński
 ;
 MSG_RATE
 _Tempo
@@ -112,9 +100,6 @@ Ostatnio zapisane
 MSG_MENU_RESTORE
 Przywróć
 ;
-MSG_ABOUT
-BackToSay %s\n\nWolna synteza mowy dla Amigi, oparta na espeak-ng.\nGPL-3.0-or-later: zobacz dokumentację.
-;
 MSG_OK
 _OK
 ;
@@ -124,20 +109,8 @@ Ustawienia BackToSay wymagają MUI (lub Zune).\n\nBez MUI zmień ręcznie plik t
 MSG_NO_NARRATOR
 Nie można otworzyć narrator.device (błąd %ld).
 ;
-MSG_NO_TRANSLATOR
-Nie można otworzyć translator.library.
-;
-MSG_CANT_SAY
-Tego tekstu nie można wypowiedzieć (błąd %ld).
-;
 MSG_CANT_WRITE
 Nie można zapisać ustawień do\n%s
-;
-MSG_HELP_LANGUAGE
-Inne języki przyjdą z pakietami językowymi.
-;
-MSG_HELP_EFFECT
-Efekty przyjdą w późniejszej wersji.
 ;
 MSG_HELP_NATURAL
 Własna wysokość głosu, inna dla męskiego i żeńskiego.
@@ -327,6 +300,27 @@ Głosu
 ;
 MSG_SAY_NO_COMMAND
 Bez polecenia
+;
+MSG_HELP_BUTTON
+_Pomoc
+;
+MSG_HELP_WINDOW
+Say: pomoc
+;
+MSG_HELP_HELP
+Jak używać Say, polecenia w tekście i fonemy.\nPełny podręcznik otwiera Podręcznik w menu.
+;
+MSG_HELPTXT_USE
+\ebSay\en\nWpisz tekst i naciśnij Enter lub Mów. Pod spodem pojawią się jego fonemy: zmień je i naciśnij Enter lub Mów, aby usłyszeć je tak, jak są zapisane. Przy włączonym "Tekst w fonemach" sam tekst jest wypowiadany jako fonemy.\nPrzy włączonym "Głos z ustawień" Say mówi jak większość programów, głosem i efektem z ustawień; przy wyłączonym, głosem, tempem i wysokością wybranymi tutaj. Upuść plik tekstowy na okno, aby go usłyszeć.
+;
+MSG_HELPTXT_COMMANDS
+\ebPolecenia w tekście i w fonemach\en\nLista Efekt wpisuje je w miejscu kursora; można je też pisać ręcznie.\n\\robot \\retro \\alien \\elvish \\warrior\n\\grave \\monday \\rockstar \\child\n     efekt, od tego miejsca\n\\none      bez efektu\n\\female \\male\n          głos kobiety lub mężczyzny, od tego miejsca\n\\default   znowu efekt i głos\n\\polski    język, od tego miejsca\n          (\\english, \\deutsch... w tekście)\n\\{ ... \\}  tylko część między nimi\nPrzykład: Cześć \\robot jestem robotem \\default a teraz już nie.\nProgramy zapisują te same polecenia ze znakiem 7F (szesnastkowo) przed \\.\nW pliku: Say COMMANDS=ON -x file albo SPEAK:opt/c1.
+;
+MSG_HELPTXT_NARRATOR
+\ebFonemy narrator.device\en\nFonemy narratora Amigi, zawsze wypowiadane głosem angielskim. Spacje oddzielają słowa. Przykłady to słowa angielskie.\nSamogłoski\nIY beet   IH bit    EH bet    AE bat\nAA hot    AH but    AO bought OH border\nUH book   UW boot   ER bird   AX about\nIX roses  EY bait   AY bite   OY boy\nAW bout   OW boat\nSamogłoska i spółgłoska\nIL UL bottle  IM UM bottom  IN UN button\nSpółgłoski\nB  bad    D  dog    G  go     P  pin\nT  ten    K  kit    F  fat    V  van\nTH thin   DH this   S  sun    Z  zoo\nSH shoe   ZH vision /H hat    /C loch\nCH chin   J  jam    M  man    N  no\nNX sing   L  let    R  red    W  wet\nWH why    Y  yes\nSpecjalne\nDX krótkie T (butter)   LX L po samogłosce\nRX R po samogłosce      Q  zwarcie krtaniowe\nQX chwila ciszy\nAkcent: cyfra po samogłosce, LX lub RX: 1-2 słaby, 3-6 zwykły, 7-9 mocny.\nInterpunkcja: spacja ( ) między słowami, - krótka pauza, przecinek pauza, . lub # koniec zdania, ? pytanie.\nPrzykład: /HEH4LOW, AY4 AEM BAE1KTUWSEY4.
+;
+MSG_HELPTXT_ESPEAK
+\ebFonemy espeak-ng\en\nW tekście fonemy espeak-ng między [[ i ]] są wypowiadane jako fonemy języka tekstu. Kilka często używanych:\na e i o u  samogłoski  @  słaba samogłoska\n:  długa (i: długie i)  '  akcent po nim\n,  słabszy akcent      _  krótka pauza\ntS czas   dZ dżem     S  szum   Z  żaba\nT  thin   D  this     N  bank   j  jak\nPrzykład: Say To jest [[k'Ot]].\nKażdy język ma własne symbole: zobacz docs/phonemes.md w dokumentacji espeak-ng, na GitHubie.
 ;
 MSG_MENU_GUIDE
 Podręcznik...

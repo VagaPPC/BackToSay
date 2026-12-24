@@ -23,7 +23,8 @@ Traduzione della versione inglese 45.0. Bozza da rivedere.
 - AHI, con la sua unità 0 impostata nelle preferenze di AHI. Nelle
   preferenze di BackToSay si può scegliere un'altra unità. Su AmigaOS 3
   BackToSay può parlare anche senza AHI, con audio.device, il chip audio
-  dell'Amiga: l'installer lo sceglie quando AHI manca.
+  dell'Amiga: l'installer lo sceglie quando AHI manca, e lo propone
+  quando l'unità 0 di AHI non si apre.
 - MUI 3.8 o successivo per la finestra di Say e per le preferenze. I
   vecchi programmi, SPEAK: e Say dalla Shell parlano anche senza MUI.
 - Circa 2 MB di memoria libera mentre parla, un po' di più per una lingua
@@ -42,11 +43,16 @@ Fai doppio clic su Install-BackToSay. Copia:
 - SYS:Prefs/BackToSay, le sue traduzioni in LOCALE:Catalogs/ e questo
   manuale in HELP:.
 
-Su AmigaOS 4 e MorphOS negli stessi posti vanno i file nativi.
+Su AmigaOS 4 e MorphOS negli stessi posti vanno i file nativi, e il
+manuale va anche in SYS:Documentation/BackToSay (AmigaOS 4) o
+SYS:Docs/BackToSay (MorphOS).
 
-Chiede quali lingue installare: l'inglese sempre, la lingua delle
-preferenze Locale già spuntata, e quelle di un'installazione precedente.
-Avvialo di nuovo per aggiungere o togliere lingue.
+Chiede quali lingue installare: ognuna porta la sua voce, questo manuale e
+le finestre in quella lingua. Sono già spuntati l'inglese, la lingua delle
+preferenze Locale e quelle di un'installazione precedente. La voce inglese
+si installa sempre, perché i vecchi programmi parlano inglese; il manuale
+inglese solo se l'inglese è spuntato. Avvialo di nuovo per aggiungere o
+togliere lingue.
 
 La prima volta, il narrator.device, la translator.library, Say e SPEAK:
 originali vengono conservati in SYS:Storage/BackToSay-originals/. Riavvia
@@ -125,7 +131,7 @@ codice di ritorno 5.
 
 ## Comandi nel testo {#commands}
 
-Un testo può cambiare effetto e lingua strada facendo. Nella finestra di
+Un testo può cambiare effetto, voce e lingua strada facendo. Nella finestra di
 Say i comandi si scrivono come sono mostrati qui; i programmi scrivono il
 carattere 7F (esadecimale) prima della barra rovesciata.
 
@@ -134,7 +140,9 @@ carattere 7F (esadecimale) prima della barra rovesciata.
 \grave \monday \rockstar \child
            un effetto, da quel punto in poi
 \none      nessun effetto
-\default   di nuovo l'effetto della voce
+\female \male
+           voce di donna o di uomo, da quel punto in poi
+\default   di nuovo l'effetto e la voce
 \italiano  una lingua, da quel punto in poi
            (\english, \deutsch... nel testo)
 \{ ... \}  solo la parte tra i due
@@ -356,7 +364,8 @@ versione di AHI, quello che hai fatto e, se puoi, il log di debug.
 
 BackToSay è software libero sotto la GNU General Public License, versione
 3 o successiva, senza alcuna garanzia: vedi COPYING. Le finestre possono
-usare MUI sotto l'eccezione in COPYING.MUI.
+usare MUI sotto l'eccezione in COPYING.MUI. I sorgenti, espeak-ng
+compreso, sono su https://github.com/VagaPPC/BackToSay
 
 La voce è espeak-ng, le finestre sono MUI, il suono è AHI. La finestra
 Informazioni di Say e delle preferenze ha la mail dell'autore e la pagina

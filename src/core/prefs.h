@@ -81,10 +81,13 @@ void bts_prefs_convert(const struct bts_prefs *p, const struct bts_request *r,
 
 /* The same with the effect an in-text command chose (NAR-089), over that of
  * the request and of the preferences; BTS_EFFECT_OWN: none chosen. Child
- * makes the boy or girl of NAR-084 of any request. */
+ * makes the boy or girl of NAR-084 of any request. sex: BTS_SEX_MALE or
+ * BTS_SEX_FEMALE chosen in the text (NAR-091), or BTS_SEX_OWN (accents.h):
+ * a factory request takes the voice of that sex of the preferences, any
+ * other keeps its rate and pitch and changes only its sex. */
 void bts_prefs_convert_effect(const struct bts_prefs *p,
                               const struct bts_request *r, int language,
-                              int system_language, int effect,
+                              int system_language, int effect, int sex,
                               struct bts_voice *voice);
 
 #endif
